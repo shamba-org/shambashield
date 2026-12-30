@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "status": "not_generated",
+  "leaf_domain": "SHAMBA_LEAF_V1",
+  "note": "Generate fixed vectors with scripts/generate-test-vectors.ts after the Merkle tests are complete. Rust and TypeScript must match these vectors.",
+  "vectors": []
+}
