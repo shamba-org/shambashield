@@ -14,6 +14,8 @@ const envSchema = z.object({
   STELLAR_NETWORK_PASSPHRASE: optionalString,
   COVER_POOL_CONTRACT_ID: optionalString,
   USDC_SAC_ADDRESS: optionalString,
+  /** Raw weather snapshots. Relative paths resolve from the repository root. */
+  WEATHER_SNAPSHOT_DIR: z.string().min(1).default("snapshots/weather"),
 });
 
 export type WorkerEnv = z.infer<typeof envSchema>;

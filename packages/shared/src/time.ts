@@ -21,3 +21,19 @@ export function isValidIanaTimeZone(value: string): boolean {
     return false;
   }
 }
+
+/** Format a timestamp as a local YYYY-MM-DD calendar date in an IANA timezone. */
+export function toLocalDateString(date: Date, timezone: string): string {
+  if (!Number.isFinite(date.getTime())) {
+    throw new RangeError("Invalid date.");
+  }
+  if (!isValidIanaTimeZone(timezone)) {
+    throw new RangeError(`Invalid IANA timezone: ${timezone}`);
+  }
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
