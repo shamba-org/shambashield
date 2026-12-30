@@ -1,0 +1,23 @@
+{
+  "name": "@shambashield/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fastify API for auth, validation, batch preparation, and audit records.",
+  "type": "module",
+  "main": "./src/server.ts",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@shambashield/db": "workspace:*",
+    "@shambashield/shared": "workspace:*",
+    "@shambashield/stellar": "workspace:*",
+    "fastify": "5.12.10",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5"
+  }
+}

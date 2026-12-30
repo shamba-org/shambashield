@@ -1,0 +1,37 @@
+import { afterEach, describe, expect, it } from "vitest";
+import type { FastifyInstance } from "fastify";
+import { buildApp } from "../src/app.ts";
+
+let app: FastifyInstance | null = null;
+
+afterEach(async () => {
+  await app?.close();
+  app = null;
+});
+
+describe("API scaffold", () => {
+  it("reports health without a database connection", async () => {
+    app = buildApp({ logger: false });
+    const response = await app.inject({ method: "GET", url: "/health" });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      status: "ok",
+      service: "api",
+      version: "0.1.0",
+    });
+  });
+
+  it("returns a stable 501 error for scaffold routes", async () => {
+    app = buildApp({ logger: false });
+    const response = await app.inject({ method: "GET", url: "/api/orgs" });
+
+    expect(response.statusCode).toBe(501);
+    expect(response.json()).toMatchObject({
+      error: {
+        code: "NOT_IMPLEMENTED",
+        message: "Organizations API is not implemented yet.",
+      },
+    });
+  });
+});
