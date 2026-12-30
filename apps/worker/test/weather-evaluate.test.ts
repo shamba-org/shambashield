@@ -24,6 +24,7 @@ afterEach(async () => {
 function batchFixture(overrides: Partial<BatchWeatherInput> = {}): BatchWeatherInput {
   return {
     id: "00000000-0000-0000-0000-000000000001",
+    onchainBatchId: null,
     gridCellId: "cell-001",
     timezone: TIMEZONE,
     seasonStart: new Date("2026-03-01T00:00:00+03:00"),

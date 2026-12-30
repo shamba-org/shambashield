@@ -2,12 +2,14 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import {
   coverBatches,
+  oracleProposals,
   weatherObservations,
   type Database,
 } from "@shambashield/db";
 
 export interface BatchWeatherInput {
   id: string;
+  onchainBatchId: bigint | null;
   gridCellId: string;
   timezone: string;
   seasonStart: Date;
@@ -52,6 +54,7 @@ export function drizzleWeatherStore(db: Database): WeatherStore {
       const rows = await db
         .select({
           id: coverBatches.id,
+          onchainBatchId: coverBatches.onchainBatchId,
           gridCellId: coverBatches.gridCellId,
           timezone: coverBatches.timezone,
           seasonStart: coverBatches.seasonStartTs,
@@ -97,6 +100,80 @@ export function drizzleWeatherStore(db: Database): WeatherStore {
           ...row,
         })),
       );
+    },
+  };
+}
+
+export interface ProposalRecord {
+  id: string;
+  batchId: string;
+  rainfallMmX100: number;
+  dataHash: string;
+  observedAt: Date;
+  /** Encoded as `signer:signature` hex pairs. */
+  signatures: string[];
+  txHash: string | null;
+  status: string;
+}
+
+export interface NewProposal {
+  batchId: string;
+  rainfallMmX100: number;
+  dataHash: string;
+  observedAt: Date;
+  signatures: string[];
+}
+
+export type CoverBatchStatus = typeof coverBatches.$inferSelect["status"];
+
+export interface ProposalStore extends WeatherStore {
+  loadProposal(batchId: string): Promise<ProposalRecord | null>;
+  saveProposal(row: NewProposal): Promise<string>;
+  setProposalSubmitted(id: string, txHash: string, proposedAt: Date): Promise<void>;
+  setBatchStatus(batchId: string, status: CoverBatchStatus): Promise<void>;
+}
+
+export function drizzleProposalStore(db: Database): ProposalStore {
+  const weather = drizzleWeatherStore(db);
+  return {
+    ...weather,
+
+    async loadProposal(batchId: string): Promise<ProposalRecord | null> {
+      const rows = await db
+        .select({
+          id: oracleProposals.id,
+          batchId: oracleProposals.batchId,
+          rainfallMmX100: oracleProposals.rainfallMmX100,
+          dataHash: oracleProposals.dataHash,
+          observedAt: oracleProposals.observedAt,
+          signatures: oracleProposals.signatures,
+          txHash: oracleProposals.txHash,
+          status: oracleProposals.status,
+        })
+        .from(oracleProposals)
+        .where(eq(oracleProposals.batchId, batchId))
+        .limit(1);
+      return rows[0] ?? null;
+    },
+
+    async saveProposal(row: NewProposal): Promise<string> {
+      const id = randomUUID();
+      await db.insert(oracleProposals).values({ id, ...row });
+      return id;
+    },
+
+    async setProposalSubmitted(id: string, txHash: string, proposedAt: Date): Promise<void> {
+      await db
+        .update(oracleProposals)
+        .set({ txHash, proposedAt })
+        .where(eq(oracleProposals.id, id));
+    },
+
+    async setBatchStatus(batchId: string, status: CoverBatchStatus): Promise<void> {
+      await db
+        .update(coverBatches)
+        .set({ status, updatedAt: new Date() })
+        .where(eq(coverBatches.id, batchId));
     },
   };
 }

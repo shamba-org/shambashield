@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { coverBatches, createDb, organizations, type DbHandle } from "@shambashield/db";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { drizzleWeatherStore, type ObservationRow } from "../src/weather/store.ts";
+import { drizzleProposalStore, drizzleWeatherStore, type ObservationRow } from "../src/weather/store.ts";
 
 const DATABASE_URL =
   process.env["DATABASE_URL"] ?? "postgres://shambashield:shambashield@localhost:5432/shambashield";
@@ -95,5 +95,30 @@ describe("drizzleWeatherStore", () => {
   it("fails loudly on a conflicting insert", async () => {
     const store = drizzleWeatherStore(handle.db);
     await expect(store.saveObservations([observation(batchId, "primary")])).rejects.toThrow();
+  });
+});
+
+describe("drizzleProposalStore", () => {
+  it("saves, loads, and submits a proposal", async () => {
+    const store = drizzleProposalStore(handle.db);
+    await expect(store.loadProposal(batchId)).resolves.toBeNull();
+    const id = await store.saveProposal({
+      batchId,
+      rainfallMmX100: 300,
+      dataHash: "cd".repeat(32),
+      observedAt: new Date("2026-04-02T00:00:00Z"),
+      signatures: [`${"11".repeat(32)}:${"aa".repeat(64)}`],
+    });
+    await expect(store.loadProposal(batchId)).resolves.toMatchObject({
+      id,
+      txHash: null,
+      status: "proposed",
+    });
+    await store.setProposalSubmitted(id, "e".repeat(64), new Date("2026-04-02T01:00:00Z"));
+    await expect(store.loadProposal(batchId)).resolves.toMatchObject({ txHash: "e".repeat(64) });
+    await store.setBatchStatus(batchId, "trigger_proposed");
+    await expect(store.loadBatchForWeather(batchId)).resolves.toMatchObject({
+      status: "trigger_proposed",
+    });
   });
 });
