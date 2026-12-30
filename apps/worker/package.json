@@ -1,0 +1,23 @@
+{
+  "name": "@shambashield/worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Background jobs for weather, oracle proposals, chain sync, claims, cash-out, and reconciliation.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@shambashield/db": "workspace:*",
+    "@shambashield/shared": "workspace:*",
+    "@shambashield/stellar": "workspace:*",
+    "pg-boss": "12.43.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5"
+  }
+}
