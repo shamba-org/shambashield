@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: shambashield
+      POSTGRES_PASSWORD: shambashield
+      POSTGRES_DB: shambashield
+    ports:
+      - "5432:5432"
+    volumes:
+      - shambashield-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shambashield -d shambashield"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  shambashield-pgdata:

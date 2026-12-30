@@ -1,0 +1,32 @@
+{
+  "name": "shambashield",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Satellite-triggered drought payouts for smallholder farmer cooperatives on Stellar.",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @shambashield/api --filter @shambashield/web dev",
+    "dev:web": "pnpm --filter @shambashield/web dev",
+    "dev:api": "pnpm --filter @shambashield/api dev",
+    "dev:worker": "pnpm --filter @shambashield/worker dev",
+    "build": "pnpm --filter @shambashield/web build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests",
+    "contracts:fmt": "cargo fmt --manifest-path packages/contracts/Cargo.toml --all",
+    "contracts:fmt:check": "cargo fmt --check --manifest-path packages/contracts/Cargo.toml",
+    "contracts:clippy": "cargo clippy --manifest-path packages/contracts/Cargo.toml --all-targets -- -D warnings",
+    "contracts:test": "cargo test --manifest-path packages/contracts/Cargo.toml"
+  },
+  "devDependencies": {
+    "eslint": "10.17.0",
+    "tsx": "4.23.18",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.79.0",
+    "vitest": "5.1.2"
+  }
+}
