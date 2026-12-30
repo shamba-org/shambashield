@@ -125,11 +125,13 @@ export interface NewProposal {
 }
 
 export type CoverBatchStatus = typeof coverBatches.$inferSelect["status"];
+export type ProposalStatus = typeof oracleProposals.$inferSelect["status"];
 
 export interface ProposalStore extends WeatherStore {
   loadProposal(batchId: string): Promise<ProposalRecord | null>;
   saveProposal(row: NewProposal): Promise<string>;
   setProposalSubmitted(id: string, txHash: string, proposedAt: Date): Promise<void>;
+  setProposalStatus(batchId: string, status: ProposalStatus): Promise<void>;
   setBatchStatus(batchId: string, status: CoverBatchStatus): Promise<void>;
 }
 
@@ -167,6 +169,10 @@ export function drizzleProposalStore(db: Database): ProposalStore {
         .update(oracleProposals)
         .set({ txHash, proposedAt })
         .where(eq(oracleProposals.id, id));
+    },
+
+    async setProposalStatus(batchId: string, status: ProposalStatus): Promise<void> {
+      await db.update(oracleProposals).set({ status }).where(eq(oracleProposals.batchId, batchId));
     },
 
     async setBatchStatus(batchId: string, status: CoverBatchStatus): Promise<void> {

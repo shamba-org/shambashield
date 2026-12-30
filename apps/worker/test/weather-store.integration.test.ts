@@ -120,5 +120,7 @@ describe("drizzleProposalStore", () => {
     await expect(store.loadBatchForWeather(batchId)).resolves.toMatchObject({
       status: "trigger_proposed",
     });
+    await store.setProposalStatus(batchId, "finalized");
+    await expect(store.loadProposal(batchId)).resolves.toMatchObject({ status: "finalized" });
   });
 });

@@ -91,6 +91,7 @@ function fakeStore(batch: BatchWeatherInput | null, observations: ObservationRow
         found.txHash = txHash;
       }
     },
+    setProposalStatus: async () => {},
     setBatchStatus: async (id, status) => {
       statuses.set(id, status);
     },
