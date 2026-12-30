@@ -5,4 +5,5 @@ export * from "./rainfall.ts";
 export * from "./time.ts";
 export * from "./ids.ts";
 export * from "./merkle.ts";
+export * from "./refs.ts";
 export * from "./schemas/index.ts";
