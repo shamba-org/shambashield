@@ -1,5 +1,5 @@
 import type { Hex32 } from "@shambashield/shared";
-import type { OnChainBatchStatus } from "../bindings/cover-pool.ts";
+import { decodeBatchStatus, type OnChainBatchStatus } from "../bindings/cover-pool.ts";
 import {
   decodeBase64,
   needField,
@@ -11,10 +11,8 @@ import {
   readSymbol,
   readU32,
   readU64,
-  readVec,
   ScValDecodeError,
 } from "../scval.ts";
-import type { xdr } from "@stellar/stellar-sdk";
 
 /**
  * Event schema version the parser accepts. The contract emits
@@ -151,28 +149,6 @@ function malformed(message: string): ContractEventError {
   return new ContractEventError("MALFORMED_EVENT", message);
 }
 
-function asStatus(value: xdr.ScVal, label: string): OnChainBatchStatus {
-  const items = readVec(value, label);
-  if (items.length !== 1) {
-    throw new ScValDecodeError(`${label} must be a batch status.`);
-  }
-  const variant = items[0];
-  if (!variant) {
-    throw new ScValDecodeError(`${label} must be a batch status.`);
-  }
-  const name = readSymbol(variant, label);
-  switch (name) {
-    case "Active":
-    case "Proposed":
-    case "Disputed":
-    case "Triggered":
-    case "Expired":
-      return name;
-    default:
-      throw new ScValDecodeError(`${label} has unknown status ${name}.`);
-  }
-}
-
 const KNOWN_EVENTS = new Set([
   "batch_created",
   "capital_deposited",
@@ -288,14 +264,14 @@ function parseInner(raw: RawContractEvent): ParsedContractEvent {
         ...base,
         type: name,
         batchId: readU64(needField(fields, "batch_id"), "batch_id"),
-        status: asStatus(needField(fields, "status"), "status"),
+        status: decodeBatchStatus(needField(fields, "status")),
       };
     case "batch_resolved":
       return {
         ...base,
         type: name,
         batchId: readU64(needField(fields, "batch_id"), "batch_id"),
-        status: asStatus(needField(fields, "status"), "status"),
+        status: decodeBatchStatus(needField(fields, "status")),
         evidenceHash: readBytes32(needField(fields, "evidence_hash"), "evidence_hash"),
       };
     case "claim_paid":
