@@ -1,0 +1,136 @@
+import { MAX_PROOF_DEPTH, MERKLE_LEAF_DOMAIN } from "./constants.ts";
+
+/** SHA-256 digest as 64 lowercase hex characters. */
+export type Hex32 = string;
+
+const HEX32_PATTERN = /^[0-9a-f]{64}$/;
+const U64_MAX = (1n << 64n) - 1n;
+const I128_MIN = -(1n << 127n);
+const I128_MAX = (1n << 127n) - 1n;
+const I128_MOD = 1n << 128n;
+
+export function isHex32(value: string): value is Hex32 {
+  return HEX32_PATTERN.test(value);
+}
+
+export function assertHex32(value: string, label = "hash"): Hex32 {
+  if (!isHex32(value)) {
+    throw new RangeError(`${label} must be 64 lowercase hex characters.`);
+  }
+  return value;
+}
+
+function hexToBytes(hex: Hex32): Uint8Array<ArrayBuffer> {
+  const bytes = new Uint8Array(new ArrayBuffer(32));
+  for (let i = 0; i < 32; i += 1) {
+    bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
+}
+
+function bytesToHex(bytes: Uint8Array): Hex32 {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function sha256(data: Uint8Array): Promise<Hex32> {
+  const copy = new Uint8Array(data);
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", copy);
+  return bytesToHex(new Uint8Array(digest));
+}
+
+function encodeU64BE(value: bigint): Uint8Array<ArrayBuffer> {
+  if (value < 0n || value > U64_MAX) {
+    throw new RangeError("batchId must fit in an unsigned 64-bit integer.");
+  }
+  const out = new Uint8Array(new ArrayBuffer(8));
+  let remaining = value;
+  for (let i = 7; i >= 0; i -= 1) {
+    out[i] = Number(remaining & 0xffn);
+    remaining >>= 8n;
+  }
+  return out;
+}
+
+function encodeI128BE(value: bigint): Uint8Array<ArrayBuffer> {
+  if (value < I128_MIN || value > I128_MAX) {
+    throw new RangeError("payoutAmountStroops must fit in a signed 128-bit integer.");
+  }
+  const out = new Uint8Array(new ArrayBuffer(16));
+  let remaining = value < 0n ? value + I128_MOD : value;
+  for (let i = 15; i >= 0; i -= 1) {
+    out[i] = Number(remaining & 0xffn);
+    remaining >>= 8n;
+  }
+  return out;
+}
+
+function concatBytes(...parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
+  const total = parts.reduce((sum, part) => sum + part.length, 0);
+  const out = new Uint8Array(new ArrayBuffer(total));
+  let offset = 0;
+  for (const part of parts) {
+    out.set(part, offset);
+    offset += part.length;
+  }
+  return out;
+}
+
+export interface MerkleLeafInput {
+  batchId: bigint;
+  walletBytes: Uint8Array;
+  payoutAmountStroops: bigint;
+}
+
+/** Leaf preimage: 0x00 || "SHAMBA_LEAF_V1" || batch_id_be_u64 || wallet_32_bytes || payout_be_i128. */
+export function encodeLeafPreimage(input: MerkleLeafInput): Uint8Array<ArrayBuffer> {
+  if (input.walletBytes.length !== 32) {
+    throw new RangeError("walletBytes must be 32 bytes.");
+  }
+  const domain = new TextEncoder().encode(MERKLE_LEAF_DOMAIN);
+  return concatBytes(
+    Uint8Array.of(0x00),
+    domain,
+    encodeU64BE(input.batchId),
+    input.walletBytes,
+    encodeI128BE(input.payoutAmountStroops),
+  );
+}
+
+export async function hashLeaf(input: MerkleLeafInput): Promise<Hex32> {
+  return sha256(encodeLeafPreimage(input));
+}
+
+/** Node hash: SHA-256(0x01 || min(left, right) || max(left, right)). */
+export async function hashNode(left: Hex32, right: Hex32): Promise<Hex32> {
+  assertHex32(left, "left");
+  assertHex32(right, "right");
+  const [first, second] = left < right ? [left, right] : [right, left];
+  return sha256(concatBytes(Uint8Array.of(0x01), hexToBytes(first), hexToBytes(second)));
+}
+
+/** Fold a proof from the leaf to the root. Sorted pairs remove proof direction. */
+export async function computeMerkleRoot(
+  leaf: Hex32,
+  proof: readonly Hex32[],
+): Promise<Hex32> {
+  assertHex32(leaf, "leaf");
+  if (proof.length > MAX_PROOF_DEPTH) {
+    throw new RangeError(`Merkle proof depth cannot exceed ${MAX_PROOF_DEPTH}.`);
+  }
+  let current = leaf;
+  for (const sibling of proof) {
+    current = await hashNode(current, sibling);
+  }
+  return current;
+}
+
+export interface MerkleProofInput {
+  leaf: Hex32;
+  proof: readonly Hex32[];
+  root: Hex32;
+}
+
+export async function verifyMerkleProof(input: MerkleProofInput): Promise<boolean> {
+  const computed = await computeMerkleRoot(input.leaf, input.proof);
+  return computed === assertHex32(input.root, "root");
+}
