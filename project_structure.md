@@ -1,7 +1,7 @@
 # ShambaShield Project Structure
 
 **Status:** Repository layout.  
-**Current package:** First contract slice. Shared Merkle helpers, fixed vectors, and `CoverPool` contract logic are implemented and tested locally. Off-chain services are still scaffolded. No contract is deployed or audited.
+**Current package:** Contract slice and local cooperative slice. Local PostgreSQL migration and fake seed, API farmer CSV import, draft batch creation with Merkle payout preview, and web farmers/batches screens are implemented. Worker jobs, chain submission, auth, and wallet signing are still scaffolded. No contract is deployed or audited. No batch is active on Testnet and no payout is confirmed.
 **Last updated:** 2026-12-30.
 
 ## 1. Top-level layout

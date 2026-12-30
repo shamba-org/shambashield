@@ -16,7 +16,7 @@ If two documents conflict, stop and ask. Do not guess.
 
 ## Current state
 
-The repository has its first contract slice. Shared Merkle helpers, fixed vectors, and `CoverPool` contract logic are implemented and tested locally with native Rust tests. Off-chain services are still scaffolded. No contract is deployed or audited. Do not describe a stub as working.
+The repository has its first contract slice and a local cooperative slice. Shared Merkle helpers, fixed vectors, and `CoverPool` contract logic are implemented and tested locally with native Rust tests. Local farmer CSV import, draft batch creation with Merkle payout preview, and the cooperative web screens are implemented against local PostgreSQL. Worker jobs, chain submission, auth, and wallet signing are still scaffolded. No batch is active on Testnet and no payout is confirmed. No contract is deployed or audited. Do not describe a stub as working.
 
 ## Mandatory limits
 

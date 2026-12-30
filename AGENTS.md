@@ -14,7 +14,7 @@ If two documents conflict, stop and ask. Do not pick one silently.
 
 ## 2. Current state
 
-The repository has its first contract slice. Shared Merkle helpers, fixed vectors, and `CoverPool` contract logic are implemented and tested locally with native Rust tests. API, worker, web, database seed data, and Stellar transaction builders are still scaffolded. The initial Drizzle migration exists in `packages/db/migrations/` and has a fresh-database check. No contract is deployed, wasm-built in CI, or audited. Do not describe a stub as working. Do not add a new package or service without a clear need.
+The repository has its first contract slice and a local cooperative slice. Shared Merkle helpers, fixed vectors, and `CoverPool` contract logic are implemented and tested locally with native Rust tests. The Drizzle migration, local migration and seed commands, API farmer CSV import, local draft batch creation, Merkle payout preview, and web farmers/batches screens are implemented. Batch creation stays local and draft-only: no batch is active on Testnet, no claim is created, and no payout is confirmed. Worker jobs, chain submission, transaction builders, auth, and wallet signing are still scaffolded. No contract is deployed, wasm-built in CI, or audited. Do not describe a stub as working. Do not add a new package or service without a clear need.
 
 ## 3. Hard rules
 

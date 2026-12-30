@@ -1,6 +1,6 @@
 # ShambaShield Architecture
 
-**Status:** Draft v0.1. Design plus repository scaffold. Shared Merkle helpers, fixed vectors, and `CoverPool` contract logic are implemented and tested locally. Off-chain services are stubs. No contract is deployed or audited.
+**Status:** Draft v0.1. Design plus repository scaffold. Shared Merkle helpers, fixed vectors, and `CoverPool` contract logic are implemented and tested locally. A local cooperative slice implements CSV import, draft batch creation, Merkle payout preview, and web screens against local PostgreSQL. Chain submission and off-chain workers are stubs. No contract is deployed or audited. No batch is active on Testnet and no payout is confirmed.
 **Last updated:** 2026-12-30.
 
 ## 1. Design principles
