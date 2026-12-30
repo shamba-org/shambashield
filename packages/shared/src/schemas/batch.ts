@@ -3,6 +3,7 @@ import { isValidIanaTimeZone } from "../time.ts";
 import {
   hex32Schema,
   isoUtcTimestampSchema,
+  nonNegativeStroopsSchema,
   positiveStroopsSchema,
   uintStringSchema,
   uuidSchema,
@@ -28,8 +29,9 @@ export const batchInputSchema = z
     seasonStart: isoUtcTimestampSchema,
     seasonEnd: isoUtcTimestampSchema,
     evaluationAt: isoUtcTimestampSchema,
-    thresholdMmX100: z.number().int().min(0).max(10_000_000),
+    thresholdMmX100: z.number().int().min(1).max(10_000_000),
     payoutAmountStroops: positiveStroopsSchema,
+    premiumStroops: nonNegativeStroopsSchema.default("0"),
   })
   .superRefine((value, ctx) => {
     const start = Date.parse(value.seasonStart);
@@ -39,7 +41,8 @@ export const batchInputSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["evaluationAt"],
-        message: "Require seasonStart < seasonEnd < evaluationAt.",
+        message:
+          "Evaluation date must be after the season end date, and season end must be after season start.",
       });
     }
   });
@@ -54,9 +57,9 @@ export const coverBatchSchema = z.object({
   seasonStart: isoUtcTimestampSchema,
   seasonEnd: isoUtcTimestampSchema,
   evaluationAt: isoUtcTimestampSchema,
-  thresholdMmX100: z.number().int().min(0),
+  thresholdMmX100: z.number().int().min(1),
   payoutAmountStroops: positiveStroopsSchema,
-  premiumStroops: positiveStroopsSchema,
+  premiumStroops: nonNegativeStroopsSchema,
   totalLiabilityStroops: positiveStroopsSchema,
   merkleRoot: hex32Schema.nullable(),
   status: batchStatusSchema,

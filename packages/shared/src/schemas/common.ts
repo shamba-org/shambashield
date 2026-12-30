@@ -10,6 +10,7 @@ export const isoUtcTimestampSchema = z
 export const uintStringSchema = z
   .string()
   .regex(/^(0|[1-9]\d*)$/, "Must be an unsigned integer string.");
+export const nonNegativeStroopsSchema = uintStringSchema;
 export const positiveStroopsSchema = uintStringSchema.refine(
   (value) => BigInt(value) > 0n,
   "Amount must be greater than zero.",
