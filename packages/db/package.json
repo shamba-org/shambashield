@@ -13,7 +13,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "db:check": "drizzle-kit check"
+    "db:check": "drizzle-kit check",
+    "db:check:migration": "tsx scripts/check-migration.ts"
   },
   "dependencies": {
     "@shambashield/shared": "workspace:*",

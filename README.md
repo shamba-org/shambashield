@@ -123,6 +123,22 @@ pnpm test
 pnpm --filter @shambashield/web build
 ```
 
+### Work on the database
+
+The initial schema migration is in `packages/db/migrations/`. Generate a new migration after schema changes:
+
+```bash
+pnpm --filter @shambashield/db db:generate
+```
+
+Check that the migrations apply to a fresh local Postgres database. Start the local Postgres first. The check creates and drops a temporary database and only allows a localhost connection:
+
+```bash
+pnpm --filter @shambashield/db db:check:migration
+```
+
+It uses `DATABASE_URL` if set, otherwise the local `.env.example` default. Seed data is still a stub.
+
 ### Work on the contract
 
 ```bash
@@ -143,7 +159,7 @@ Copy `.env.example` to `.env` and fill the blank values. Never commit `.env`. Re
 
 - Wasm build check, Testnet deployment, and transaction hashes for `CoverPool`.
 - Independent contract audit.
-- Database migrations and seed data.
+- Database seed data.
 - API authentication, validation, and transaction building.
 - Weather adapters, oracle signing, chain sync, claim keeper, cash-out, and reconciliation.
 - Web pages and wallet signing.
@@ -152,7 +168,7 @@ Copy `.env.example` to `.env` and fill the blank values. Never commit `.env`. Re
 
 1. `packages/shared`: money, rainfall, Merkle helpers, and Merkle test vectors (implemented).
 2. `packages/contracts`: `CoverPool` logic, invariants, and tests (implemented; local native tests pass; deployment pending).
-3. `packages/db`: migrations and seed data.
+3. `packages/db`: migrations and seed data (initial migration generated and checked locally; seed data pending).
 4. `packages/stellar`: bindings and transaction builders.
 5. `apps/api`, `apps/worker`, and `apps/web`: one complete local flow.
 6. Testnet deployment, then an independent audit, then a capped mainnet pilot.

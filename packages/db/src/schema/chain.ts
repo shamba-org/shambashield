@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   bigint,
   index,
@@ -50,7 +51,9 @@ export const chainCursor = pgTable(
   {
     network: text("network").notNull(),
     contractId: text("contract_id").notNull(),
-    lastLedger: bigint("last_ledger", { mode: "bigint" }).notNull().default(0n),
+    lastLedger: bigint("last_ledger", { mode: "bigint" })
+      .notNull()
+      .default(sql`0`),
     lastEventCursor: text("last_event_cursor"),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
       .notNull()
