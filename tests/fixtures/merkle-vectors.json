@@ -1,7 +1,75 @@
 {
   "schema_version": 1,
-  "status": "not_generated",
+  "status": "generated",
+  "generated_by": "scripts/generate-test-vectors.ts",
   "leaf_domain": "SHAMBA_LEAF_V1",
-  "note": "Generate fixed vectors with scripts/generate-test-vectors.ts after the Merkle tests are complete. Rust and TypeScript must match these vectors.",
-  "vectors": []
+  "leaf_prefix": "00",
+  "node_prefix": "01",
+  "odd_node_rule": "duplicate_last",
+  "note": "Fixed shared vectors. TypeScript and Rust tests must both verify these exact values. Do not edit by hand.",
+  "vectors": [
+    {
+      "name": "single_leaf",
+      "batch_id": "7",
+      "payout_amount_stroops": "100000000",
+      "merkle_root": "ba4f8fcca7c486b623e9f24ca19855cad6aa35ea0bbe15d828e6df8414f50a6e",
+      "leaves": [
+        {
+          "wallet": "GCFIRY65OQE7DFP5KLNS2PF2LVZMUZYJX4OZIEQ36N2IQANUB5XVYOJR",
+          "wallet_bytes_hex": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+          "leaf_hash": "ba4f8fcca7c486b623e9f24ca19855cad6aa35ea0bbe15d828e6df8414f50a6e",
+          "proof": []
+        }
+      ]
+    },
+    {
+      "name": "single_leaf_large_payout",
+      "batch_id": "123456789",
+      "payout_amount_stroops": "123456789012345678",
+      "merkle_root": "89bc3719c652dc704861a46275cace048411ade131abbdaad04e6d3578fd0677",
+      "leaves": [
+        {
+          "wallet": "GCATS5YOVB6ROX2WUNKGNQ2MP3GMXDMKSG2O4N5CLX3A6W4PZGZZI55U",
+          "wallet_bytes_hex": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+          "leaf_hash": "89bc3719c652dc704861a46275cace048411ade131abbdaad04e6d3578fd0677",
+          "proof": []
+        }
+      ]
+    },
+    {
+      "name": "three_leaves_duplicate_last",
+      "batch_id": "1",
+      "payout_amount_stroops": "250000000",
+      "merkle_root": "9361228c1e7f645298d631c6ab5182eb947cc50eaaaafaa27e1726a97b786dc4",
+      "leaves": [
+        {
+          "wallet": "GCFIRY65OQE7DFP5KLNS2PF2LVZMUZYJX4OZIEQ36N2IQANUB5XVYOJR",
+          "wallet_bytes_hex": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+          "leaf_hash": "b92efd11607f107553c4b0d17420b10a0f3757e44639cd52aca15dd01ee36734",
+          "proof": [
+            "a5290d861a0f6fc895445ccecb0e39b2681667a7e545c59a04cbbe542dad994e",
+            "ea684171363718079546bae74cc67622d0023d031270c755eab3ea400df76ea1"
+          ]
+        },
+        {
+          "wallet": "GCATS5YOVB6ROX2WUNKGNQ2MP3GMXDMKSG2O4N5CLX3A6W4PZGZZI55U",
+          "wallet_bytes_hex": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+          "leaf_hash": "a5290d861a0f6fc895445ccecb0e39b2681667a7e545c59a04cbbe542dad994e",
+          "proof": [
+            "b92efd11607f107553c4b0d17420b10a0f3757e44639cd52aca15dd01ee36734",
+            "ea684171363718079546bae74cc67622d0023d031270c755eab3ea400df76ea1"
+          ]
+        },
+        {
+          "wallet": "GDWUSKGGFDI4FRXK5EBTRECZSVQSSWJHHJOGH6JWG3AUMFFMQ435DIAG",
+          "wallet_bytes_hex": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1",
+          "leaf_hash": "449135eeda1e8464dd369523f6c587c81fe738a2b7402b60c4df292f3da5e472",
+          "proof": [
+            "449135eeda1e8464dd369523f6c587c81fe738a2b7402b60c4df292f3da5e472",
+            "8d58a1736fe0a3fd4bc763d095bffba6a2e8883821b1ed44043d6140c67fa63d"
+          ]
+        }
+      ]
+    }
+  ]
 }

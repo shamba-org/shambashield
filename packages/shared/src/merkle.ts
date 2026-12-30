@@ -134,3 +134,79 @@ export async function verifyMerkleProof(input: MerkleProofInput): Promise<boolea
   const computed = await computeMerkleRoot(input.leaf, input.proof);
   return computed === assertHex32(input.root, "root");
 }
+
+export interface MerkleTree {
+  /** Root hash of the tree. */
+  root: Hex32;
+  /** Leaf hashes in input order. */
+  leaves: Hex32[];
+  /** Nodes by level. Level 0 is the leaves; the last level is the root. */
+  levels: Hex32[][];
+  /** Proof for each leaf, aligned with `leaves`. */
+  proofs: Hex32[][];
+}
+
+/**
+ * Build a payout Merkle tree and one proof per leaf.
+ *
+ * Odd-node rule: duplicate the last node at that level. The duplicated node is
+ * its own sibling, so the proof includes the node hash itself at that level.
+ */
+export async function buildMerkleTree(
+  inputs: readonly MerkleLeafInput[],
+): Promise<MerkleTree> {
+  if (inputs.length === 0) {
+    throw new RangeError("Merkle tree needs at least one leaf.");
+  }
+  const leaves = await Promise.all(inputs.map(hashLeaf));
+  const levels: Hex32[][] = [leaves];
+
+  while (true) {
+    const previous = levels[levels.length - 1];
+    if (previous === undefined) {
+      throw new RangeError("Merkle tree level is missing.");
+    }
+    if (previous.length <= 1) {
+      break;
+    }
+    const next: Hex32[] = [];
+    for (let i = 0; i < previous.length; i += 2) {
+      const left = previous[i];
+      if (left === undefined) {
+        throw new RangeError("Merkle tree node is missing.");
+      }
+      const right = i + 1 < previous.length ? (previous[i + 1] ?? left) : left;
+      next.push(await hashNode(left, right));
+    }
+    levels.push(next);
+  }
+
+  const proofs: Hex32[][] = leaves.map((_, leafIndex) => {
+    const proof: Hex32[] = [];
+    let index = leafIndex;
+    for (let level = 0; level < levels.length - 1; level += 1) {
+      const nodes = levels[level];
+      if (nodes === undefined) {
+        throw new RangeError("Merkle tree level is missing.");
+      }
+      const siblingIndex = index % 2 === 0 ? index + 1 : index - 1;
+      const sibling = siblingIndex < nodes.length ? nodes[siblingIndex] : nodes[index];
+      if (sibling === undefined) {
+        throw new RangeError("Merkle proof sibling is missing.");
+      }
+      proof.push(sibling);
+      index = Math.floor(index / 2);
+    }
+    if (proof.length > MAX_PROOF_DEPTH) {
+      throw new RangeError(`Merkle proof depth cannot exceed ${MAX_PROOF_DEPTH}.`);
+    }
+    return proof;
+  });
+
+  const topLevel = levels[levels.length - 1];
+  const root = topLevel?.[0];
+  if (root === undefined) {
+    throw new RangeError("Merkle root is missing.");
+  }
+  return { root, leaves, levels, proofs };
+}

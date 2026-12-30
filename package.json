@@ -17,6 +17,7 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "test": "vitest run --passWithNoTests",
+    "vectors:generate": "tsx scripts/generate-test-vectors.ts",
     "contracts:fmt": "cargo fmt --manifest-path packages/contracts/Cargo.toml --all",
     "contracts:fmt:check": "cargo fmt --check --manifest-path packages/contracts/Cargo.toml",
     "contracts:clippy": "cargo clippy --manifest-path packages/contracts/Cargo.toml --all-targets -- -D warnings",
