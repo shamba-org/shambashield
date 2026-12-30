@@ -1509,3 +1509,28 @@ fn vector_helpers_are_consistent() {
         Ok(true)
     );
 }
+
+/// Fixed observation-payload vector. Mirrored by the TypeScript oracle
+/// payload test in apps/worker/test/oracle.test.ts. If this hash changes,
+/// the TypeScript implementation must change with it.
+#[test]
+fn observation_payload_matches_fixed_vector() {
+    let env = Env::default();
+    let contract_id = BytesN::from_array(
+        &env,
+        &[
+            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+            25, 26, 27, 28, 29, 30, 31, 32,
+        ],
+    );
+    let data_hash = BytesN::from_array(&env, &[0xAB; 32]);
+    let payload =
+        observation_payload(&env, &contract_id, 7, 12345, &data_hash, 1760000050).unwrap();
+    assert_eq!(
+        payload.to_array(),
+        [
+            221, 253, 2, 151, 61, 134, 217, 86, 157, 66, 108, 226, 120, 195, 158, 190, 102, 176,
+            178, 155, 141, 246, 95, 26, 102, 81, 185, 236, 175, 47, 16, 194
+        ]
+    );
+}
