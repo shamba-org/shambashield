@@ -1,20 +1,423 @@
-import { NotImplementedError } from "@shambashield/shared";
-import type { BatchInput } from "@shambashield/shared";
+import {
+  consents,
+  coverBatches,
+  enrollments,
+  farmerPayoutAccounts,
+  farmers,
+  organizations,
+  type Database,
+} from "@shambashield/db";
+import {
+  computeBatchLiability,
+  coverBatchSchema,
+  type BatchInput,
+  type CoverBatch,
+} from "@shambashield/shared";
+import type { StellarNetwork } from "@shambashield/stellar";
+import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
+import { ApiProblem } from "../lib/http.ts";
+import { newId } from "../lib/ids.ts";
+import { decryptPii } from "../lib/pii.ts";
+import { writeAuditRecord } from "./audit.ts";
+import {
+  buildPayoutTree,
+  localPreviewBatchId,
+  verifyPayoutProof,
+  type PayoutEntry,
+} from "./batch-builder.ts";
+
+export interface BatchView extends CoverBatch {
+  enrollmentCount: number;
+}
+
+export interface CreateBatchResult {
+  batch: BatchView;
+  previewLeafBatchId: string;
+  network: StellarNetwork;
+}
+
+export interface BatchListResult {
+  batches: BatchView[];
+  network: StellarNetwork;
+}
+
+export interface BatchDetailResult {
+  batch: BatchView;
+  previewLeafBatchId: string;
+  network: StellarNetwork;
+}
+
+export interface PayoutRow {
+  enrollmentId: string;
+  farmerId: string;
+  externalRef: string;
+  displayName: string;
+  wallet: string;
+  amountStroops: string;
+  leafIndex: number;
+  leafHash: string;
+  proof: string[];
+  proofValid: boolean;
+  payoutStatus: "unconfirmed";
+}
+
+export interface BatchPayoutsResult {
+  batchId: string;
+  batchStatus: CoverBatch["status"];
+  onchainBatchId: string | null;
+  merkleRoot: string | null;
+  previewLeafBatchId: string;
+  payoutStatus: "unconfirmed";
+  note: string;
+  network: StellarNetwork;
+  payouts: PayoutRow[];
+}
+
+function serializeBatch(
+  row: typeof coverBatches.$inferSelect,
+  enrollmentCount: number,
+): BatchView {
+  const parsed = coverBatchSchema.parse({
+    id: row.id,
+    orgId: row.orgId,
+    onchainBatchId: row.onchainBatchId === null ? null : row.onchainBatchId.toString(),
+    seasonName: row.seasonName,
+    gridCellId: row.gridCellId,
+    timezone: row.timezone,
+    seasonStart: row.seasonStartTs.toISOString(),
+    seasonEnd: row.seasonEndTs.toISOString(),
+    evaluationAt: row.evaluationTs.toISOString(),
+    thresholdMmX100: row.thresholdMmX100,
+    payoutAmountStroops: row.payoutAmountStroops.toString(),
+    premiumStroops: row.premiumStroops.toString(),
+    totalLiabilityStroops: row.totalLiabilityStroops.toString(),
+    merkleRoot: row.merkleRoot,
+    status: row.status,
+    txHash: row.txHash,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  });
+  return { ...parsed, enrollmentCount };
+}
+
+async function enrollmentCountFor(db: Database, batchId: string): Promise<number> {
+  const rows = await db
+    .select({ total: count() })
+    .from(enrollments)
+    .where(eq(enrollments.batchId, batchId));
+  return Number(rows[0]?.total ?? 0);
+}
+
+export async function listBatches(
+  db: Database,
+  orgId: string,
+  network: StellarNetwork,
+): Promise<BatchListResult> {
+  const rows = await db
+    .select()
+    .from(coverBatches)
+    .where(eq(coverBatches.orgId, orgId))
+    .orderBy(desc(coverBatches.createdAt));
+  if (rows.length === 0) {
+    return { batches: [], network };
+  }
+  const counts = await db
+    .select({ batchId: enrollments.batchId, total: count() })
+    .from(enrollments)
+    .where(inArray(enrollments.batchId, rows.map((row) => row.id)))
+    .groupBy(enrollments.batchId);
+  const countMap = new Map(counts.map((item) => [item.batchId, Number(item.total)]));
+  return {
+    batches: rows.map((row) => serializeBatch(row, countMap.get(row.id) ?? 0)),
+    network,
+  };
+}
+
+export async function getBatch(
+  db: Database,
+  batchId: string,
+  network: StellarNetwork,
+): Promise<BatchDetailResult> {
+  const rows = await db
+    .select()
+    .from(coverBatches)
+    .where(eq(coverBatches.id, batchId))
+    .limit(1);
+  const row = rows[0];
+  if (row === undefined) {
+    throw new ApiProblem(404, "BATCH_NOT_FOUND", "Batch not found.");
+  }
+  return {
+    batch: serializeBatch(row, await enrollmentCountFor(db, batchId)),
+    previewLeafBatchId: localPreviewBatchId(row.id).toString(),
+    network,
+  };
+}
 
 export async function createDraftBatch(
-  _orgId: string,
-  _input: BatchInput,
-): Promise<never> {
-  throw new NotImplementedError("createDraftBatch");
+  db: Database,
+  input: BatchInput,
+  network: StellarNetwork,
+): Promise<CreateBatchResult> {
+  const start = new Date(input.seasonStart);
+  const end = new Date(input.seasonEnd);
+  const evaluation = new Date(input.evaluationAt);
+  if (start.getTime() <= Date.now()) {
+    throw new ApiProblem(
+      400,
+      "BATCH_START_PASSED",
+      "Season start must be in the future before a batch can start.",
+    );
+  }
+  if (!(start < end && end < evaluation)) {
+    throw new ApiProblem(
+      400,
+      "BATCH_DATES_INVALID",
+      "Evaluation date must be after the season end date, and season end must be after season start.",
+    );
+  }
+  const payoutStroops = BigInt(input.payoutAmountStroops);
+  const premiumStroops = BigInt(input.premiumStroops);
+  const batchId = newId();
+  const previewLeafBatchId = localPreviewBatchId(batchId);
+
+  return db.transaction(async (tx) => {
+    const orgRows = await tx
+      .select({ id: organizations.id, status: organizations.status })
+      .from(organizations)
+      .where(eq(organizations.id, input.orgId))
+      .limit(1);
+    const org = orgRows[0];
+    if (org === undefined) {
+      throw new ApiProblem(404, "ORG_NOT_FOUND", "Organization not found.");
+    }
+    if (org.status !== "active") {
+      throw new ApiProblem(409, "ORG_NOT_ACTIVE", "Organization is not active.");
+    }
+
+    const eligibleRows = await tx
+      .select({
+        farmerId: farmers.id,
+        externalRef: farmers.externalRef,
+        wallet: farmerPayoutAccounts.stellarAddress,
+      })
+      .from(farmers)
+      .innerJoin(
+        farmerPayoutAccounts,
+        and(
+          eq(farmerPayoutAccounts.farmerId, farmers.id),
+          eq(farmerPayoutAccounts.status, "active"),
+        ),
+      )
+      .where(
+        and(
+          eq(farmers.orgId, input.orgId),
+          eq(farmers.gridCellId, input.gridCellId),
+          eq(farmers.status, "active"),
+        ),
+      )
+      .orderBy(asc(farmers.externalRef), asc(farmers.id));
+
+    const consentRows =
+      eligibleRows.length === 0
+        ? []
+        : await tx
+            .select({ farmerId: consents.farmerId })
+            .from(consents)
+            .where(
+              inArray(
+                consents.farmerId,
+                eligibleRows.map((row) => row.farmerId),
+              ),
+            );
+    const consentIds = new Set(consentRows.map((row) => row.farmerId));
+    const eligible = eligibleRows.filter((row) => consentIds.has(row.farmerId));
+    if (eligible.length === 0) {
+      throw new ApiProblem(
+        400,
+        "NO_ELIGIBLE_FARMERS",
+        "No active farmers with consent and an active payout wallet are in this grid cell.",
+      );
+    }
+
+    const entries: PayoutEntry[] = eligible.map((row) => ({
+      farmerId: row.farmerId,
+      wallet: row.wallet,
+      payoutAmountStroops: payoutStroops,
+    }));
+    let tree;
+    try {
+      tree = await buildPayoutTree(previewLeafBatchId, entries);
+    } catch (error) {
+      throw new ApiProblem(
+        400,
+        "PAYOUT_TREE_INVALID",
+        error instanceof Error ? error.message : "Payout list is invalid.",
+      );
+    }
+    const liability = computeBatchLiability(payoutStroops, entries.length);
+
+    const insertedRows = await tx
+      .insert(coverBatches)
+      .values({
+        id: batchId,
+        orgId: input.orgId,
+        onchainBatchId: null,
+        seasonName: input.seasonName,
+        gridCellId: input.gridCellId,
+        timezone: input.timezone,
+        seasonStartTs: start,
+        seasonEndTs: end,
+        evaluationTs: evaluation,
+        thresholdMmX100: input.thresholdMmX100,
+        payoutAmountStroops: payoutStroops,
+        premiumStroops,
+        totalLiabilityStroops: liability,
+        merkleRoot: tree.root,
+        status: "draft",
+        txHash: null,
+      })
+      .returning();
+    const inserted = insertedRows[0];
+    if (inserted === undefined) {
+      throw new Error("Batch insert did not return a row.");
+    }
+
+    for (let i = 0; i < entries.length; i += 1) {
+      const entry = entries[i];
+      if (entry === undefined) {
+        continue;
+      }
+      const leafHash = tree.leaves.get(entry.farmerId);
+      const proof = tree.proofs.get(entry.farmerId);
+      if (leafHash === undefined || proof === undefined) {
+        throw new Error("Payout tree is missing a leaf proof.");
+      }
+      await tx.insert(enrollments).values({
+        id: newId(),
+        batchId,
+        farmerId: entry.farmerId,
+        payoutAddress: entry.wallet,
+        leafHash,
+        leafIndex: i,
+        merkleProof: proof,
+        status: "enrolled",
+      });
+    }
+
+    await writeAuditRecord(tx, {
+      actorType: "system",
+      actorId: null,
+      orgId: input.orgId,
+      action: "batch.created",
+      entityType: "cover_batch",
+      entityId: batchId,
+      metadata: {
+        enrollmentCount: entries.length,
+        gridCellId: input.gridCellId,
+        totalLiabilityStroops: liability.toString(),
+        merkleRoot: tree.root,
+        previewLeafBatchId: previewLeafBatchId.toString(),
+        network,
+        chainStatus: "local_draft_only",
+      },
+    });
+
+    return {
+      batch: serializeBatch(inserted, entries.length),
+      previewLeafBatchId: previewLeafBatchId.toString(),
+      network,
+    };
+  });
+}
+
+export async function getBatchPayouts(
+  db: Database,
+  batchId: string,
+  network: StellarNetwork,
+): Promise<BatchPayoutsResult> {
+  const batchRows = await db
+    .select()
+    .from(coverBatches)
+    .where(eq(coverBatches.id, batchId))
+    .limit(1);
+  const batch = batchRows[0];
+  if (batch === undefined) {
+    throw new ApiProblem(404, "BATCH_NOT_FOUND", "Batch not found.");
+  }
+
+  const rows = await db
+    .select({
+      enrollmentId: enrollments.id,
+      farmerId: farmers.id,
+      externalRef: farmers.externalRef,
+      fullNameEnc: farmers.fullNameEnc,
+      wallet: enrollments.payoutAddress,
+      leafHash: enrollments.leafHash,
+      leafIndex: enrollments.leafIndex,
+      proof: enrollments.merkleProof,
+    })
+    .from(enrollments)
+    .innerJoin(farmers, eq(enrollments.farmerId, farmers.id))
+    .where(eq(enrollments.batchId, batchId))
+    .orderBy(asc(enrollments.leafIndex));
+
+  const previewBatchId = localPreviewBatchId(batch.id);
+  const payouts: PayoutRow[] = [];
+  for (const row of rows) {
+    const proofValid =
+      batch.merkleRoot !== null &&
+      (await verifyPayoutProof({
+        batchId: previewBatchId,
+        wallet: row.wallet,
+        payoutAmountStroops: batch.payoutAmountStroops,
+        leafHash: row.leafHash,
+        proof: row.proof,
+        root: batch.merkleRoot,
+      }));
+    payouts.push({
+      enrollmentId: row.enrollmentId,
+      farmerId: row.farmerId,
+      externalRef: row.externalRef,
+      displayName: decryptPii(row.fullNameEnc),
+      wallet: row.wallet,
+      amountStroops: batch.payoutAmountStroops.toString(),
+      leafIndex: row.leafIndex,
+      leafHash: row.leafHash,
+      proof: row.proof,
+      proofValid,
+      payoutStatus: "unconfirmed",
+    });
+  }
+
+  return {
+    batchId: batch.id,
+    batchStatus: batch.status,
+    onchainBatchId: batch.onchainBatchId === null ? null : batch.onchainBatchId.toString(),
+    merkleRoot: batch.merkleRoot,
+    previewLeafBatchId: previewBatchId.toString(),
+    payoutStatus: "unconfirmed",
+    note: "Local preview only. This batch is not active on Testnet. No payout is confirmed.",
+    network,
+    payouts,
+  };
 }
 
 export async function prepareBatch(_batchId: string): Promise<never> {
-  throw new NotImplementedError("prepareBatch");
+  throw new ApiProblem(
+    501,
+    "NOT_IMPLEMENTED",
+    "Testnet batch transaction preparation is not implemented in this local slice.",
+  );
 }
 
 export async function confirmBatch(
   _batchId: string,
   _signedXdr: string,
 ): Promise<never> {
-  throw new NotImplementedError("confirmBatch");
+  throw new ApiProblem(
+    501,
+    "NOT_IMPLEMENTED",
+    "Testnet batch confirmation is not implemented in this local slice.",
+  );
 }

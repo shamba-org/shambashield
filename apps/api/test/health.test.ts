@@ -24,13 +24,13 @@ describe("API scaffold", () => {
 
   it("returns a stable 501 error for scaffold routes", async () => {
     app = buildApp({ logger: false });
-    const response = await app.inject({ method: "GET", url: "/api/orgs" });
+    const response = await app.inject({ method: "GET", url: "/api/ops/health" });
 
     expect(response.statusCode).toBe(501);
     expect(response.json()).toMatchObject({
       error: {
         code: "NOT_IMPLEMENTED",
-        message: "Organizations API is not implemented yet.",
+        message: "Operations API is not implemented yet.",
       },
     });
   });

@@ -10,14 +10,35 @@ function errorStatusCode(error: unknown): number {
   return 500;
 }
 
-/** Stable JSON error shape: code, plain message, request ID. */
+function errorCode(error: unknown, status: number): string {
+  if (status === 500) {
+    return "INTERNAL_ERROR";
+  }
+  if (typeof error === "object" && error !== null && "code" in error) {
+    const code = (error as { code?: unknown }).code;
+    if (typeof code === "string" && code.length > 0) {
+      return code;
+    }
+  }
+  return "REQUEST_ERROR";
+}
+
+function errorDetails(error: unknown, status: number): unknown {
+  if (status >= 500 || typeof error !== "object" || error === null || !("details" in error)) {
+    return undefined;
+  }
+  return (error as { details?: unknown }).details;
+}
+
+/** Stable JSON error shape: code, plain message, request ID, optional details. */
 export function registerErrorHandlers(app: FastifyInstance): void {
   app.setErrorHandler((error, request, reply) => {
-    request.log.error({ err: error }, "request failed");
     const status = errorStatusCode(error);
+    request.log.error({ err: error }, status >= 500 ? "unexpected server error" : "request failed");
+    const details = errorDetails(error, status);
     reply.code(status).send({
       error: {
-        code: status === 500 ? "INTERNAL_ERROR" : "REQUEST_ERROR",
+        code: errorCode(error, status),
         message:
           status === 500
             ? "Unexpected server error."
@@ -25,6 +46,7 @@ export function registerErrorHandlers(app: FastifyInstance): void {
               ? error.message
               : "Request failed.",
         requestId: request.id,
+        ...(details === undefined ? {} : { details }),
       },
     });
   });

@@ -212,6 +212,9 @@ importers:
       '@shambashield/stellar':
         specifier: workspace:*
         version: link:../../packages/stellar
+      drizzle-orm:
+        specifier: 0.45.4
+        version: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)
       fastify:
         specifier: 5.12.10
         version: 5.12.10
