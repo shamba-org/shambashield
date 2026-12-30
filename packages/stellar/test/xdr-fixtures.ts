@@ -1,4 +1,13 @@
-import { Address, Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import {
+  Account,
+  Address,
+  Keypair,
+  nativeToScVal,
+  Transaction,
+  TransactionBuilder,
+  xdr,
+} from "@stellar/stellar-sdk";
+import type { TxServer } from "../src/tx/build.ts";
 
 /** Shared XDR builders for Stellar package tests. Not a test file. */
 
@@ -130,6 +139,46 @@ export function dataLedgerKey(key: xdr.ScVal): xdr.LedgerKey {
       durability: xdr.ContractDataDurability.persistent,
     }),
   );
+}
+
+export interface DecodedInvoke {
+  source: string;
+  sequence: string;
+  contractId: string;
+  functionName: string;
+  args: xdr.ScVal[];
+}
+
+/** Decode an unsigned invoke envelope back into function, contract, and args. */
+export function decodeInvoke(envelopeXdr: string, passphrase: string): DecodedInvoke {
+  const parsed = TransactionBuilder.fromXDR(envelopeXdr, passphrase);
+  if (!(parsed instanceof Transaction)) {
+    throw new Error("expected a plain transaction envelope");
+  }
+  const tx = parsed;
+  const op = tx.operations[0];
+  if (!op || op.type !== "invokeHostFunction") {
+    throw new Error("expected one invokeHostFunction operation");
+  }
+  const func = op.func;
+  if (!(func instanceof xdr.HostFunctionInvokeContract)) {
+    throw new Error("expected an invokeContract host function");
+  }
+  return {
+    source: tx.source,
+    sequence: tx.sequence,
+    contractId: Address.fromScAddress(func.value.contractAddress).toString(),
+    functionName: String(func.value.functionName),
+    args: [...func.value.args],
+  };
+}
+
+/** Fake builder RPC: canned sequence, echoing prepare step. */
+export function fakeTxServer(): TxServer {
+  return {
+    getAccount: async (accountId: string) => new Account(accountId, "42"),
+    prepareTransaction: async (tx: Transaction) => tx,
+  };
 }
 
 export function dataEntry(key: xdr.ScVal, val: xdr.ScVal): xdr.LedgerEntryData {

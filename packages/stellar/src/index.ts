@@ -6,6 +6,8 @@ export * from "./bindings/cover-pool.ts";
 export * from "./events/parse.ts";
 export * from "./units.ts";
 export * from "./addresses.ts";
+export * from "./tx/args.ts";
+export * from "./tx/build.ts";
 export * from "./tx/create-batch.ts";
 export * from "./tx/propose-observation.ts";
 export * from "./tx/challenge.ts";
