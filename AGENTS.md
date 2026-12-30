@@ -14,7 +14,7 @@ If two documents conflict, stop and ask. Do not pick one silently.
 
 ## 2. Current state
 
-The repository is in scaffold phase. The folder structure, data models, and stubs exist. Feature logic is not implemented. Do not describe a stub as working. Do not add a new package or service without a clear need.
+The repository has its first contract slice. Shared Merkle helpers, fixed vectors, and `CoverPool` contract logic are implemented and tested locally with native Rust tests. API, worker, web, database migrations, and Stellar transaction builders are still scaffolded. No contract is deployed, wasm-built in CI, or audited. Do not describe a stub as working. Do not add a new package or service without a clear need.
 
 ## 3. Hard rules
 

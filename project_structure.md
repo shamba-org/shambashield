@@ -1,7 +1,7 @@
 # ShambaShield Project Structure
 
 **Status:** Repository layout.  
-**Current package:** Scaffold. Structure and data models exist. Feature logic is stubbed.  
+**Current package:** First contract slice. Shared Merkle helpers, fixed vectors, and `CoverPool` contract logic are implemented and tested locally. Off-chain services are still scaffolded. No contract is deployed or audited.
 **Last updated:** 2026-12-30.
 
 ## 1. Top-level layout
@@ -244,7 +244,7 @@ Rules:
 - No unbounded loops over enrollment lists.
 - All state-changing methods call `require_auth` for the correct role.
 - Put money math in checked helper functions with tests.
-- Shared Merkle test vectors come from `packages/shared`. Do not maintain two hand-written copies.
+- Shared Merkle test vectors come from `packages/shared`. Generate `tests/fixtures/merkle-vectors.json` with `pnpm vectors:generate`. Do not maintain two hand-written copies.
 - Keep deployment records in `deployments/`. Do not put private keys there.
 
 ### `packages/stellar`
@@ -386,7 +386,7 @@ scripts/
 └── smoke-testnet.ts
 ```
 
-- `generate-test-vectors.ts` writes fixed Merkle vectors for Rust and TypeScript tests.
+- `generate-test-vectors.ts` writes the fixed Merkle vectors in `tests/fixtures/merkle-vectors.json` for Rust and TypeScript tests.
 - `smoke-testnet.ts` checks RPC, contract ID, USDC issuer, and read-only contract calls.
 - Never put deploy keys or mainnet keys in scripts.
 

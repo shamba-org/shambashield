@@ -2,7 +2,7 @@
 
 Satellite-triggered drought payouts for smallholder farmer cooperatives on Stellar.
 
-> **Status: early scaffold.** The repository structure, data models, and documentation are in place. Feature logic is stubbed. No contract is deployed yet. No testnet contract ID or transaction hash exists yet.
+> **Status: first contract slice.** The shared Merkle helpers, fixed Merkle vectors, and `CoverPool` contract methods are implemented and tested with local native Rust tests. Off-chain services are still scaffolded. No contract is deployed or audited yet. No Testnet or Mainnet contract ID or transaction hash exists yet.
 
 ## What it does
 
@@ -75,7 +75,8 @@ tests/        End-to-end tests and fixtures
 | Docs and README | Written |
 | Monorepo structure | Scaffolded |
 | Data models (`packages/db`, `packages/shared`) | Drafted |
-| `CoverPool` contract | Types, errors, and method stubs only |
+| Shared Merkle helpers and fixed vectors | Implemented in `packages/shared`; one fixture is verified by TypeScript and Rust tests |
+| `CoverPool` contract | Methods, accounting, auth, Merkle checks, oracle checks, events, and local tests implemented. Native Rust tests pass; Wasm build not checked |
 | API | Health endpoint only; resource routes return `501 NOT_IMPLEMENTED` |
 | Worker | Job and adapter stubs only |
 | Web | App shell and placeholder pages only |
@@ -130,7 +131,9 @@ cargo clippy --manifest-path packages/contracts/Cargo.toml --all-targets -- -D w
 cargo test --manifest-path packages/contracts/Cargo.toml
 ```
 
-Deployment scripts are in `packages/contracts/scripts/`. They are stubs until the contract is audited and ready for Testnet.
+Regenerate the fixed Merkle vectors with `pnpm vectors:generate`. Do not edit `tests/fixtures/merkle-vectors.json` by hand.
+
+Deployment scripts are in `packages/contracts/scripts/`. They are stubs until the contract is audited and ready for Testnet. Deployment records in `packages/contracts/deployments/` honestly show `not_deployed` with null IDs and hashes.
 
 ### Environment variables
 
@@ -138,17 +141,17 @@ Copy `.env.example` to `.env` and fill the blank values. Never commit `.env`. Re
 
 ## What is not built yet
 
-- The `CoverPool` contract methods, accounting, Merkle checks, and oracle checks.
+- Wasm build check, Testnet deployment, and transaction hashes for `CoverPool`.
+- Independent contract audit.
 - Database migrations and seed data.
 - API authentication, validation, and transaction building.
 - Weather adapters, oracle signing, chain sync, claim keeper, cash-out, and reconciliation.
 - Web pages and wallet signing.
-- Testnet deployment and transaction hashes.
 
 ## Build order
 
-1. `packages/shared`: money, rainfall, Merkle helpers, and Merkle test vectors.
-2. `packages/contracts`: `CoverPool` logic, invariants, and tests.
+1. `packages/shared`: money, rainfall, Merkle helpers, and Merkle test vectors (implemented).
+2. `packages/contracts`: `CoverPool` logic, invariants, and tests (implemented; local native tests pass; deployment pending).
 3. `packages/db`: migrations and seed data.
 4. `packages/stellar`: bindings and transaction builders.
 5. `apps/api`, `apps/worker`, and `apps/web`: one complete local flow.

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Testnet deployment script placeholder.
 #
-# Status: scaffold stub. The contract is not implemented or audited yet.
+# Status: stub. CoverPool is implemented and tested locally, but not audited or
+# deployed yet. No Testnet or Mainnet contract ID exists.
 # This script must never use Mainnet keys or deploy to Mainnet.
 set -euo pipefail
 
-echo "deploy-testnet is not implemented yet. Finish CoverPool, pass tests, and audit first." >&2
+echo "deploy-testnet is not implemented yet. Audit and Testnet deployment setup are pending." >&2
 exit 1
 
 # Intended flow (not active yet):

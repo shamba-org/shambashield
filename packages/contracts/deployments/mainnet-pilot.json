@@ -13,5 +13,5 @@
   "usdc_sac_address": null,
   "deploy_tx_hash": null,
   "deployed_at": null,
-  "notes": "Do not deploy to Mainnet before independent audit and pilot sign-off."
+  "notes": "Do not deploy to Mainnet before independent audit and pilot sign-off. CoverPool logic is tested locally only; no independent audit or Mainnet deployment has occurred."
 }

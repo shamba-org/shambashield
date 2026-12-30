@@ -1,6 +1,6 @@
 # ShambaShield Architecture
 
-**Status:** Draft v0.1. Design plus repository scaffold. Contract and services are stubs.  
+**Status:** Draft v0.1. Design plus repository scaffold. Shared Merkle helpers, fixed vectors, and `CoverPool` contract logic are implemented and tested locally. Off-chain services are stubs. No contract is deployed or audited.
 **Last updated:** 2026-12-30.
 
 ## 1. Design principles
@@ -187,36 +187,44 @@ Persistent state:
 - `batches: Map<u64, Batch>` stores each batch.
 - `claimed: Map<BytesN<32>, bool>` stores one-time claim markers.
 
+Internal pool-level state:
+
+- `reserved_liability: i128` is the total unpaid liability reserved for `Active`, `Proposed`, `Disputed`, and `Triggered` batches.
+- `next_batch_id: u64` starts at 1 and increments on each successful `create_batch`.
+
 Constants:
 
 - `MAX_BATCH_SIZE = 2_000` enrollments.
 - `MAX_PROOF_DEPTH = 32`.
+- `USDC_DECIMALS = 7`.
+- `ORACLE_SIGNER_COUNT = 3`, `ORACLE_THRESHOLD = 2`.
+- `CHALLENGE_WINDOW_SECS = 48 hours`, `MANUAL_FALLBACK_GRACE_SECS = 7 days`.
 
 Storage rules:
 
-- Config is instance storage.
+- Config, `reserved_liability`, and `next_batch_id` are instance storage.
 - Batches are persistent storage keyed by `batch_id: u64`.
 - Cooperative registry and claim markers are persistent storage.
 - An admin can register or remove a cooperative for future batches. Removal does not affect active batches.
-- Extend storage TTL on every read or write that touches persistent data.
+- Extend storage TTL on every read or write that touches persistent data. The implementation extends to 120 days and refreshes after 30 days (5-second ledger estimate).
 - Never put unbounded lists in one storage value. Enrollment data stays off chain as a Merkle tree.
 
 ### 5.4 Contract methods
 
 | Method | Caller | Main checks | Result |
 | --- | --- | --- | --- |
-| `initialize(config)` | Deployer | Signer count is 3; threshold is 2; USDC has 7 decimals | Stores config |
+| `initialize(config)` | Admin (`config.admin` must authorize) | Auth; signer count is 3; threshold is 2; signers are distinct and nonzero; window is 48 hours; grace is 7 days; `open_proposals == 0`; not paused; USDC has 7 decimals | Stores config, sets reserved liability to 0, sets next batch ID to 1 |
 | `pause_enrollment(flag)` | Pause guardian | Auth | Blocks new batch creation only |
 | `register_cooperative(address, org_ref, active)` | Admin multisig | Auth; address is a Stellar account; `org_ref` is not zero | Adds or removes a cooperative for future batches |
-| `rotate_oracle_signers(new_keys, new_threshold)` | Admin multisig | Auth; `open_proposals == 0`; signer count is 3; threshold is 2 | Updates signers for later batches |
+| `rotate_oracle_signers(new_keys, new_threshold)` | Admin multisig | Auth; `open_proposals == 0`; signer count is 3; threshold is 2; keys are distinct and nonzero | Updates signers for later batches |
 | `deposit_capital(amount)` | Capital provider | Auth; amount > 0; token transfer succeeds | Adds free capital |
-| `withdraw_free_capital(amount, to)` | Capital provider | Auth; `amount <= free_capital` | Sends only unreserved USDC |
-| `create_batch(...)` | Registered cooperative wallet | Auth; not paused; caller is registered with matching `org_ref`; `now < season_start_ts < season_end_ts < evaluation_ts`; `enrollment_count > 0`; `enrollment_count <= MAX_BATCH_SIZE`; payout > 0; premium transfer succeeds; `free_capital_before + premium >= payout * count` | Stores batch, reserves liability, emits event |
-| `propose_observation(batch_id, rainfall, data_hash, observed_at, signatures)` | Anyone with two valid oracle signatures | Batch is `Active`; `now >= evaluation_ts`; `now <= evaluation_ts + manual_grace_secs`; signatures valid and distinct; `open_proposals + 1` is safe | Stores proposal; increments `open_proposals`; opens 48-hour challenge window |
-| `challenge_observation(batch_id, reason_hash)` | Batch challenger or risk challenger | Batch is `Proposed`; `now < challenge_deadline` | Marks `Disputed`; decrements `open_proposals`; emits reason hash |
+| `withdraw_free_capital(amount, to)` | Capital provider | Auth; amount > 0; `amount <= free_capital` | Sends only unreserved USDC |
+| `create_batch(...)` | Registered cooperative wallet (`challenger`) | Auth on `challenger`; not paused; caller is registered with matching `org_ref`; labels are nonzero; `now < season_start_ts < season_end_ts < evaluation_ts`; threshold > 0; `enrollment_count > 0`; `enrollment_count <= MAX_BATCH_SIZE`; payout > 0; premium >= 0; premium transfer succeeds; `free_capital_before + premium >= payout * count` | Stores batch, reserves liability, emits event |
+| `propose_observation(batch_id, rainfall, data_hash, observed_at, signatures)` | Anyone with two valid oracle signatures | Batch is `Active`; `now >= evaluation_ts`; `now <= evaluation_ts + manual_grace_secs`; each signature entry names a configured signer key and carries a valid Ed25519 signature; signer keys are distinct; `open_proposals + 1` is safe | Stores proposal; increments `open_proposals`; opens 48-hour challenge window |
+| `challenge_observation(batch_id, challenger, reason_hash)` | Batch challenger or risk challenger (caller supplies `challenger`) | Auth on `challenger`; `challenger` is batch challenger or risk challenger; batch is `Proposed`; `now < challenge_deadline`; `reason_hash` is not zero | Marks `Disputed`; decrements `open_proposals`; emits reason hash |
 | `finalize_batch(batch_id)` | Anyone | Batch is `Proposed`; `now >= challenge_deadline` | Sets `Triggered` if rainfall `< threshold`; else `Expired` and releases liability; decrements `open_proposals` |
-| `resolve_batch(batch_id, triggered, evidence_hash)` | Admin multisig | Batch is `Disputed`, or `Active` and `now > evaluation_ts + manual_grace_secs` | Sets `Triggered` or `Expired`; emits evidence hash |
-| `claim(batch_id, wallet, proof)` | Anyone | Batch is `Triggered`; wallet is a Stellar account address; proof verifies; leaf not claimed; wallet is not a contract address | Marks claimed; sends `payout_amount` USDC to wallet; emits event |
+| `resolve_batch(batch_id, triggered, evidence_hash)` | Admin multisig | Auth; `evidence_hash` is not zero; batch is `Disputed`, or `Active` and `now > evaluation_ts + manual_grace_secs` | Sets `Triggered` or `Expired`; releases liability if `Expired`; emits evidence hash |
+| `claim(batch_id, wallet, proof)` | Anyone | Batch is `Triggered`; wallet is a Stellar account address, not a contract address; proof depth <= 32 and proof verifies; leaf not claimed; total paid stays within batch liability | Marks claimed before token transfer; decreases reserved liability; sends `payout_amount` USDC to wallet; emits event |
 
 Notes:
 
@@ -228,6 +236,10 @@ Notes:
 - `claim` marks the leaf as claimed before the token transfer.
 - `claim` does not accept an amount from the caller. The amount comes from the batch.
 - No admin method can move funds to an arbitrary address. The only outbound paths are claims and free-capital withdrawal.
+- `initialize` requires `config.admin` auth to stop front-running at deployment.
+- `challenge_observation` takes a `challenger` address because Soroban must authorize a real caller address. It must be the batch challenger or the risk challenger.
+- Stable error codes 1 through 24 keep their scaffold numbers. New errors: `InvalidAmount = 25`, `InvalidEvidence = 26`, `ChallengeWindowOpen = 27`, `LiabilityExceeded = 28`. `NotImplemented = 100` remains reserved.
+- An invalid cryptographic oracle signature makes `ed25519_verify` trap and fails the transaction; structural signature errors (too few, duplicate signer, unauthorized signer) return `InvalidOracleSignatures`.
 
 ### 5.5 Contract invariants
 
@@ -252,10 +264,13 @@ The off-chain API builds a payout tree for each batch:
 - Leaf hash: `SHA-256(leaf preimage)`.
 - Node hash: `SHA-256(0x01 || min(left, right) || max(left, right))`.
 - The proof is the list of sibling hashes from leaf to root.
+- Odd-node rule: duplicate the last node at that level. The duplicated node is its own sibling. This rule is fixed and shared by the tree builder and vectors.
+- A single-leaf tree has an empty proof; its root equals the leaf hash.
 - The root is stored on chain in `create_batch`.
 - The contract recomputes the leaf from `batch_id`, the `wallet` argument, and the stored payout amount.
 - The contract rejects a proof longer than 32 hashes.
 - V1 accepts Stellar account addresses only. Smart-account or contract addresses are rejected.
+- Fixed vectors live in `tests/fixtures/merkle-vectors.json`. Generate them with `pnpm vectors:generate` from `scripts/generate-test-vectors.ts`. TypeScript and Rust tests both verify the same fixture file.
 
 The same test vectors must exist in Rust and TypeScript. A proof mismatch is a release blocker.
 
@@ -279,15 +294,16 @@ SHA-256(
 Rules:
 
 - `data_hash` is the SHA-256 of the canonical observation record and raw data manifest.
-- `observed_at` is the time the observation record was created, in UTC seconds.
-- The contract checks that both signatures are valid for distinct configured signer keys.
-- A proposal can be made only after `evaluation_ts` and before `evaluation_ts + manual_grace_secs`.
+- `observed_at` is the time the observation record was created, in UTC seconds. It is signed as part of the payload.
+- Each signature entry is `OracleSignature { signer: BytesN<32>, signature: BytesN<64> }`. Each `signer` key must be in the configured signer set. Signer keys must be distinct. At least two entries are required, and at most three entries are accepted.
+- The contract verifies every supplied signature against the observation payload hash. A cryptographically invalid signature traps the call. Unauthorized, duplicate, or too few signer entries return `InvalidOracleSignatures`.
+- A proposal can be made when `now >= evaluation_ts` and `now <= evaluation_ts + manual_grace_secs`.
 - The contract uses ledger time for `proposed_at` and the challenge deadline. It does not trust `observed_at` for timing.
-- Only one proposal is accepted per batch.
+- Only one proposal is accepted per batch. Rotation of oracle signers is blocked while any batch is `Proposed`.
 
 ### 5.8 On-chain events
 
-Event topics use a stable prefix and version. Payloads contain no PII.
+Event topics use a `(event_name, EVENT_VERSION)` tuple with `EVENT_VERSION = 1`. Payloads are maps keyed by the listed field names and contain no PII. Events are emitted with `#[contractevent]`.
 
 | Event | Payload |
 | --- | --- |
@@ -578,9 +594,9 @@ Rules:
 
 ## 12. Testing strategy
 
-- **Contract unit tests:** batch creation, liability reservation, free capital, strict threshold, challenge deadline, duplicate finalize, duplicate claim, invalid proof, contract-address wallet, oracle threshold, signer rotation, pause cannot block claims.
-- **Property tests:** total paid never exceeds liability; free capital never goes negative; every valid leaf can claim once; invalid leaf cannot claim; proof depth bound.
-- **Cross-language vectors:** TypeScript and Rust Merkle leaves and proofs match fixed vectors.
+- **Contract unit tests (implemented for the first slice):** initialize validation and auth; deposit and free-capital withdrawal; reserved-liability accounting; premium funding; batch validation and pause behavior; strict threshold; challenge deadline boundaries; dispute and fallback resolution; duplicate finalize; duplicate claim; invalid proof; proof depth; contract-address wallet; oracle threshold, distinct signers, invalid signatures, and signer rotation; permissionless finalize and claim; total-paid cap. Tests run natively in Rust and are not a substitute for Wasm deployment checks or an audit.
+- **Property tests:** total paid never exceeds liability; free capital never goes negative; every valid leaf can claim once; invalid leaf cannot claim; proof depth bound. Some invariants are covered by focused unit tests, not a standalone fuzz suite.
+- **Cross-language vectors (implemented):** TypeScript and Rust Merkle leaves and proofs match the fixed vectors in `tests/fixtures/merkle-vectors.json`.
 - **Integration tests:** API with PostgreSQL; worker with test Stellar network; chain sync replay; job crash between submit and confirm.
 - **End-to-end tests:** one cooperative, one batch, trigger and no-trigger, claims, cash-out mock, manual challenge.
 - **Failure tests:** missing weather day, source disagreement, RPC timeout, anchor failure, webhook replay, database outage during claim.

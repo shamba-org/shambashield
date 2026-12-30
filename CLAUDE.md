@@ -16,7 +16,7 @@ If two documents conflict, stop and ask. Do not guess.
 
 ## Current state
 
-The repository is in scaffold phase. Structure, data models, and stubs exist. Feature logic is not implemented. Do not describe a stub as working.
+The repository has its first contract slice. Shared Merkle helpers, fixed vectors, and `CoverPool` contract logic are implemented and tested locally with native Rust tests. Off-chain services are still scaffolded. No contract is deployed or audited. Do not describe a stub as working.
 
 ## Mandatory limits
 

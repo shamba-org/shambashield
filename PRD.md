@@ -1,6 +1,6 @@
 # ShambaShield Product Requirements Document
 
-**Status:** Draft v0.1. Product requirements. Code is in scaffold phase; no feature works yet.  
+**Status:** Draft v0.1. Product requirements. The shared Merkle helpers, fixed vectors, and `CoverPool` contract logic are implemented and tested locally. Off-chain services are still scaffolded. No contract is deployed or audited.
 **Product name:** ShambaShield (working name).  
 **Last updated:** 2026-12-30.
 

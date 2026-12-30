@@ -52,15 +52,15 @@
 
 ### Contract methods
 
-- `initialize(config)`
+- `initialize(config)` by the configured admin (admin auth is required)
 - `pause_enrollment(flag)` by pause guardian
 - `register_cooperative(address, org_ref, active)` by admin, for future batches
 - `rotate_oracle_signers(keys, threshold)` by admin, only when no batch is `Proposed`
 - `deposit_capital(amount)` by capital provider
 - `withdraw_free_capital(amount, to)` by capital provider, free funds only
 - `create_batch(...)` by registered cooperative wallet
-- `propose_observation(...)` with two valid oracle signatures
-- `challenge_observation(batch_id, reason_hash)` by cooperative or risk challenger
+- `propose_observation(...)` with two valid oracle signatures; each signature entry names the configured signer key
+- `challenge_observation(batch_id, challenger, reason_hash)` by cooperative or risk challenger; `challenger` must authorize
 - `finalize_batch(batch_id)` by anyone after the challenge window
 - `resolve_batch(batch_id, triggered, evidence_hash)` by admin multisig in allowed cases
 - `claim(batch_id, wallet, proof)` by anyone
@@ -76,8 +76,10 @@
 - Total paid cannot exceed batch liability.
 - A leaf pays once. Mark claimed before token transfer.
 - Threshold trigger uses strict less-than.
-- Observation payload includes contract ID, batch ID, rainfall, data hash, and observed time.
+- Observation payload includes contract ID, batch ID, rainfall, data hash, and observed time. Invalid cryptographic signatures fail the transaction; structural signature errors return `InvalidOracleSignatures`.
 - Merkle leaf includes batch ID, wallet, and payout amount.
+- Merkle odd-node rule: duplicate the last node at each level. Fixed vectors live in `tests/fixtures/merkle-vectors.json` and are verified by TypeScript and Rust tests.
+- `initialize` stores reserved liability and the next batch ID; both counters are instance storage beside config.
 
 ## 4. Off-chain system
 

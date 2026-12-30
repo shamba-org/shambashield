@@ -11,5 +11,6 @@
   "wasm_hash": null,
   "usdc_sac_address": null,
   "deploy_tx_hash": null,
-  "deployed_at": null
+  "deployed_at": null,
+  "notes": "CoverPool contract source and local native tests exist. No Testnet deployment has been made; contract_id, wasm_hash, usdc_sac_address, and deploy_tx_hash are null."
 }
