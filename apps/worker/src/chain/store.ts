@@ -9,6 +9,7 @@ import {
   type Database,
 } from "@shambashield/db";
 import { drizzleProposalStore, type ProposalStore } from "../weather/store.ts";
+import { loadCursor, saveCursor, type ChainCursorState } from "./cursor.ts";
 
 export interface UnlinkedBatch {
   id: string;
@@ -41,6 +42,8 @@ export interface ClaimConfirmation {
 }
 
 export interface ChainSyncStore extends ProposalStore {
+  loadSyncCursor(network: string, contractId: string): Promise<ChainCursorState>;
+  saveSyncCursor(cursor: ChainCursorState): Promise<void>;
   loadBatchByOnchainId(onchainBatchId: bigint): Promise<{ id: string } | null>;
   loadUnlinkedBatches(): Promise<UnlinkedBatch[]>;
   linkBatchOnchainId(id: string, onchainBatchId: bigint): Promise<void>;
@@ -54,6 +57,14 @@ export function drizzleChainSyncStore(db: Database): ChainSyncStore {
   const proposals = drizzleProposalStore(db);
   return {
     ...proposals,
+
+    async loadSyncCursor(network: string, contractId: string): Promise<ChainCursorState> {
+      return loadCursor(db, network, contractId);
+    },
+
+    async saveSyncCursor(cursor: ChainCursorState): Promise<void> {
+      await saveCursor(db, cursor);
+    },
 
     async loadBatchByOnchainId(onchainBatchId: bigint): Promise<{ id: string } | null> {
       const rows = await db
