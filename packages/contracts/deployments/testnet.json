@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "network": "testnet",
+  "protocol": "30 \"Bell\"",
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "contract_name": "cover_pool",
+  "stellar_cli_version": "30.0.1",
+  "soroban_sdk_version": "30.0.0",
+  "status": "not_deployed",
+  "contract_id": null,
+  "wasm_hash": null,
+  "usdc_sac_address": null,
+  "deploy_tx_hash": null,
+  "deployed_at": null
+}
