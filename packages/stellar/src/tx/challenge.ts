@@ -3,6 +3,8 @@ import type { StellarConfig } from "../config.ts";
 
 export interface ChallengeTxInput {
   batchId: bigint;
+  /** Batch cooperative wallet or the configured risk challenger. */
+  challenger: string;
   reasonHash: string;
 }
 

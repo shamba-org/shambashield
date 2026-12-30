@@ -1,4 +1,5 @@
-use soroban_sdk::{contracttype, Address, BytesN};
+use crate::types::BatchStatus;
+use soroban_sdk::{contractevent, Address, BytesN};
 
 /// Event topic names. Keep these stable. Payloads contain no PII.
 pub mod topics {
@@ -15,9 +16,14 @@ pub mod topics {
     pub const PAUSE_CHANGED: &str = "pause_changed";
 }
 
-#[contracttype]
+/// Version topic for every event. Bump only with an event schema change.
+pub const EVENT_VERSION: u32 = 1;
+
+#[contractevent(topics = ["batch_created"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BatchCreated {
+    #[topic]
+    pub version: u32,
     pub batch_id: u64,
     pub org_ref: BytesN<32>,
     pub grid_ref: BytesN<32>,
@@ -27,71 +33,98 @@ pub struct BatchCreated {
     pub threshold_mm_x100: u32,
 }
 
-#[contracttype]
+#[contractevent(topics = ["capital_deposited"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct CapitalMoved {
+pub struct CapitalDeposited {
+    #[topic]
+    pub version: u32,
     pub amount: i128,
     pub free_capital: i128,
-    pub to: Option<Address>,
 }
 
-#[contracttype]
+#[contractevent(topics = ["capital_withdrawn"])]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CapitalWithdrawn {
+    #[topic]
+    pub version: u32,
+    pub amount: i128,
+    pub to: Address,
+    pub free_capital: i128,
+}
+
+#[contractevent(topics = ["cooperative_set"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CooperativeSet {
+    #[topic]
+    pub version: u32,
     pub address: Address,
     pub org_ref: BytesN<32>,
     pub active: bool,
 }
 
-#[contracttype]
+#[contractevent(topics = ["observation_proposed"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ObservationProposed {
+    #[topic]
+    pub version: u32,
     pub batch_id: u64,
     pub rainfall_mm_x100: u32,
     pub data_hash: BytesN<32>,
     pub challenge_deadline: u64,
 }
 
-#[contracttype]
+#[contractevent(topics = ["observation_challenged"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ObservationChallenged {
+    #[topic]
+    pub version: u32,
     pub batch_id: u64,
     pub reason_hash: BytesN<32>,
 }
 
-#[contracttype]
+#[contractevent(topics = ["batch_finalized"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BatchFinalized {
+    #[topic]
+    pub version: u32,
     pub batch_id: u64,
-    pub triggered: bool,
+    pub status: BatchStatus,
 }
 
-#[contracttype]
+#[contractevent(topics = ["batch_resolved"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BatchResolved {
+    #[topic]
+    pub version: u32,
     pub batch_id: u64,
-    pub triggered: bool,
+    pub status: BatchStatus,
     pub evidence_hash: BytesN<32>,
 }
 
-#[contracttype]
+#[contractevent(topics = ["claim_paid"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ClaimPaid {
+    #[topic]
+    pub version: u32,
     pub batch_id: u64,
     pub wallet: Address,
     pub amount: i128,
     pub leaf_hash: BytesN<32>,
 }
 
-#[contracttype]
+#[contractevent(topics = ["oracle_rotated"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct OracleRotated {
+    #[topic]
+    pub version: u32,
     pub signer_count: u32,
     pub threshold: u32,
 }
 
-#[contracttype]
+#[contractevent(topics = ["pause_changed"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PauseChanged {
+    #[topic]
+    pub version: u32,
     pub enrollment_paused: bool,
 }

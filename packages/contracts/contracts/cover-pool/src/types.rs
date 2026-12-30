@@ -1,5 +1,6 @@
 use soroban_sdk::{contracttype, Address, BytesN, Vec};
 
+pub const USDC_DECIMALS: u32 = 7;
 pub const MAX_BATCH_SIZE: u32 = 2_000;
 pub const MAX_PROOF_DEPTH: u32 = 32;
 pub const ORACLE_SIGNER_COUNT: u32 = 3;
@@ -58,11 +59,22 @@ pub struct Batch {
     pub paid_amount: i128,
 }
 
-/// Storage keys. Config is instance storage; the rest are persistent storage.
+/// One oracle signature. The signer key must be in the configured signer set.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OracleSignature {
+    pub signer: BytesN<32>,
+    pub signature: BytesN<64>,
+}
+
+/// Storage keys. Config and pool counters are instance storage; the rest are
+/// persistent storage.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum DataKey {
     Config,
+    ReservedLiability,
+    NextBatchId,
     Cooperative(Address),
     Batch(u64),
     Claimed(BytesN<32>),

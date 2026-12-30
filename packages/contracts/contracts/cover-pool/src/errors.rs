@@ -29,5 +29,9 @@ pub enum Error {
     AlreadyClaimed = 22,
     InvalidWallet = 23,
     ArithmeticOverflow = 24,
+    InvalidAmount = 25,
+    InvalidEvidence = 26,
+    ChallengeWindowOpen = 27,
+    LiabilityExceeded = 28,
     NotImplemented = 100,
 }
