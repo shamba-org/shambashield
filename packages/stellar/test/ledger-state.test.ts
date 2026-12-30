@@ -19,9 +19,16 @@ import {
 } from "../src/bindings/cover-pool.ts";
 import { readSymbol, readU64, ScValDecodeError } from "../src/scval.ts";
 import {
+  batchMap,
+  configMap,
+  DATA_HASH,
   dataEntry,
   fixedContract,
+  GRID_REF,
   instanceWith,
+  LEAF_HASH,
+  MERKLE_ROOT,
+  ORG_REF,
   randomAccount,
   scvBool,
   scvBytes32,
@@ -33,16 +40,10 @@ import {
   scvU32,
   scvU64,
   scvVec,
+  SIGNER_1,
+  SIGNER_2,
+  SIGNER_3,
 } from "./xdr-fixtures.ts";
-
-const ORG_REF = "11".repeat(32);
-const GRID_REF = "22".repeat(32);
-const MERKLE_ROOT = "33".repeat(32);
-const DATA_HASH = "44".repeat(32);
-const LEAF_HASH = "77".repeat(32);
-const SIGNER_1 = "aa".repeat(32);
-const SIGNER_2 = "bb".repeat(32);
-const SIGNER_3 = "cc".repeat(32);
 
 function vecParts(key: xdr.ScVal): xdr.ScVal[] {
   if (!(key instanceof xdr.ScValVec) || !Array.isArray(key.value)) {
@@ -94,27 +95,6 @@ describe("ledger keys", () => {
   });
 });
 
-function configMap(): xdr.ScVal {
-  const admin = randomAccount();
-  const capital = randomAccount();
-  const guardian = randomAccount();
-  const challenger = randomAccount();
-  const usdc = fixedContract(5);
-  return scvMap({
-    admin: admin.scVal,
-    capital_provider: capital.scVal,
-    pause_guardian: guardian.scVal,
-    risk_challenger: challenger.scVal,
-    usdc: usdc.scVal,
-    oracle_signers: scvVec([scvBytes32(SIGNER_1), scvBytes32(SIGNER_2), scvBytes32(SIGNER_3)]),
-    oracle_threshold: scvU32(2),
-    challenge_window_secs: scvU64(172_800n),
-    manual_grace_secs: scvU64(604_800n),
-    enrollment_paused: scvBool(false),
-    open_proposals: scvU32(0),
-  });
-}
-
 describe("decodeConfig", () => {
   it("decodes a full config", () => {
     const decoded = decodeConfig(configMap());
@@ -144,29 +124,6 @@ describe("decodeConfig", () => {
     expect(() => decodeConfig(bad)).toThrow(ScValDecodeError);
   });
 });
-
-function batchMap(): xdr.ScVal {
-  return scvMap({
-    org_ref: scvBytes32(ORG_REF),
-    grid_ref: scvBytes32(GRID_REF),
-    challenger: randomAccount().scVal,
-    season_start_ts: scvU64(1_700_000_000n),
-    season_end_ts: scvU64(1_750_000_000n),
-    evaluation_ts: scvU64(1_760_000_000n),
-    threshold_mm_x100: scvU32(25_000),
-    payout_amount: scvI128(25_0000000n),
-    enrollment_count: scvU32(100),
-    merkle_root: scvBytes32(MERKLE_ROOT),
-    liability: scvI128(2_500_0000000n),
-    status: scvStatus("Proposed"),
-    proposed_rainfall_mm_x100: scvOption(scvU32(12_345)),
-    proposed_data_hash: scvOption(scvBytes32(DATA_HASH)),
-    proposed_at: scvOption(scvU64(1_760_000_100n)),
-    challenge_deadline: scvOption(scvU64(1_760_172_900n)),
-    resolved_at: scvOption(null),
-    paid_amount: scvI128(0n),
-  });
-}
 
 describe("decodeBatch", () => {
   it("decodes a proposed batch with options", () => {
