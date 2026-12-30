@@ -1,6 +1,20 @@
-import { Address, xdr } from "@stellar/stellar-sdk";
 import type { Hex32 } from "@shambashield/shared";
 import type { OnChainBatchStatus } from "../bindings/cover-pool.ts";
+import {
+  decodeBase64,
+  needField,
+  readAddress,
+  readBool,
+  readBytes32,
+  readI128,
+  readMap,
+  readSymbol,
+  readU32,
+  readU64,
+  readVec,
+  ScValDecodeError,
+} from "../scval.ts";
+import type { xdr } from "@stellar/stellar-sdk";
 
 /**
  * Event schema version the parser accepts. The contract emits
@@ -137,96 +151,16 @@ function malformed(message: string): ContractEventError {
   return new ContractEventError("MALFORMED_EVENT", message);
 }
 
-function decodeBase64(label: string, base64: string): xdr.ScVal {
-  try {
-    return xdr.ScVal.fromXDR(base64, "base64");
-  } catch {
-    throw malformed(`${label} is not valid event XDR.`);
-  }
-}
-
-function asSymbol(value: xdr.ScVal, label: string): string {
-  if (!(value instanceof xdr.ScValSymbol) || typeof value.value !== "string") {
-    throw malformed(`${label} must be a symbol.`);
-  }
-  return value.value;
-}
-
-function asU32(value: xdr.ScVal, label: string): number {
-  if (!(value instanceof xdr.ScValU32) || typeof value.value !== "number") {
-    throw malformed(`${label} must be a u32.`);
-  }
-  return value.value;
-}
-
-function asU64(value: xdr.ScVal, label: string): bigint {
-  if (!(value instanceof xdr.ScValU64) || typeof value.value !== "bigint") {
-    throw malformed(`${label} must be a u64.`);
-  }
-  return value.value;
-}
-
-function asI128(value: xdr.ScVal, label: string): bigint {
-  if (!(value instanceof xdr.ScValI128)) {
-    throw malformed(`${label} must be an i128.`);
-  }
-  const { hi, lo } = value.value;
-  if (typeof hi !== "bigint" || typeof lo !== "bigint") {
-    throw malformed(`${label} must be an i128.`);
-  }
-  return (hi << 64n) + lo;
-}
-
-function asBool(value: xdr.ScVal, label: string): boolean {
-  if (!(value instanceof xdr.ScValBool) || typeof value.value !== "boolean") {
-    throw malformed(`${label} must be a bool.`);
-  }
-  return value.value;
-}
-
-function bytesToHex(bytes: Uint8Array): Hex32 {
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("") as Hex32;
-}
-
-function asBytes32(value: xdr.ScVal, label: string): Hex32 {
-  if (!(value instanceof xdr.ScValBytes)) {
-    throw malformed(`${label} must be 32 bytes.`);
-  }
-  const wrapped = value.value;
-  if (wrapped === null || wrapped === undefined) {
-    throw malformed(`${label} must be 32 bytes.`);
-  }
-  const bytes = wrapped.value;
-  if (!(bytes instanceof Uint8Array) || bytes.length !== 32) {
-    throw malformed(`${label} must be 32 bytes.`);
-  }
-  return bytesToHex(bytes);
-}
-
-function asAddress(value: xdr.ScVal, label: string): string {
-  if (!(value instanceof xdr.ScValAddress)) {
-    throw malformed(`${label} must be an address.`);
-  }
-  try {
-    return Address.fromScVal(value).toString();
-  } catch {
-    throw malformed(`${label} is not a valid address.`);
-  }
-}
-
 function asStatus(value: xdr.ScVal, label: string): OnChainBatchStatus {
-  if (!(value instanceof xdr.ScValVec)) {
-    throw malformed(`${label} must be a batch status.`);
-  }
-  const items = value.value;
-  if (!Array.isArray(items) || items.length !== 1) {
-    throw malformed(`${label} must be a batch status.`);
+  const items = readVec(value, label);
+  if (items.length !== 1) {
+    throw new ScValDecodeError(`${label} must be a batch status.`);
   }
   const variant = items[0];
   if (!variant) {
-    throw malformed(`${label} must be a batch status.`);
+    throw new ScValDecodeError(`${label} must be a batch status.`);
   }
-  const name = asSymbol(variant, label);
+  const name = readSymbol(variant, label);
   switch (name) {
     case "Active":
     case "Proposed":
@@ -235,31 +169,8 @@ function asStatus(value: xdr.ScVal, label: string): OnChainBatchStatus {
     case "Expired":
       return name;
     default:
-      throw malformed(`${label} has unknown status ${name}.`);
+      throw new ScValDecodeError(`${label} has unknown status ${name}.`);
   }
-}
-
-function asMap(value: xdr.ScVal, label: string): Map<string, xdr.ScVal> {
-  if (!(value instanceof xdr.ScValMap)) {
-    throw malformed(`${label} payload must be a map.`);
-  }
-  const entries = value.value;
-  if (!Array.isArray(entries)) {
-    throw malformed(`${label} payload must be a map.`);
-  }
-  const out = new Map<string, xdr.ScVal>();
-  for (const entry of entries) {
-    out.set(asSymbol(entry.key, `${label} key`), entry.val);
-  }
-  return out;
-}
-
-function need(fields: Map<string, xdr.ScVal>, name: string): xdr.ScVal {
-  const value = fields.get(name);
-  if (!value) {
-    throw malformed(`event is missing ${name}.`);
-  }
-  return value;
 }
 
 const KNOWN_EVENTS = new Set([
@@ -282,6 +193,17 @@ const KNOWN_EVENTS = new Set([
  * throw `ContractEventError` so chain sync fails closed and alerts.
  */
 export function parseContractEvent(raw: RawContractEvent): ParsedContractEvent {
+  try {
+    return parseInner(raw);
+  } catch (error) {
+    if (error instanceof ScValDecodeError) {
+      throw malformed(error.message);
+    }
+    throw error;
+  }
+}
+
+function parseInner(raw: RawContractEvent): ParsedContractEvent {
   if (raw.topics.length !== 2) {
     throw malformed("event must have exactly 2 topics (name, version).");
   }
@@ -289,11 +211,11 @@ export function parseContractEvent(raw: RawContractEvent): ParsedContractEvent {
   if (!nameTopic || !versionTopic) {
     throw malformed("event must have exactly 2 topics (name, version).");
   }
-  const name = asSymbol(decodeBase64("topic[0]", nameTopic), "event name");
+  const name = readSymbol(decodeBase64("topic[0]", nameTopic), "event name");
   if (!KNOWN_EVENTS.has(name)) {
     throw new ContractEventError("UNKNOWN_EVENT", `unknown event ${name}.`);
   }
-  const version = asU32(decodeBase64("topic[1]", versionTopic), "event version");
+  const version = readU32(decodeBase64("topic[1]", versionTopic), "event version");
   if (version !== COVER_POOL_EVENT_VERSION) {
     throw new ContractEventError(
       "UNKNOWN_EVENT_VERSION",
@@ -305,95 +227,98 @@ export function parseContractEvent(raw: RawContractEvent): ParsedContractEvent {
     txHash: raw.txHash,
     version: COVER_POOL_EVENT_VERSION as typeof COVER_POOL_EVENT_VERSION,
   };
-  const fields = asMap(decodeBase64("value", raw.value), name);
+  const fields = readMap(decodeBase64("value", raw.value), name);
   switch (name) {
     case "batch_created":
       return {
         ...base,
         type: name,
-        batchId: asU64(need(fields, "batch_id"), "batch_id"),
-        orgRef: asBytes32(need(fields, "org_ref"), "org_ref"),
-        gridRef: asBytes32(need(fields, "grid_ref"), "grid_ref"),
-        liability: asI128(need(fields, "liability"), "liability"),
-        merkleRoot: asBytes32(need(fields, "merkle_root"), "merkle_root"),
-        evaluationTs: asU64(need(fields, "evaluation_ts"), "evaluation_ts"),
-        thresholdMmX100: asU32(need(fields, "threshold_mm_x100"), "threshold_mm_x100"),
+        batchId: readU64(needField(fields, "batch_id"), "batch_id"),
+        orgRef: readBytes32(needField(fields, "org_ref"), "org_ref"),
+        gridRef: readBytes32(needField(fields, "grid_ref"), "grid_ref"),
+        liability: readI128(needField(fields, "liability"), "liability"),
+        merkleRoot: readBytes32(needField(fields, "merkle_root"), "merkle_root"),
+        evaluationTs: readU64(needField(fields, "evaluation_ts"), "evaluation_ts"),
+        thresholdMmX100: readU32(needField(fields, "threshold_mm_x100"), "threshold_mm_x100"),
       };
     case "capital_deposited":
       return {
         ...base,
         type: name,
-        amount: asI128(need(fields, "amount"), "amount"),
-        freeCapital: asI128(need(fields, "free_capital"), "free_capital"),
+        amount: readI128(needField(fields, "amount"), "amount"),
+        freeCapital: readI128(needField(fields, "free_capital"), "free_capital"),
       };
     case "capital_withdrawn":
       return {
         ...base,
         type: name,
-        amount: asI128(need(fields, "amount"), "amount"),
-        to: asAddress(need(fields, "to"), "to"),
-        freeCapital: asI128(need(fields, "free_capital"), "free_capital"),
+        amount: readI128(needField(fields, "amount"), "amount"),
+        to: readAddress(needField(fields, "to"), "to"),
+        freeCapital: readI128(needField(fields, "free_capital"), "free_capital"),
       };
     case "cooperative_set":
       return {
         ...base,
         type: name,
-        address: asAddress(need(fields, "address"), "address"),
-        orgRef: asBytes32(need(fields, "org_ref"), "org_ref"),
-        active: asBool(need(fields, "active"), "active"),
+        address: readAddress(needField(fields, "address"), "address"),
+        orgRef: readBytes32(needField(fields, "org_ref"), "org_ref"),
+        active: readBool(needField(fields, "active"), "active"),
       };
     case "observation_proposed":
       return {
         ...base,
         type: name,
-        batchId: asU64(need(fields, "batch_id"), "batch_id"),
-        rainfallMmX100: asU32(need(fields, "rainfall_mm_x100"), "rainfall_mm_x100"),
-        dataHash: asBytes32(need(fields, "data_hash"), "data_hash"),
-        challengeDeadline: asU64(need(fields, "challenge_deadline"), "challenge_deadline"),
+        batchId: readU64(needField(fields, "batch_id"), "batch_id"),
+        rainfallMmX100: readU32(needField(fields, "rainfall_mm_x100"), "rainfall_mm_x100"),
+        dataHash: readBytes32(needField(fields, "data_hash"), "data_hash"),
+        challengeDeadline: readU64(
+          needField(fields, "challenge_deadline"),
+          "challenge_deadline",
+        ),
       };
     case "observation_challenged":
       return {
         ...base,
         type: name,
-        batchId: asU64(need(fields, "batch_id"), "batch_id"),
-        reasonHash: asBytes32(need(fields, "reason_hash"), "reason_hash"),
+        batchId: readU64(needField(fields, "batch_id"), "batch_id"),
+        reasonHash: readBytes32(needField(fields, "reason_hash"), "reason_hash"),
       };
     case "batch_finalized":
       return {
         ...base,
         type: name,
-        batchId: asU64(need(fields, "batch_id"), "batch_id"),
-        status: asStatus(need(fields, "status"), "status"),
+        batchId: readU64(needField(fields, "batch_id"), "batch_id"),
+        status: asStatus(needField(fields, "status"), "status"),
       };
     case "batch_resolved":
       return {
         ...base,
         type: name,
-        batchId: asU64(need(fields, "batch_id"), "batch_id"),
-        status: asStatus(need(fields, "status"), "status"),
-        evidenceHash: asBytes32(need(fields, "evidence_hash"), "evidence_hash"),
+        batchId: readU64(needField(fields, "batch_id"), "batch_id"),
+        status: asStatus(needField(fields, "status"), "status"),
+        evidenceHash: readBytes32(needField(fields, "evidence_hash"), "evidence_hash"),
       };
     case "claim_paid":
       return {
         ...base,
         type: name,
-        batchId: asU64(need(fields, "batch_id"), "batch_id"),
-        wallet: asAddress(need(fields, "wallet"), "wallet"),
-        amount: asI128(need(fields, "amount"), "amount"),
-        leafHash: asBytes32(need(fields, "leaf_hash"), "leaf_hash"),
+        batchId: readU64(needField(fields, "batch_id"), "batch_id"),
+        wallet: readAddress(needField(fields, "wallet"), "wallet"),
+        amount: readI128(needField(fields, "amount"), "amount"),
+        leafHash: readBytes32(needField(fields, "leaf_hash"), "leaf_hash"),
       };
     case "oracle_rotated":
       return {
         ...base,
         type: name,
-        signerCount: asU32(need(fields, "signer_count"), "signer_count"),
-        threshold: asU32(need(fields, "threshold"), "threshold"),
+        signerCount: readU32(needField(fields, "signer_count"), "signer_count"),
+        threshold: readU32(needField(fields, "threshold"), "threshold"),
       };
     case "pause_changed":
       return {
         ...base,
         type: name,
-        enrollmentPaused: asBool(need(fields, "enrollment_paused"), "enrollment_paused"),
+        enrollmentPaused: readBool(needField(fields, "enrollment_paused"), "enrollment_paused"),
       };
     default:
       throw new ContractEventError("UNKNOWN_EVENT", `unknown event ${name}.`);

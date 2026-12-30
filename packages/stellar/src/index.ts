@@ -1,5 +1,6 @@
 export * from "./config.ts";
 export * from "./network.ts";
+export * from "./scval.ts";
 export * from "./contract-client.ts";
 export * from "./bindings/cover-pool.ts";
 export * from "./events/parse.ts";
