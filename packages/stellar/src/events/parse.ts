@@ -47,12 +47,16 @@ export interface RawContractEvent {
   readonly value: string;
   readonly ledger: number;
   readonly txHash: string;
+  /** RFC 3339 ledger close time from RPC, when provided. */
+  readonly ledgerClosedAt?: string;
 }
 
 interface ParsedEventBase {
   readonly ledger: number;
   readonly txHash: string;
   readonly version: typeof COVER_POOL_EVENT_VERSION;
+  /** Ledger close time, or null when the source did not provide it. */
+  readonly ledgerClosedAt: string | null;
 }
 
 export interface BatchCreatedEvent extends ParsedEventBase {
@@ -202,6 +206,7 @@ function parseInner(raw: RawContractEvent): ParsedContractEvent {
     ledger: raw.ledger,
     txHash: raw.txHash,
     version: COVER_POOL_EVENT_VERSION as typeof COVER_POOL_EVENT_VERSION,
+    ledgerClosedAt: raw.ledgerClosedAt ?? null,
   };
   const fields = readMap(decodeBase64("value", raw.value), name);
   switch (name) {

@@ -101,6 +101,7 @@ describe("parseContractEvent", () => {
       ledger: 12345,
       txHash: "a".repeat(64),
       version: 1,
+      ledgerClosedAt: null,
       batchId: 7n,
       orgRef: ORG_REF,
       gridRef: GRID_REF,
@@ -221,6 +222,14 @@ describe("parseContractEvent", () => {
       rawEvent("pause_changed", mapValue({ enrollment_paused: bool(true) })),
     );
     expect(paused).toMatchObject({ type: "pause_changed", enrollmentPaused: true });
+  });
+
+  it("passes the ledger close time through", () => {
+    const parsed = parseContractEvent({
+      ...rawEvent("pause_changed", mapValue({ enrollment_paused: bool(true) })),
+      ledgerClosedAt: "2026-04-02T00:00:00Z",
+    });
+    expect(parsed.ledgerClosedAt).toBe("2026-04-02T00:00:00Z");
   });
 
   it("fails closed on an unknown event version", () => {
