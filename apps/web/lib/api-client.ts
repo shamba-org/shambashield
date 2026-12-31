@@ -1,6 +1,9 @@
 const PUBLIC_API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
 const SERVER_API_BASE_URL = (process.env.API_INTERNAL_URL ?? "http://localhost:3001").replace(/\/$/, "");
 
+/** httpOnly cookie holding the API session JWT. */
+export const SESSION_COOKIE = "shambashield_session";
+
 function apiBaseUrl(): string {
   return typeof window === "undefined" ? SERVER_API_BASE_URL : PUBLIC_API_BASE_URL;
 }
@@ -31,12 +34,20 @@ function readErrorBody(value: unknown): ApiErrorBody {
   return typeof value === "object" && value !== null ? (value as ApiErrorBody) : {};
 }
 
+export interface ApiFetchOptions extends RequestInit {
+  /** Bearer session token. Server code injects it from the session cookie. */
+  authToken?: string;
+}
+
 /** Call the ShambaShield API. The web app never touches the database directly. */
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+export async function apiFetch<T>(path: string, init?: ApiFetchOptions): Promise<T> {
   const headers = new Headers(init?.headers);
   headers.set("Accept", "application/json");
   if (init?.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
+  }
+  if (init?.authToken) {
+    headers.set("Authorization", `Bearer ${init.authToken}`);
   }
 
   const response = await fetch(`${apiBaseUrl()}${path}`, {

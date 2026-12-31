@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { ApiError, apiFetch } from "@/lib/api-client";
+import { importFarmersAction } from "@/lib/actions";
 import type { FarmerImportResponse } from "@/lib/api-types";
 
 export function FarmerImportForm({ orgId }: { orgId: string }) {
@@ -30,18 +30,19 @@ export function FarmerImportForm({ orgId }: { orgId: string }) {
     setResult(null);
     try {
       const csv = await file.text();
-      const response = await apiFetch<FarmerImportResponse>("/api/farmers/import", {
-        method: "POST",
-        body: JSON.stringify({ orgId, csv }),
-      });
-      setResult(response);
+      const result = await importFarmersAction(orgId, csv);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setResult(result.data);
       setFile(null);
       if (fileInput.current !== null) {
         fileInput.current.value = "";
       }
       router.refresh();
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : "Could not import the CSV file.");
+      setError(caught instanceof Error ? caught.message : "Could not import the CSV file.");
     } finally {
       setIsSubmitting(false);
     }

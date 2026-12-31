@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FarmerImportForm } from "@/components/farmers/FarmerImportForm";
-import { apiFetch } from "@/lib/api-client";
+import { apiFetchAuthed } from "@/lib/api-server";
 import type { FarmerRow, OrganizationSummary } from "@/lib/api-types";
 import { shortHash } from "@/lib/format";
 
@@ -14,7 +14,7 @@ interface PageData {
 
 async function loadData(): Promise<PageData> {
   try {
-    const orgs = await apiFetch<{ organizations: OrganizationSummary[] }>("/api/orgs", {
+    const orgs = await apiFetchAuthed<{ organizations: OrganizationSummary[] }>("/api/orgs", {
       cache: "no-store",
     });
     const org =
@@ -24,7 +24,7 @@ async function loadData(): Promise<PageData> {
     if (org === null) {
       return { org: null, farmers: [], error: null };
     }
-    const response = await apiFetch<{ farmers: FarmerRow[] }>(
+    const response = await apiFetchAuthed<{ farmers: FarmerRow[] }>(
       `/api/farmers?orgId=${encodeURIComponent(org.id)}`,
       { cache: "no-store" },
     );
@@ -52,7 +52,7 @@ export default async function FarmersPage() {
       </div>
 
       <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950">
-        Local demo only. Sign-in and organization roles are not wired yet. Use fake data from{" "}
+        Signed-in cooperative members only. Use fake data from{" "}
         <code className="rounded bg-white px-1 py-0.5">tests/fixtures/farmers.csv</code>. Do not
         upload real farmer data.
       </div>

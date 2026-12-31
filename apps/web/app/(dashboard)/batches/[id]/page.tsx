@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatMmX100 } from "@shambashield/shared";
-import { apiFetch } from "@/lib/api-client";
+import { apiFetchAuthed } from "@/lib/api-server";
 import type {
   BatchDetailResponse,
   BatchPayoutsResponse,
@@ -19,10 +19,10 @@ interface PageData {
 async function loadData(id: string): Promise<PageData> {
   try {
     const [detail, payouts] = await Promise.all([
-      apiFetch<BatchDetailResponse>(`/api/batches/${encodeURIComponent(id)}`, {
+      apiFetchAuthed<BatchDetailResponse>(`/api/batches/${encodeURIComponent(id)}`, {
         cache: "no-store",
       }),
-      apiFetch<BatchPayoutsResponse>(`/api/batches/${encodeURIComponent(id)}/payouts`, {
+      apiFetchAuthed<BatchPayoutsResponse>(`/api/batches/${encodeURIComponent(id)}/payouts`, {
         cache: "no-store",
       }),
     ]);

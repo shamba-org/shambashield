@@ -1,13 +1,22 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { logoutAction } from "@/lib/actions";
+import { getSession } from "@/lib/session";
 
 const navItems = [
   { href: "/farmers", label: "Farmers" },
   { href: "/batches", label: "Batches" },
+  { href: "/ops/exceptions", label: "Ops" },
   { href: "/public", label: "Public view" },
 ] as const;
 
-export default function DashboardLayout({ children }: Readonly<{ children: ReactNode }>) {
+export default async function DashboardLayout({ children }: Readonly<{ children: ReactNode }>) {
+  const session = await getSession();
+  if (session === null) {
+    redirect("/sign-in");
+  }
+
   return (
     <div className="min-h-screen">
       <header className="border-b border-emerald-900/10 bg-white">
@@ -22,9 +31,19 @@ export default function DashboardLayout({ children }: Readonly<{ children: React
               </Link>
             ))}
           </nav>
-          <span className="ml-auto rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-900">
-            Local demo · Testnet only
-          </span>
+          <div className="ml-auto flex items-center gap-3">
+            <span className="max-w-48 truncate text-xs text-slate-600" title={session.email}>
+              {session.email}
+            </span>
+            <form action={logoutAction}>
+              <button
+                type="submit"
+                className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium hover:bg-slate-50"
+              >
+                Sign out
+              </button>
+            </form>
+          </div>
         </div>
       </header>
       <main>{children}</main>

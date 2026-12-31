@@ -7,8 +7,8 @@ import {
   parseMmToMmX100,
   parseUsdcToStroops,
 } from "@shambashield/shared";
-import { apiFetch } from "@/lib/api-client";
-import type { BatchRow, FarmerRow } from "@/lib/api-types";
+import { createBatchAction } from "@/lib/actions";
+import type { FarmerRow } from "@/lib/api-types";
 
 const DATE_ORDER_ERROR =
   "Evaluation date must be after the season end date, and season end must be after season start.";
@@ -91,15 +91,12 @@ export function BatchCreateForm({
         payoutAmountStroops: parseUsdcToStroops(payoutUsdc).toString(),
         premiumStroops: parseUsdcToStroops(premiumUsdc.trim() === "" ? "0" : premiumUsdc).toString(),
       };
-      const response = await apiFetch<{
-        batch: BatchRow;
-        previewLeafBatchId: string;
-        network: string;
-      }>("/api/batches", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-      router.push(`/batches/${response.batch.id}`);
+      const result = await createBatchAction(payload);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      router.push(`/batches/${result.data.batch.id}`);
       router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not create the batch.");

@@ -49,7 +49,33 @@ export interface BatchRow {
   enrollmentCount: number;
 }
 
+export interface BatchProposal {
+  rainfallMmX100: number;
+  dataHash: string;
+  observedAt: string;
+  status: "proposed" | "challenged" | "finalized" | "failed";
+  txHash: string | null;
+  proposedAt: string | null;
+  challengeDeadline: string | null;
+}
+
+export interface BatchResolution {
+  outcome: "triggered" | "expired";
+  method: "oracle_finalized" | "admin_dispute" | "admin_fallback";
+  evidenceHash: string;
+  txHash: string | null;
+  resolvedAt: string;
+}
+
 export interface BatchDetailResponse {
+  batch: BatchRow;
+  previewLeafBatchId: string;
+  network: string;
+  proposal: BatchProposal | null;
+  resolution: BatchResolution | null;
+}
+
+export interface CreateBatchResponse {
   batch: BatchRow;
   previewLeafBatchId: string;
   network: string;

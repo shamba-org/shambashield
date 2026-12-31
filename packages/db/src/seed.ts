@@ -1,5 +1,6 @@
+import { createHash, randomInt, randomUUID } from "node:crypto";
 import { createDb } from "./client.ts";
-import { orgMembers, organizations, users } from "./schema/index.ts";
+import { authCodes, orgMembers, organizations, users } from "./schema/index.ts";
 
 const DEFAULT_DATABASE_URL =
   "postgres://shambashield:shambashield@localhost:5432/shambashield";
@@ -53,6 +54,20 @@ export async function seedFakeData(
         role: "org_admin",
       })
       .onConflictDoNothing();
+    // First-login bootstrap: one random single-use code for the demo
+    // agent, printed once. Real codes come from POST /ops/invites.
+    const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    let demoCode = "";
+    for (let i = 0; i < 12; i += 1) {
+      demoCode += alphabet[randomInt(alphabet.length)];
+    }
+    await db.insert(authCodes).values({
+      id: randomUUID(),
+      userId: DEMO_USER_ID,
+      codeHash: createHash("sha256").update(demoCode, "utf8").digest("hex"),
+      expiresAt: new Date(Date.now() + 24 * 3_600_000),
+    });
+    console.log(`Demo sign-in: demo-agent@shambashield.test / ${demoCode}`);
     return { orgId: DEMO_ORG_ID, userId: DEMO_USER_ID };
   } finally {
     await handle.close();

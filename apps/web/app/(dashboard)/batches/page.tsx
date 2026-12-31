@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { formatMmX100, formatUsdcFromStroops } from "@shambashield/shared";
 import { BatchCreateForm } from "@/components/batches/BatchCreateForm";
-import { apiFetch } from "@/lib/api-client";
+import { apiFetchAuthed } from "@/lib/api-server";
 import type {
   BatchListResponse,
   BatchRow,
@@ -22,7 +22,7 @@ interface PageData {
 
 async function loadData(): Promise<PageData> {
   try {
-    const orgs = await apiFetch<{ organizations: OrganizationSummary[] }>("/api/orgs", {
+    const orgs = await apiFetchAuthed<{ organizations: OrganizationSummary[] }>("/api/orgs", {
       cache: "no-store",
     });
     const org =
@@ -33,10 +33,10 @@ async function loadData(): Promise<PageData> {
       return { org: null, batches: [], farmers: [], network: "testnet", error: null };
     }
     const [batchResponse, farmerResponse] = await Promise.all([
-      apiFetch<BatchListResponse>(`/api/batches?orgId=${encodeURIComponent(org.id)}`, {
+      apiFetchAuthed<BatchListResponse>(`/api/batches?orgId=${encodeURIComponent(org.id)}`, {
         cache: "no-store",
       }),
-      apiFetch<{ farmers: FarmerRow[] }>(`/api/farmers?orgId=${encodeURIComponent(org.id)}`, {
+      apiFetchAuthed<{ farmers: FarmerRow[] }>(`/api/farmers?orgId=${encodeURIComponent(org.id)}`, {
         cache: "no-store",
       }),
     ]);
