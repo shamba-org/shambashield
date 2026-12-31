@@ -68,15 +68,14 @@ export default async function BatchesPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Cover batches</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Create a local draft batch from active farmers in one grid cell. The batch gets a
-          Merkle payout preview. Testnet registration and payouts are not confirmed in this
-          slice.
+          Create a draft batch from active farmers in one grid cell. The batch gets a Merkle
+          payout preview; open it to register on Testnet with the cooperative wallet.
         </p>
       </div>
 
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-        Local demo only · Network configured: <strong>{network}</strong>. A created batch stays
-        in local draft status. No transaction is sent to Testnet and no payout is claimable.
+        Network configured: <strong>{network}</strong>. A created batch stays in draft status
+        until an org admin registers it on chain from the batch page.
       </div>
 
       {error !== null ? (
@@ -159,7 +158,10 @@ export default async function BatchesPage() {
                       </td>
                       <td className="py-3 pr-4">
                         <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">
-                          {batch.status} · local
+                          {batch.status}
+                          {batch.onchainBatchId === null
+                            ? " · local"
+                            : ` · #${batch.onchainBatchId}`}
                         </span>
                       </td>
                       <td className="py-3 text-xs text-slate-600">

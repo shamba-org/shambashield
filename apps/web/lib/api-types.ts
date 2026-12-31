@@ -86,6 +86,8 @@ export interface BatchListResponse {
   network: string;
 }
 
+export type PayoutStatus = "unconfirmed" | "submitted" | "confirmed" | "failed";
+
 export interface PayoutRow {
   enrollmentId: string;
   farmerId: string;
@@ -97,7 +99,7 @@ export interface PayoutRow {
   leafHash: string;
   proof: string[];
   proofValid: boolean;
-  payoutStatus: "unconfirmed";
+  payoutStatus: PayoutStatus;
 }
 
 export interface BatchPayoutsResponse {
@@ -106,7 +108,7 @@ export interface BatchPayoutsResponse {
   onchainBatchId: string | null;
   merkleRoot: string | null;
   previewLeafBatchId: string;
-  payoutStatus: "unconfirmed";
+  payoutStatus: PayoutStatus;
   note: string;
   network: string;
   payouts: PayoutRow[];

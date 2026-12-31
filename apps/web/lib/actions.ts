@@ -1,5 +1,6 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ApiError, apiFetch, SESSION_COOKIE } from "./api-client";
@@ -111,5 +112,152 @@ export async function createBatchAction(
       redirect("/sign-in");
     }
     return failure(error, "Could not create the batch.");
+  }
+}
+
+export interface PrepareResult {
+  functionName: string;
+  unsignedXdr: string;
+}
+
+export interface ConfirmResult {
+  txHash: string;
+  ledger: number;
+}
+
+function authedOrRedirect(error: unknown): void {
+  if (error instanceof ApiError && error.status === 401) {
+    redirect("/sign-in");
+  }
+}
+
+/** Prepare the cooperative-signed batch registration envelope. */
+export async function prepareBatchAction(
+  batchId: string,
+  sourcePublicKey: string,
+): Promise<ActionResult<PrepareResult>> {
+  try {
+    const data = await apiFetchAuthed<PrepareResult>(
+      `/api/batches/${encodeURIComponent(batchId)}/prepare`,
+      {
+        method: "POST",
+        cache: "no-store",
+        body: JSON.stringify({ sourcePublicKey }),
+      },
+    );
+    return { ok: true, data };
+  } catch (error) {
+    authedOrRedirect(error);
+    return failure(error, "Could not prepare the registration.");
+  }
+}
+
+/** Submit the wallet-signed batch registration envelope. */
+export async function confirmBatchAction(
+  batchId: string,
+  signedXdr: string,
+): Promise<ActionResult<ConfirmResult>> {
+  try {
+    const data = await apiFetchAuthed<ConfirmResult>(
+      `/api/batches/${encodeURIComponent(batchId)}/confirm`,
+      {
+        method: "POST",
+        cache: "no-store",
+        body: JSON.stringify({ signedXdr }),
+      },
+    );
+    return { ok: true, data };
+  } catch (error) {
+    authedOrRedirect(error);
+    return failure(error, "Could not submit the registration.");
+  }
+}
+
+/** Prepare the cooperative-signed challenge envelope from reason text. */
+export async function prepareChallengeAction(
+  batchId: string,
+  sourcePublicKey: string,
+  reasonText: string,
+): Promise<ActionResult<PrepareResult & { reasonHash: string }>> {
+  const reasonHash = createHash("sha256").update(reasonText.trim(), "utf8").digest("hex");
+  try {
+    const data = await apiFetchAuthed<PrepareResult>(
+      `/api/batches/${encodeURIComponent(batchId)}/challenge/prepare`,
+      {
+        method: "POST",
+        cache: "no-store",
+        body: JSON.stringify({ sourcePublicKey, reasonHash }),
+      },
+    );
+    return { ok: true, data: { ...data, reasonHash } };
+  } catch (error) {
+    authedOrRedirect(error);
+    return failure(error, "Could not prepare the challenge.");
+  }
+}
+
+/** Submit the wallet-signed challenge envelope. */
+export async function confirmChallengeAction(
+  batchId: string,
+  signedXdr: string,
+): Promise<ActionResult<ConfirmResult>> {
+  try {
+    const data = await apiFetchAuthed<ConfirmResult>(
+      `/api/batches/${encodeURIComponent(batchId)}/challenge/confirm`,
+      {
+        method: "POST",
+        cache: "no-store",
+        body: JSON.stringify({ signedXdr }),
+      },
+    );
+    return { ok: true, data };
+  } catch (error) {
+    authedOrRedirect(error);
+    return failure(error, "Could not submit the challenge.");
+  }
+}
+
+/** Prepare the admin-signed resolve envelope from evidence text. */
+export async function prepareResolveAction(
+  batchId: string,
+  sourcePublicKey: string,
+  triggered: boolean,
+  evidenceText: string,
+): Promise<ActionResult<PrepareResult & { evidenceHash: string }>> {
+  const evidenceHash = createHash("sha256").update(evidenceText.trim(), "utf8").digest("hex");
+  try {
+    const data = await apiFetchAuthed<PrepareResult>(
+      `/api/batches/${encodeURIComponent(batchId)}/resolve/prepare`,
+      {
+        method: "POST",
+        cache: "no-store",
+        body: JSON.stringify({ sourcePublicKey, triggered, evidenceHash }),
+      },
+    );
+    return { ok: true, data: { ...data, evidenceHash } };
+  } catch (error) {
+    authedOrRedirect(error);
+    return failure(error, "Could not prepare the resolution.");
+  }
+}
+
+/** Submit the admin-signed resolve envelope. */
+export async function confirmResolveAction(
+  batchId: string,
+  signedXdr: string,
+): Promise<ActionResult<ConfirmResult>> {
+  try {
+    const data = await apiFetchAuthed<ConfirmResult>(
+      `/api/batches/${encodeURIComponent(batchId)}/resolve/confirm`,
+      {
+        method: "POST",
+        cache: "no-store",
+        body: JSON.stringify({ signedXdr }),
+      },
+    );
+    return { ok: true, data };
+  } catch (error) {
+    authedOrRedirect(error);
+    return failure(error, "Could not submit the resolution.");
   }
 }
