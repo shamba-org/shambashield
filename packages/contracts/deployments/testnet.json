@@ -7,12 +7,12 @@
   "stellar_cli_version": "30.0.1",
   "soroban_sdk_version": "30.0.0",
   "status": "deployed",
-  "contract_id": "CDDSN3N6HFGQEC3RTSDGN42AIWWM5LOF5Y5BRN5F6D7RRZFQ4BTJM3YX",
-  "wasm_hash": "18aaca9ee3288af779e8ec039ee3dc374ad114de027b793e93b52036f3c1dd10",
+  "contract_id": "CBE6XQCO5YRXYM5BR3OMDVSDCXNHES5L7LWPJ6SFYZ763TZERNBDKXRU",
+  "wasm_hash": "598c551cd7add7f1e8a30e07d98423343d391bdda14846d38008dc7a90a594c1",
   "usdc_sac_address": "CB4KQJX2VR6CWE4AMW5DQGNW7SKHOLQN7ZP6S2RN5Y3QRPV3ITNSKQGJ",
   "deploy_tx_hash": null,
-  "deployed_at": "2026-12-31T10:15:24Z",
-  "notes": "Testnet proof deployment. Initialize tx: 3c3b815055a6cf6307d295af39c9daad6aa7f35f8933edd37b83996863f30c5f. No independent audit yet; test funds only.",
+  "deployed_at": "2026-12-31T13:05:39Z",
+  "notes": "Testnet proof deployment. Initialize tx: bd6c739c32583c6f12139b6e8a119f2ad8e317a3360c6078a803750e5292ab54. No independent audit yet; test funds only. Phase 0 proof window is 300s; mainnet must use the 48h policy value.",
   "roles": {
     "admin": "GB5Z2IZU5WMTRIX3YMD6HX656WHKRQY2KZDOKFPMNJ7LEE75PRFIDMLL",
     "capital_provider": "GBRQNP7DNOC7MCW6YGECCNEOXSC3O5RWZVXCXMIEUDXLOYJQO6FGHWXF",
@@ -32,7 +32,8 @@
   "funding": {
     "amount_stroops": "5000000000000",
     "amount_units": "500000",
-    "tx_hash": "8a78b2ae1fddab403a29f6d50557ba4b057d1f056a7cec8623e42e53067c887c",
-    "funded_at": "2026-12-31T10:30:00Z"
-  }
+    "tx_hash": "24ac2db5cc18135639479a5d10d8e60fb060c188d0a8744bc52e109d16236622",
+    "funded_at": "2026-12-31T11:00:00Z"
+  },
+  "challenge_window_secs": 300
 }
