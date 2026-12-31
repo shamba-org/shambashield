@@ -16,6 +16,10 @@
 #   TESTNET_ORACLE_SIGNER_1/2/3 Oracle Ed25519 public keys as 64-char hex.
 #
 # Optional:
+#   TESTNET_CHALLENGE_WINDOW_SECS Challenge window in seconds (default 172800).
+#                              Phase 0 proof deployments use a short window so
+#                              the full flow completes in one session. Mainnet
+#                              must use the policy value, not the proof value.
 #   STELLAR_RPC_URL            Testnet RPC endpoint (default: SDF public Testnet RPC).
 #   SKIP_DEPLOY_CONTRACT_ID    Reuse an already-deployed contract and only run
 #                              initialize (recovery when a previous run failed after deploy).
@@ -45,6 +49,11 @@ fi
 if [ -n "${STELLAR_NETWORK_PASSPHRASE:-}" ] && [ "$STELLAR_NETWORK_PASSPHRASE" != "$TESTNET_PASSPHRASE" ]; then
   fail "STELLAR_NETWORK_PASSPHRASE must be the Testnet passphrase"
 fi
+CHALLENGE_WINDOW_SECS="${TESTNET_CHALLENGE_WINDOW_SECS:-172800}"
+case "$CHALLENGE_WINDOW_SECS" in
+  *[!0-9]*) fail "TESTNET_CHALLENGE_WINDOW_SECS must be a positive integer" ;;
+esac
+[ "$CHALLENGE_WINDOW_SECS" -ge 60 ] || fail "challenge window must be at least 60 seconds"
 RPC_URL="${STELLAR_RPC_URL:-$TESTNET_RPC_DEFAULT}"
 case "$RPC_URL" in
   *mainnet*) fail "refusing RPC URL that mentions mainnet: $RPC_URL" ;;
@@ -138,7 +147,8 @@ else
 fi
 
 # --- Initialize ---------------------------------------------------------------
-CONFIG_JSON="$(TESTNET_ADMIN_ADDRESS="$TESTNET_ADMIN_ADDRESS" \
+CONFIG_JSON="$(CHALLENGE_WINDOW_SECS="$CHALLENGE_WINDOW_SECS" \
+  TESTNET_ADMIN_ADDRESS="$TESTNET_ADMIN_ADDRESS" \
   TESTNET_CAPITAL_PROVIDER="$TESTNET_CAPITAL_PROVIDER" \
   TESTNET_PAUSE_GUARDIAN="$TESTNET_PAUSE_GUARDIAN" \
   TESTNET_RISK_CHALLENGER="$TESTNET_RISK_CHALLENGER" \
@@ -160,7 +170,7 @@ print(json.dumps({
         os.environ["TESTNET_ORACLE_SIGNER_3"].lower(),
     ],
     "oracle_threshold": 2,
-    "challenge_window_secs": 172800,
+    "challenge_window_secs": int(os.environ["CHALLENGE_WINDOW_SECS]),
     "manual_grace_secs": 604800,
     "enrollment_paused": False,
     "open_proposals": 0,
@@ -188,6 +198,7 @@ DEPLOYED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 RECORD_PATH="$RECORD" CONTRACT_ID="$CONTRACT_ID" WASM_SHA="$WASM_SHA" \
   USDC_SAC="$TESTNET_USDC_SAC" DEPLOY_TX_HASH="$DEPLOY_TX_HASH" INIT_TX_HASH="$INIT_TX_HASH" \
   DEPLOYED_AT="$DEPLOYED_AT" CLI_VERSION="$CLI_VERSION" SDK_VERSION="$SDK_VERSION" \
+  CHALLENGE_WINDOW_SECS="$CHALLENGE_WINDOW_SECS" \
   python3 - <<'EOF'
 import json, os
 path = os.environ["RECORD_PATH"]
@@ -197,6 +208,7 @@ record["status"] = "deployed"
 record["contract_id"] = os.environ["CONTRACT_ID"]
 record["wasm_hash"] = os.environ["WASM_SHA"]
 record["usdc_sac_address"] = os.environ["USDC_SAC"]
+record["challenge_window_secs"] = int(os.environ["CHALLENGE_WINDOW_SECS"])
 record["deploy_tx_hash"] = os.environ["DEPLOY_TX_HASH"] or None
 record["deployed_at"] = os.environ["DEPLOYED_AT"]
 record["stellar_cli_version"] = os.environ["CLI_VERSION"]
