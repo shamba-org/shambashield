@@ -4,7 +4,9 @@ import { z } from "zod";
 import { CsvImportError } from "../lib/csv.ts";
 import { ApiProblem, notImplementedHandler, parseInput, requireDb } from "../lib/http.ts";
 import type { ApiRouteOptions } from "../lib/route-options.ts";
+import { requireUser } from "../plugins/auth.ts";
 import { importFarmers, listFarmers } from "../services/farmers.ts";
+import { requireOrgMember } from "../services/permissions.ts";
 
 const importBodySchema = z.object({
   orgId: uuidSchema,
@@ -12,17 +14,21 @@ const importBodySchema = z.object({
 });
 
 export const farmerRoutes: FastifyPluginAsync<ApiRouteOptions> = async (app, options) => {
-  app.get("/farmers", async (request) => {
+  app.get("/farmers", { preHandler: app.authenticate }, async (request) => {
     const db = requireDb(options.db);
+    const user = requireUser(request);
     const { orgId } = parseInput(z.object({ orgId: uuidSchema }), request.query);
-    return { farmers: await listFarmers(db, orgId) };
+    await requireOrgMember(db, user.userId, orgId);
+    return { farmers: await listFarmers(db, orgId, user.userId) };
   });
 
-  app.post("/farmers/import", async (request, reply) => {
+  app.post("/farmers/import", { preHandler: app.authenticate }, async (request, reply) => {
     const db = requireDb(options.db);
+    const user = requireUser(request);
     const input = parseInput(importBodySchema, request.body);
+    await requireOrgMember(db, user.userId, input.orgId);
     try {
-      const result = await importFarmers(db, input.orgId, input.csv);
+      const result = await importFarmers(db, input.orgId, input.csv, user.userId);
       return reply.code(201).send(result);
     } catch (error) {
       if (error instanceof CsvImportError) {
@@ -33,7 +39,7 @@ export const farmerRoutes: FastifyPluginAsync<ApiRouteOptions> = async (app, opt
   });
 
   const handler = notImplementedHandler("Farmers API");
-  app.post("/farmers", handler);
-  app.get("/farmers/:id", handler);
-  app.patch("/farmers/:id", handler);
+  app.post("/farmers", { preHandler: app.authenticate }, handler);
+  app.get("/farmers/:id", { preHandler: app.authenticate }, handler);
+  app.patch("/farmers/:id", { preHandler: app.authenticate }, handler);
 };

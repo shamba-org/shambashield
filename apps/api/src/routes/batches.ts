@@ -3,6 +3,7 @@ import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import { parseInput, requireDb } from "../lib/http.ts";
 import type { ApiRouteOptions } from "../lib/route-options.ts";
+import { requireUser } from "../plugins/auth.ts";
 import {
   confirmBatch,
   createDraftBatch,
@@ -10,32 +11,38 @@ import {
   listBatches,
   prepareBatch,
 } from "../services/batches.ts";
+import { requireOrgMember, requireOrgRole } from "../services/permissions.ts";
 
 export const batchRoutes: FastifyPluginAsync<ApiRouteOptions> = async (app, options) => {
-  app.get("/batches", async (request) => {
+  app.get("/batches", { preHandler: app.authenticate }, async (request) => {
     const db = requireDb(options.db);
+    const user = requireUser(request);
     const { orgId } = parseInput(z.object({ orgId: uuidSchema }), request.query);
+    await requireOrgMember(db, user.userId, orgId);
     return listBatches(db, orgId, options.network);
   });
 
-  app.post("/batches", async (request, reply) => {
+  app.post("/batches", { preHandler: app.authenticate }, async (request, reply) => {
     const db = requireDb(options.db);
+    const user = requireUser(request);
     const input = parseInput(batchInputSchema, request.body);
-    const result = await createDraftBatch(db, input, options.network);
+    await requireOrgRole(db, user.userId, input.orgId, "org_admin");
+    const result = await createDraftBatch(db, input, options.network, user.userId);
     return reply.code(201).send(result);
   });
 
-  app.get("/batches/:id", async (request) => {
+  app.get("/batches/:id", { preHandler: app.authenticate }, async (request) => {
     const db = requireDb(options.db);
+    const user = requireUser(request);
     const { id } = parseInput(z.object({ id: uuidSchema }), request.params);
-    return getBatch(db, id, options.network);
+    return getBatch(db, id, options.network, user.userId);
   });
 
-  app.post("/batches/:id/prepare", async (request) => {
+  app.post("/batches/:id/prepare", { preHandler: app.authenticate }, async (request) => {
     const { id } = parseInput(z.object({ id: uuidSchema }), request.params);
     return prepareBatch(id);
   });
-  app.post("/batches/:id/confirm", async (request) => {
+  app.post("/batches/:id/confirm", { preHandler: app.authenticate }, async (request) => {
     const { id } = parseInput(z.object({ id: uuidSchema }), request.params);
     const body = parseInput(z.object({ signedXdr: z.string().min(1) }), request.body);
     return confirmBatch(id, body.signedXdr);

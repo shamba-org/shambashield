@@ -1,7 +1,9 @@
 import type { Database } from "@shambashield/db";
 import type { StellarNetwork } from "@shambashield/stellar";
 import Fastify, { type FastifyInstance } from "fastify";
+import { registerAuth, type SessionVerifier } from "./plugins/auth.ts";
 import { registerErrorHandlers } from "./plugins/errors.ts";
+import { registerSecurityHeaders } from "./plugins/security.ts";
 import { batchRoutes } from "./routes/batches.ts";
 import { challengeRoutes } from "./routes/challenges.ts";
 import { farmerRoutes } from "./routes/farmers.ts";
@@ -16,6 +18,8 @@ export interface BuildAppOptions {
   logger?: boolean;
   db?: Database;
   network?: StellarNetwork;
+  verifier?: SessionVerifier;
+  opsAdminEmails?: readonly string[];
 }
 
 const LOCAL_ORIGIN_PATTERN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
@@ -27,6 +31,8 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   }
   const app = Fastify({ logger: options.logger ?? true });
   registerErrorHandlers(app);
+  registerSecurityHeaders(app);
+  registerAuth(app, { verifier: options.verifier });
 
   app.addHook("onRequest", async (request, reply) => {
     const origin = request.headers.origin;
@@ -34,20 +40,24 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
       reply.header("Access-Control-Allow-Origin", origin);
       reply.header("Vary", "Origin");
       reply.header("Access-Control-Allow-Methods", "GET,POST,PATCH,OPTIONS");
-      reply.header("Access-Control-Allow-Headers", "Content-Type, Idempotency-Key");
+      reply.header("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key");
     }
   });
   app.options("/*", async (_request, reply) => reply.code(204).send());
 
-  const routeOptions = { db: options.db, network };
+  const routeOptions = {
+    db: options.db,
+    network,
+    opsAdminEmails: options.opsAdminEmails ?? [],
+  };
   app.register(healthRoutes);
   app.register(orgRoutes, { prefix: "/api", ...routeOptions });
   app.register(farmerRoutes, { prefix: "/api", ...routeOptions });
   app.register(batchRoutes, { prefix: "/api", ...routeOptions });
-  app.register(challengeRoutes, { prefix: "/api" });
-  app.register(resolutionRoutes, { prefix: "/api" });
+  app.register(challengeRoutes, { prefix: "/api", ...routeOptions });
+  app.register(resolutionRoutes, { prefix: "/api", ...routeOptions });
   app.register(payoutRoutes, { prefix: "/api", ...routeOptions });
-  app.register(opsRoutes, { prefix: "/api" });
+  app.register(opsRoutes, { prefix: "/api", ...routeOptions });
   app.register(publicRoutes, { prefix: "/api" });
 
   return app;

@@ -7,6 +7,7 @@ import { migrate } from "drizzle-orm/node-postgres/migrator";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.ts";
+import type { SessionVerifier } from "../src/plugins/auth.ts";
 
 const DEFAULT_DATABASE_URL =
   "postgres://shambashield:shambashield@localhost:5432/shambashield";
@@ -112,8 +113,14 @@ beforeAll(async () => {
 
   testHandle = createDb(testUrl.toString());
   await migrate(testHandle.db, { migrationsFolder: MIGRATIONS_FOLDER });
-  await seedFakeData(testUrl.toString());
-  app = buildApp({ logger: false, db: testHandle.db, network: "testnet" });
+  const seed = await seedFakeData(testUrl.toString());
+  const verifier: SessionVerifier = {
+    verify: async (token: string) =>
+      token === "demo-token"
+        ? { userId: seed.userId, email: "demo-agent@shambashield.test" }
+        : null,
+  };
+  app = buildApp({ logger: false, db: testHandle.db, network: "testnet", verifier });
   await app.ready();
 }, 30_000);
 
@@ -157,7 +164,8 @@ describe("API local cooperative flow on temporary Postgres", () => {
     const server = requireApp();
     const dbHandle = requireTestHandle();
 
-    const orgsResponse = await server.inject({ method: "GET", url: "/api/orgs" });
+    const orgsResponse = await server.inject({
+      headers: { authorization: "Bearer demo-token" }, method: "GET", url: "/api/orgs" });
     expect(orgsResponse.statusCode).toBe(200);
     const orgsBody = orgsResponse.json() as {
       organizations: Array<{ id: string; name: string; status: string }>;
@@ -171,6 +179,7 @@ describe("API local cooperative flow on temporary Postgres", () => {
     expect(org.status).toBe("active");
 
     const importResponse = await server.inject({
+      headers: { authorization: "Bearer demo-token" },
       method: "POST",
       url: "/api/farmers/import",
       payload: { orgId: org.id, csv: FIXTURE_CSV },
@@ -192,6 +201,7 @@ describe("API local cooperative flow on temporary Postgres", () => {
     expect(importResponse.body).not.toContain("+254700000101");
 
     const duplicateResponse = await server.inject({
+      headers: { authorization: "Bearer demo-token" },
       method: "POST",
       url: "/api/farmers/import",
       payload: { orgId: org.id, csv: FIXTURE_CSV },
@@ -202,6 +212,7 @@ describe("API local cooperative flow on temporary Postgres", () => {
     });
 
     const farmerListResponse = await server.inject({
+      headers: { authorization: "Bearer demo-token" },
       method: "GET",
       url: `/api/farmers?orgId=${org.id}`,
     });
@@ -213,6 +224,7 @@ describe("API local cooperative flow on temporary Postgres", () => {
     expect(farmerListResponse.body).not.toContain("+254700000101");
 
     const batchResponse = await server.inject({
+      headers: { authorization: "Bearer demo-token" },
       method: "POST",
       url: "/api/batches",
       payload: {
@@ -252,6 +264,7 @@ describe("API local cooperative flow on temporary Postgres", () => {
     expect(merkleRoot).toMatch(HEX32);
 
     const batchDetailResponse = await server.inject({
+      headers: { authorization: "Bearer demo-token" },
       method: "GET",
       url: `/api/batches/${created.batch.id}`,
     });
@@ -268,6 +281,7 @@ describe("API local cooperative flow on temporary Postgres", () => {
     expect(batchDetail.network).toBe("testnet");
 
     const payoutsResponse = await server.inject({
+      headers: { authorization: "Bearer demo-token" },
       method: "GET",
       url: `/api/batches/${created.batch.id}/payouts`,
     });

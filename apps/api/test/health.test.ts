@@ -9,7 +9,7 @@ afterEach(async () => {
   app = null;
 });
 
-describe("API scaffold", () => {
+describe("API health and guards", () => {
   it("reports health without a database connection", async () => {
     app = buildApp({ logger: false });
     const response = await app.inject({ method: "GET", url: "/health" });
@@ -22,16 +22,23 @@ describe("API scaffold", () => {
     });
   });
 
-  it("returns a stable 501 error for scaffold routes", async () => {
+  it("sets baseline security headers", async () => {
+    app = buildApp({ logger: false });
+    const response = await app.inject({ method: "GET", url: "/health" });
+
+    expect(response.headers["x-content-type-options"]).toBe("nosniff");
+    expect(response.headers["x-frame-options"]).toBe("DENY");
+    expect(response.headers["referrer-policy"]).toBe("no-referrer");
+    expect(response.headers["x-powered-by"]).toBeUndefined();
+  });
+
+  it("rejects protected routes without a session", async () => {
     app = buildApp({ logger: false });
     const response = await app.inject({ method: "GET", url: "/api/ops/health" });
 
-    expect(response.statusCode).toBe(501);
+    expect(response.statusCode).toBe(401);
     expect(response.json()).toMatchObject({
-      error: {
-        code: "NOT_IMPLEMENTED",
-        message: "Operations API is not implemented yet.",
-      },
+      error: { code: "UNAUTHORIZED" },
     });
   });
 });

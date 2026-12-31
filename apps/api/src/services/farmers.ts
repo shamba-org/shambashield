@@ -3,7 +3,6 @@ import {
   farmerPayoutAccounts,
   farmers,
   organizations,
-  orgMembers,
   type Database,
 } from "@shambashield/db";
 import {
@@ -25,7 +24,11 @@ export interface FarmerImportResult {
   farmers: FarmerMasked[];
 }
 
-export async function listFarmers(db: Database, orgId: string): Promise<FarmerMasked[]> {
+export async function listFarmers(
+  db: Database,
+  orgId: string,
+  actorUserId: string,
+): Promise<FarmerMasked[]> {
   const rows = await db
     .select({
       id: farmers.id,
@@ -49,7 +52,7 @@ export async function listFarmers(db: Database, orgId: string): Promise<FarmerMa
     .where(eq(farmers.orgId, orgId))
     .orderBy(asc(farmers.externalRef));
 
-  return rows.map((row) =>
+  const listed = rows.map((row) =>
     farmerMaskedSchema.parse({
       id: row.id,
       orgId: row.orgId,
@@ -62,6 +65,16 @@ export async function listFarmers(db: Database, orgId: string): Promise<FarmerMa
       status: row.status,
     }),
   );
+  await writeAuditRecord(db, {
+    actorType: "user",
+    actorId: actorUserId,
+    orgId,
+    action: "farmers.listed",
+    entityType: "organization",
+    entityId: orgId,
+    metadata: { count: listed.length },
+  });
+  return listed;
 }
 
 function maskImportedFarmer(
@@ -87,6 +100,7 @@ export async function importFarmers(
   db: Database,
   orgId: string,
   csv: string,
+  actorUserId: string,
 ): Promise<FarmerImportResult> {
   const inputs = parseFarmerCsv(csv);
 
@@ -102,20 +116,6 @@ export async function importFarmers(
     }
     if (org.status !== "active") {
       throw new ApiProblem(409, "ORG_NOT_ACTIVE", "Organization is not active.");
-    }
-
-    const memberRows = await tx
-      .select({ userId: orgMembers.userId, role: orgMembers.role })
-      .from(orgMembers)
-      .where(eq(orgMembers.orgId, orgId))
-      .orderBy(asc(orgMembers.createdAt));
-    const member = memberRows.find((row) => row.role === "org_admin") ?? memberRows[0];
-    if (member === undefined) {
-      throw new ApiProblem(
-        409,
-        "ORG_MEMBER_REQUIRED",
-        "This cooperative has no member to record consent. Run the local database seed first.",
-      );
     }
 
     const existingFarmers = await tx
@@ -199,7 +199,7 @@ export async function importFarmers(
         farmerId,
         version: input.consent.version,
         language: input.consent.language,
-        capturedBy: member.userId,
+        capturedBy: actorUserId,
         capturedAt: new Date(input.consent.capturedAt),
         method: input.consent.method,
       });
@@ -209,7 +209,7 @@ export async function importFarmers(
 
     await writeAuditRecord(tx, {
       actorType: "user",
-      actorId: member.userId,
+      actorId: actorUserId,
       orgId,
       action: "farmers.imported",
       entityType: "organization",

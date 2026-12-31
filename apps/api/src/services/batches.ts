@@ -19,6 +19,7 @@ import { ApiProblem } from "../lib/http.ts";
 import { newId } from "../lib/ids.ts";
 import { decryptPii } from "../lib/pii.ts";
 import { writeAuditRecord } from "./audit.ts";
+import { requireOrgMember } from "./permissions.ts";
 import {
   buildPayoutTree,
   localPreviewBatchId,
@@ -137,6 +138,7 @@ export async function getBatch(
   db: Database,
   batchId: string,
   network: StellarNetwork,
+  actorUserId: string,
 ): Promise<BatchDetailResult> {
   const rows = await db
     .select()
@@ -147,6 +149,7 @@ export async function getBatch(
   if (row === undefined) {
     throw new ApiProblem(404, "BATCH_NOT_FOUND", "Batch not found.");
   }
+  await requireOrgMember(db, actorUserId, row.orgId);
   return {
     batch: serializeBatch(row, await enrollmentCountFor(db, batchId)),
     previewLeafBatchId: localPreviewBatchId(row.id).toString(),
@@ -158,6 +161,7 @@ export async function createDraftBatch(
   db: Database,
   input: BatchInput,
   network: StellarNetwork,
+  actorUserId: string,
 ): Promise<CreateBatchResult> {
   const start = new Date(input.seasonStart);
   const end = new Date(input.seasonEnd);
@@ -306,8 +310,8 @@ export async function createDraftBatch(
     }
 
     await writeAuditRecord(tx, {
-      actorType: "system",
-      actorId: null,
+      actorType: "user",
+      actorId: actorUserId,
       orgId: input.orgId,
       action: "batch.created",
       entityType: "cover_batch",
@@ -335,6 +339,7 @@ export async function getBatchPayouts(
   db: Database,
   batchId: string,
   network: StellarNetwork,
+  actorUserId: string,
 ): Promise<BatchPayoutsResult> {
   const batchRows = await db
     .select()
@@ -345,6 +350,7 @@ export async function getBatchPayouts(
   if (batch === undefined) {
     throw new ApiProblem(404, "BATCH_NOT_FOUND", "Batch not found.");
   }
+  await requireOrgMember(db, actorUserId, batch.orgId);
 
   const rows = await db
     .select({
@@ -389,6 +395,16 @@ export async function getBatchPayouts(
       payoutStatus: "unconfirmed",
     });
   }
+
+  await writeAuditRecord(db, {
+    actorType: "user",
+    actorId: actorUserId,
+    orgId: batch.orgId,
+    action: "payouts.viewed",
+    entityType: "cover_batch",
+    entityId: batch.id,
+    metadata: { payoutCount: payouts.length },
+  });
 
   return {
     batchId: batch.id,

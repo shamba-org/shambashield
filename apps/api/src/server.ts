@@ -14,8 +14,20 @@ if (env.STELLAR_NETWORK !== "testnet") {
   throw new Error("This local slice supports Stellar Testnet only. Set STELLAR_NETWORK=testnet.");
 }
 
+// No session verifier is wired until the web app ships its Auth.js
+// session reader, so protected routes fail closed with 401.
+const opsAdminEmails = (env.OPS_ADMIN_EMAILS ?? "")
+  .split(",")
+  .map((email) => email.trim().toLowerCase())
+  .filter((email) => email !== "");
+
 const dbHandle = createDb(env.DATABASE_URL);
-const app = buildApp({ logger: true, db: dbHandle.db, network: env.STELLAR_NETWORK });
+const app = buildApp({
+  logger: true,
+  db: dbHandle.db,
+  network: env.STELLAR_NETWORK,
+  opsAdminEmails,
+});
 
 app
   .listen({ host: env.HOST, port: env.PORT })

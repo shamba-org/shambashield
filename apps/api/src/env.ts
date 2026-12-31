@@ -16,6 +16,7 @@ const envSchema = z.object({
   STELLAR_NETWORK_PASSPHRASE: optionalString,
   COVER_POOL_CONTRACT_ID: optionalString,
   USDC_SAC_ADDRESS: optionalString,
+  OPS_ADMIN_EMAILS: optionalString,
 });
 
 export type ApiEnv = z.infer<typeof envSchema>;
