@@ -1,7 +1,7 @@
-import { batchInputSchema, uuidSchema } from "@shambashield/shared";
+import { batchInputSchema, stellarAccountAddressSchema, uuidSchema } from "@shambashield/shared";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
-import { parseInput, requireDb } from "../lib/http.ts";
+import { parseInput, requireDb, requireStellar } from "../lib/http.ts";
 import type { ApiRouteOptions } from "../lib/route-options.ts";
 import { requireUser } from "../plugins/auth.ts";
 import {
@@ -39,12 +39,22 @@ export const batchRoutes: FastifyPluginAsync<ApiRouteOptions> = async (app, opti
   });
 
   app.post("/batches/:id/prepare", { preHandler: app.authenticate }, async (request) => {
+    const db = requireDb(options.db);
+    const stellar = requireStellar(options.stellar);
+    const user = requireUser(request);
     const { id } = parseInput(z.object({ id: uuidSchema }), request.params);
-    return prepareBatch(id);
+    const body = parseInput(
+      z.object({ sourcePublicKey: stellarAccountAddressSchema }),
+      request.body,
+    );
+    return prepareBatch(db, id, body.sourcePublicKey, user.userId, stellar, options.chainServers?.txServer);
   });
   app.post("/batches/:id/confirm", { preHandler: app.authenticate }, async (request) => {
+    const db = requireDb(options.db);
+    const stellar = requireStellar(options.stellar);
+    const user = requireUser(request);
     const { id } = parseInput(z.object({ id: uuidSchema }), request.params);
     const body = parseInput(z.object({ signedXdr: z.string().min(1) }), request.body);
-    return confirmBatch(id, body.signedXdr);
+    return confirmBatch(db, id, body.signedXdr, user.userId, stellar, options.chainServers?.submitServer);
   });
 };

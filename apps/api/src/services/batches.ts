@@ -10,16 +10,21 @@ import {
 import {
   computeBatchLiability,
   coverBatchSchema,
+  gridRefFor,
+  orgRefFor,
+  toUnixSeconds,
   type BatchInput,
   type CoverBatch,
 } from "@shambashield/shared";
-import type { StellarNetwork } from "@shambashield/stellar";
+import type { StellarConfig, StellarNetwork, TxServer } from "@shambashield/stellar";
+import { rpc } from "@stellar/stellar-sdk";
 import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 import { ApiProblem } from "../lib/http.ts";
 import { newId } from "../lib/ids.ts";
 import { decryptPii } from "../lib/pii.ts";
 import { writeAuditRecord } from "./audit.ts";
-import { requireOrgMember } from "./permissions.ts";
+import { requireOrgMember, requireOrgRole } from "./permissions.ts";
+import { prepareUnsignedXdr, submitSignedXdr } from "./tx-builder.ts";
 import {
   buildPayoutTree,
   localPreviewBatchId,
@@ -419,21 +424,148 @@ export async function getBatchPayouts(
   };
 }
 
-export async function prepareBatch(_batchId: string): Promise<never> {
-  throw new ApiProblem(
-    501,
-    "NOT_IMPLEMENTED",
-    "Testnet batch transaction preparation is not implemented in this local slice.",
-  );
+export interface PrepareBatchResult {
+  batchId: string;
+  functionName: string;
+  unsignedXdr: string;
+  network: StellarNetwork;
 }
 
-export async function confirmBatch(
-  _batchId: string,
-  _signedXdr: string,
-): Promise<never> {
-  throw new ApiProblem(
-    501,
-    "NOT_IMPLEMENTED",
-    "Testnet batch confirmation is not implemented in this local slice.",
+export interface ConfirmBatchResult {
+  batchId: string;
+  txHash: string;
+  ledger: number;
+  status: "pending_chain";
+}
+
+async function loadSubmittableBatch(
+  db: Database,
+  batchId: string,
+  actorUserId: string,
+): Promise<typeof coverBatches.$inferSelect & { merkleRoot: string }> {
+  const rows = await db
+    .select()
+    .from(coverBatches)
+    .where(eq(coverBatches.id, batchId))
+    .limit(1);
+  const batch = rows[0];
+  if (batch === undefined) {
+    throw new ApiProblem(404, "BATCH_NOT_FOUND", "Batch not found.");
+  }
+  await requireOrgRole(db, actorUserId, batch.orgId, "org_admin");
+  if (batch.status !== "draft" || batch.onchainBatchId !== null) {
+    throw new ApiProblem(
+      409,
+      "BATCH_ALREADY_SUBMITTED",
+      "Only a draft batch without an on-chain ID can be submitted.",
+      { status: batch.status, txHash: batch.txHash },
+    );
+  }
+  if (batch.merkleRoot === null) {
+    throw new ApiProblem(409, "BATCH_NOT_READY", "The batch has no Merkle root yet.");
+  }
+  return { ...batch, merkleRoot: batch.merkleRoot };
+}
+
+/**
+ * Prepare the cooperative-signed `create_batch` envelope. Read-only:
+ * the batch stays a draft until the wallet-signed confirm lands.
+ */
+export async function prepareBatch(
+  db: Database,
+  batchId: string,
+  sourcePublicKey: string,
+  actorUserId: string,
+  stellar: StellarConfig,
+  txServer?: TxServer,
+): Promise<PrepareBatchResult> {
+  const batch = await loadSubmittableBatch(db, batchId, actorUserId);
+  const orgRows = await db
+    .select({ settlementAddress: organizations.settlementAddress })
+    .from(organizations)
+    .where(eq(organizations.id, batch.orgId))
+    .limit(1);
+  const challenger = orgRows[0]?.settlementAddress;
+  if (!challenger) {
+    throw new ApiProblem(404, "ORG_NOT_FOUND", "Organization not found.");
+  }
+  const [orgRef, gridRef] = await Promise.all([
+    orgRefFor(batch.orgId),
+    gridRefFor(batch.gridCellId),
+  ]);
+  const prepared = await prepareUnsignedXdr(
+    {
+      action: "create_batch",
+      input: {
+        orgRef,
+        gridRef,
+        challenger,
+        seasonStartTs: BigInt(toUnixSeconds(batch.seasonStartTs)),
+        seasonEndTs: BigInt(toUnixSeconds(batch.seasonEndTs)),
+        evaluationTs: BigInt(toUnixSeconds(batch.evaluationTs)),
+        thresholdMmX100: batch.thresholdMmX100,
+        payoutAmountStroops: batch.payoutAmountStroops,
+        enrollmentCount: await enrollmentCountFor(db, batch.id),
+        merkleRoot: batch.merkleRoot,
+        premiumStroops: batch.premiumStroops,
+        sourcePublicKey,
+      },
+    },
+    stellar,
+    txServer,
   );
+  await writeAuditRecord(db, {
+    actorType: "user",
+    actorId: actorUserId,
+    orgId: batch.orgId,
+    action: "batch.prepare",
+    entityType: "cover_batch",
+    entityId: batch.id,
+    metadata: { sourcePublicKey, network: stellar.network },
+  });
+  return { batchId: batch.id, ...prepared, network: stellar.network };
+}
+
+/**
+ * Submit the wallet-signed `create_batch` envelope once. The status
+ * flip is conditional on still being a draft, so a concurrent
+ * confirm wins once and the loser reports instead of overwriting.
+ */
+export async function confirmBatch(
+  db: Database,
+  batchId: string,
+  signedXdr: string,
+  actorUserId: string,
+  stellar: StellarConfig,
+  submitServer?: Pick<rpc.Server, "sendTransaction" | "getTransaction">,
+): Promise<ConfirmBatchResult> {
+  const batch = await loadSubmittableBatch(db, batchId, actorUserId);
+  const server = submitServer ?? new rpc.Server(stellar.rpcUrl);
+  const submitted = await submitSignedXdr(signedXdr, {
+    server,
+    networkPassphrase: stellar.networkPassphrase,
+  });
+  const updated = await db
+    .update(coverBatches)
+    .set({ status: "pending_chain", txHash: submitted.hash, updatedAt: new Date() })
+    .where(and(eq(coverBatches.id, batch.id), eq(coverBatches.status, "draft")))
+    .returning({ txHash: coverBatches.txHash });
+  if (updated.length === 0) {
+    throw new ApiProblem(
+      409,
+      "BATCH_ALREADY_SUBMITTED",
+      "Another confirm won first. The extra envelope hash is kept for reconciliation.",
+      { txHash: submitted.hash },
+    );
+  }
+  await writeAuditRecord(db, {
+    actorType: "user",
+    actorId: actorUserId,
+    orgId: batch.orgId,
+    action: "batch.submitted",
+    entityType: "cover_batch",
+    entityId: batch.id,
+    metadata: { txHash: submitted.hash, ledger: submitted.ledger, network: stellar.network },
+  });
+  return { batchId: batch.id, txHash: submitted.hash, ledger: submitted.ledger, status: "pending_chain" };
 }

@@ -1,5 +1,6 @@
 import type { Database } from "@shambashield/db";
-import type { StellarConfig, StellarNetwork } from "@shambashield/stellar";
+import type { StellarConfig, StellarNetwork, TxServer } from "@shambashield/stellar";
+import type { rpc } from "@stellar/stellar-sdk";
 import Fastify, { type FastifyInstance } from "fastify";
 import { registerAuth, type SessionVerifier } from "./plugins/auth.ts";
 import { registerErrorHandlers } from "./plugins/errors.ts";
@@ -19,6 +20,10 @@ export interface BuildAppOptions {
   db?: Database;
   network?: StellarNetwork;
   stellar?: StellarConfig;
+  chainServers?: {
+    txServer?: TxServer;
+    submitServer?: Pick<rpc.Server, "sendTransaction" | "getTransaction">;
+  };
   verifier?: SessionVerifier;
   opsAdminEmails?: readonly string[];
 }
@@ -50,6 +55,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     db: options.db,
     network,
     stellar: options.stellar,
+    chainServers: options.chainServers,
     opsAdminEmails: options.opsAdminEmails ?? [],
   };
   app.register(healthRoutes);
