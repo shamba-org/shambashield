@@ -1,11 +1,13 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import {
+  batchResolutions,
   claims,
   coverBatches,
   createDb,
   enrollments,
   farmers,
+  oracleProposals,
   seedFakeData,
   type DbHandle,
 } from "@shambashield/db";
@@ -102,6 +104,24 @@ beforeAll(async () => {
     status: "confirmed",
     attempts: 1,
   });
+  await db.insert(oracleProposals).values({
+    id: randomUUID(),
+    batchId,
+    rainfallMmX100: 4600,
+    dataHash: "44".repeat(32),
+    observedAt: new Date("2027-06-02T00:00:00Z"),
+    signatures: ["aa:bb"],
+    txHash: "55".repeat(32),
+    status: "finalized",
+  });
+  await db.insert(batchResolutions).values({
+    id: randomUUID(),
+    batchId,
+    outcome: "triggered",
+    method: "oracle_finalized",
+    evidenceHash: "44".repeat(32),
+    txHash: "66".repeat(32),
+  });
 
   app = buildApp({ logger: false, db, network: "testnet" });
   await app.ready();
@@ -183,7 +203,23 @@ describe("API public routes", () => {
     expect(response.statusCode).toBe(200);
     const body = response.json() as { batch: Record<string, unknown>; network: string };
     expect(body.network).toBe("testnet");
-    expect(body.batch).toMatchObject({ id, seasonName: "public-test", enrollmentCount: 1 });
+    expect(body.batch).toMatchObject({
+      id,
+      seasonName: "public-test",
+      enrollmentCount: 1,
+      thresholdMmX100: 20_000,
+      proposal: {
+        rainfallMmX100: 4600,
+        status: "finalized",
+        txHash: "55".repeat(32),
+      },
+      resolution: {
+        outcome: "triggered",
+        method: "oracle_finalized",
+        evidenceHash: "44".repeat(32),
+        txHash: "66".repeat(32),
+      },
+    });
     expect(response.body).not.toContain(WALLET);
 
     const missing = await server.inject({

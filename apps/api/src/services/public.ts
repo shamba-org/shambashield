@@ -1,8 +1,10 @@
 import {
+  batchResolutions,
   claims,
   coverBatches,
   enrollments,
   farmers,
+  oracleProposals,
   type Database,
 } from "@shambashield/db";
 import { count, eq, sql } from "drizzle-orm";
@@ -25,6 +27,28 @@ export interface PublicBatch {
   evaluationAt: string;
   onchainBatchId: string | null;
   merkleRoot: string | null;
+}
+
+export interface PublicProposal {
+  rainfallMmX100: number;
+  observedAt: string;
+  status: string;
+  txHash: string | null;
+  challengeDeadline: string | null;
+}
+
+export interface PublicResolution {
+  outcome: string;
+  method: string;
+  evidenceHash: string | null;
+  txHash: string | null;
+  resolvedAt: string;
+}
+
+export interface PublicBatchDetail extends PublicBatch {
+  thresholdMmX100: number;
+  proposal: PublicProposal | null;
+  resolution: PublicResolution | null;
 }
 
 const MAX_LIST_LIMIT = 100;
@@ -71,7 +95,7 @@ export async function getPublicSummary(db: Database): Promise<PublicSummary> {
 }
 
 /** Public single batch. Same safe shape as the list. */
-export async function getPublicBatch(db: Database, batchId: string): Promise<PublicBatch> {
+export async function getPublicBatch(db: Database, batchId: string): Promise<PublicBatchDetail> {
   const rows = await db
     .select({
       id: coverBatches.id,
@@ -82,6 +106,7 @@ export async function getPublicBatch(db: Database, batchId: string): Promise<Pub
       evaluationTs: coverBatches.evaluationTs,
       onchainBatchId: coverBatches.onchainBatchId,
       merkleRoot: coverBatches.merkleRoot,
+      thresholdMmX100: coverBatches.thresholdMmX100,
       enrollmentCount: sql<number>`count(${enrollments.id})::int`,
     })
     .from(coverBatches)
@@ -93,6 +118,20 @@ export async function getPublicBatch(db: Database, batchId: string): Promise<Pub
   if (row === undefined) {
     throw new ApiProblem(404, "BATCH_NOT_FOUND", "Batch not found.");
   }
+  const [proposalRows, resolutionRows] = await Promise.all([
+    db
+      .select()
+      .from(oracleProposals)
+      .where(eq(oracleProposals.batchId, batchId))
+      .limit(1),
+    db
+      .select()
+      .from(batchResolutions)
+      .where(eq(batchResolutions.batchId, batchId))
+      .limit(1),
+  ]);
+  const proposal = proposalRows[0];
+  const resolution = resolutionRows[0];
   return {
     id: row.id,
     seasonName: row.seasonName,
@@ -103,6 +142,25 @@ export async function getPublicBatch(db: Database, batchId: string): Promise<Pub
     evaluationAt: row.evaluationTs.toISOString(),
     onchainBatchId: row.onchainBatchId === null ? null : row.onchainBatchId.toString(),
     merkleRoot: row.merkleRoot,
+    thresholdMmX100: row.thresholdMmX100,
+    proposal: proposal
+      ? {
+          rainfallMmX100: proposal.rainfallMmX100,
+          observedAt: proposal.observedAt.toISOString(),
+          status: proposal.status,
+          txHash: proposal.txHash,
+          challengeDeadline: proposal.challengeDeadline?.toISOString() ?? null,
+        }
+      : null,
+    resolution: resolution
+      ? {
+          outcome: resolution.outcome,
+          method: resolution.method,
+          evidenceHash: resolution.evidenceHash,
+          txHash: resolution.txHash,
+          resolvedAt: resolution.createdAt.toISOString(),
+        }
+      : null,
   };
 }
 

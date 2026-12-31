@@ -156,6 +156,28 @@ export interface PublicBatchRow {
   merkleRoot: string | null;
 }
 
+export interface PublicProposalRow {
+  rainfallMmX100: number;
+  observedAt: string;
+  status: string;
+  txHash: string | null;
+  challengeDeadline: string | null;
+}
+
+export interface PublicResolutionRow {
+  outcome: string;
+  method: string;
+  evidenceHash: string | null;
+  txHash: string | null;
+  resolvedAt: string;
+}
+
+export interface PublicBatchDetailRow extends PublicBatchRow {
+  thresholdMmX100: number;
+  proposal: PublicProposalRow | null;
+  resolution: PublicResolutionRow | null;
+}
+
 export interface PublicBatchesResponse {
   batches: PublicBatchRow[];
   network: string;
