@@ -7,8 +7,8 @@ export interface SessionUser {
 }
 
 /**
- * Session verification. The web app's Auth.js session reader plugs in
- * here; until then the API ships fail-closed with no verifier.
+ * Session verification. Production verifies the API's own JWTs;
+ * without a verifier the API ships fail-closed with no sessions.
  */
 export interface SessionVerifier {
   verify(token: string): Promise<SessionUser | null>;

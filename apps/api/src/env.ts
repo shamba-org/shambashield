@@ -17,6 +17,7 @@ const envSchema = z.object({
   COVER_POOL_CONTRACT_ID: optionalString,
   USDC_SAC_ADDRESS: optionalString,
   OPS_ADMIN_EMAILS: optionalString,
+  AUTH_SESSION_SECRET: optionalString,
 });
 
 export type ApiEnv = z.infer<typeof envSchema>;

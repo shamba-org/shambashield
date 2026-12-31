@@ -13,6 +13,7 @@ const MIGRATIONS_FOLDER = fileURLToPath(
 );
 const EXPECTED_TABLES = [
   "audit_log",
+  "auth_codes",
   "batch_resolutions",
   "cashout_requests",
   "chain_cursor",

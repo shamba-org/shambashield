@@ -3,6 +3,7 @@ import { createDb } from "@shambashield/db";
 import { networkPassphraseFor, type StellarConfig } from "@shambashield/stellar";
 import { buildApp } from "./app.ts";
 import { parseApiEnv } from "./env.ts";
+import { createJwtVerifier } from "./services/session.ts";
 
 try {
   process.loadEnvFile(fileURLToPath(new URL("../../../.env", import.meta.url)));
@@ -15,8 +16,15 @@ if (env.STELLAR_NETWORK !== "testnet") {
   throw new Error("This local slice supports Stellar Testnet only. Set STELLAR_NETWORK=testnet.");
 }
 
-// No session verifier is wired until the web app ships its Auth.js
-// session reader, so protected routes fail closed with 401.
+// No session secret means no verifier and no logins: protected
+// routes fail closed with 401 until the secret is configured.
+const sessionSecret =
+  env.AUTH_SESSION_SECRET && env.AUTH_SESSION_SECRET.length >= 32
+    ? env.AUTH_SESSION_SECRET
+    : undefined;
+if (env.AUTH_SESSION_SECRET && !sessionSecret) {
+  throw new Error("AUTH_SESSION_SECRET must be at least 32 characters.");
+}
 const opsAdminEmails = (env.OPS_ADMIN_EMAILS ?? "")
   .split(",")
   .map((email) => email.trim().toLowerCase())
@@ -37,6 +45,8 @@ const app = buildApp({
   db: dbHandle.db,
   network: env.STELLAR_NETWORK,
   stellar,
+  sessionSecret,
+  verifier: sessionSecret ? createJwtVerifier(sessionSecret) : undefined,
   opsAdminEmails,
 });
 

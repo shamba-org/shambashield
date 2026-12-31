@@ -1,0 +1,282 @@
+import { randomBytes, randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import {
+  authCodes,
+  createDb,
+  seedFakeData,
+  users,
+  type DbHandle,
+} from "@shambashield/db";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
+import { eq } from "drizzle-orm";
+import type { FastifyInstance } from "fastify";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildApp } from "../src/app.ts";
+import type { SessionVerifier } from "../src/plugins/auth.ts";
+import { createJwtVerifier, hashInviteCode } from "../src/services/session.ts";
+
+const DEFAULT_DATABASE_URL =
+  "postgres://shambashield:shambashield@localhost:5432/shambashield";
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+const MIGRATIONS_FOLDER = fileURLToPath(
+  new URL("../../../packages/db/migrations", import.meta.url),
+);
+const SECRET = "integration-test-secret-with-32-chars!!";
+
+let adminHandle: DbHandle | undefined;
+let testHandle: DbHandle | undefined;
+let app: FastifyInstance | undefined;
+let databaseName = "";
+let databaseCreated = false;
+let userId = "";
+
+function opsAuth(): { authorization: string } {
+  return { authorization: "Bearer bootstrap-token" };
+}
+
+beforeAll(async () => {
+  const baseUrl = new URL(
+    process.env["TEST_DATABASE_URL"] ?? process.env["DATABASE_URL"] ?? DEFAULT_DATABASE_URL,
+  );
+  if (!LOCAL_HOSTS.has(baseUrl.hostname)) {
+    throw new Error("Refusing to run the API integration test on a non-local Postgres host.");
+  }
+  databaseName = `shambashield_authn_test_${process.pid}_${randomBytes(4).toString("hex")}`;
+
+  const adminUrl = new URL(baseUrl);
+  adminUrl.pathname = "/postgres";
+  const testUrl = new URL(baseUrl);
+  testUrl.pathname = `/${databaseName}`;
+
+  adminHandle = createDb(adminUrl.toString());
+  await adminHandle.pool.query(`CREATE DATABASE "${databaseName}"`);
+  databaseCreated = true;
+
+  testHandle = createDb(testUrl.toString());
+  await migrate(testHandle.db, { migrationsFolder: MIGRATIONS_FOLDER });
+  const seed = await seedFakeData(testUrl.toString());
+  userId = seed.userId;
+
+  // Bootstrap verifier for the ops-gated invite route; the login
+  // flow mints real JWTs asserted against the real verifier below.
+  const verifier: SessionVerifier = {
+    verify: async (token: string) =>
+      token === "bootstrap-token"
+        ? { userId, email: "ops@shambashield.test" }
+        : null,
+  };
+  app = buildApp({
+    logger: false,
+    db: testHandle.db,
+    network: "testnet",
+    sessionSecret: SECRET,
+    verifier,
+    opsAdminEmails: ["ops@shambashield.test"],
+  });
+  await app.ready();
+}, 30_000);
+
+afterAll(async () => {
+  await app?.close();
+  app = undefined;
+  await testHandle?.close();
+  testHandle = undefined;
+  try {
+    if (databaseCreated) {
+      await adminHandle?.pool.query(`DROP DATABASE IF EXISTS "${databaseName}"`);
+    }
+  } finally {
+    await adminHandle?.close();
+    adminHandle = undefined;
+  }
+});
+
+function requireApp(): FastifyInstance {
+  if (app === undefined) {
+    throw new Error("The integration test API app is not ready.");
+  }
+  return app;
+}
+
+async function issueCode(email: string): Promise<string> {
+  const server = requireApp();
+  const response = await server.inject({
+    method: "POST",
+    url: "/api/ops/invites",
+    headers: opsAuth(),
+    payload: { email },
+  });
+  expect(response.statusCode).toBe(201);
+  const body = response.json() as { code: string };
+  expect(body.code).toMatch(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{12}$/);
+  return body.code;
+}
+
+describe("API invite login flow", () => {
+  it("issues, redeems, and retires a code", async () => {
+    const server = requireApp();
+    const email = "newbie@shambashield.test";
+
+    const invite = await server.inject({
+      method: "POST",
+      url: "/api/ops/invites",
+      headers: opsAuth(),
+      payload: { email },
+    });
+    expect(invite.statusCode).toBe(201);
+    const inviteBody = invite.json() as { userId: string; email: string; code: string };
+    expect(inviteBody.email).toBe(email);
+
+    const login = await server.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email, code: inviteBody.code },
+    });
+    expect(login.statusCode).toBe(200);
+    const loginBody = login.json() as {
+      token: string;
+      user: { userId: string; email: string };
+    };
+    expect(loginBody.user).toStrictEqual({ userId: inviteBody.userId, email });
+
+    // The minted token verifies through the production JWT verifier.
+    const verifier = createJwtVerifier(SECRET);
+    await expect(verifier.verify(loginBody.token)).resolves.toStrictEqual(loginBody.user);
+
+    const reuse = await server.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email, code: inviteBody.code },
+    });
+    expect(reuse.statusCode).toBe(401);
+
+    // First login activates the invited user.
+    const db = testHandle?.db;
+    if (!db) {
+      throw new Error("The integration test database handle is not ready.");
+    }
+    const rows = await db
+      .select({ status: users.status })
+      .from(users)
+      .where(eq(users.id, inviteBody.userId));
+    expect(rows[0]?.status).toBe("active");
+  });
+
+  it("rejects wrong codes, expired codes, and unknown emails", async () => {
+    const server = requireApp();
+    const db = testHandle?.db;
+    if (!db) {
+      throw new Error("The integration test database handle is not ready.");
+    }
+
+    const email = "expiry@shambashield.test";
+    const code = await issueCode(email);
+    await db
+      .update(authCodes)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(authCodes.codeHash, hashInviteCode(code)));
+
+    const expired = await server.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email, code },
+    });
+    expect(expired.statusCode).toBe(401);
+
+    const wrong = await server.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email, code: "AAAAAAAAAAAA" },
+    });
+    expect(wrong.statusCode).toBe(401);
+
+    const unknown = await server.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email: "nobody@shambashield.test", code: "AAAAAAAAAAAA" },
+    });
+    expect(unknown.statusCode).toBe(401);
+    expect(unknown.json()).toMatchObject({ error: { code: "INVALID_CREDENTIALS" } });
+  });
+
+  it("refuses disabled accounts and throttles brute force", async () => {
+    const server = requireApp();
+    const db = testHandle?.db;
+    if (!db) {
+      throw new Error("The integration test database handle is not ready.");
+    }
+    const disabledId = randomUUID();
+    await db.insert(users).values({
+      id: disabledId,
+      email: "disabled@shambashield.test",
+      name: null,
+      status: "disabled",
+    });
+
+    const disabled = await server.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email: "disabled@shambashield.test", code: "AAAAAAAAAAAA" },
+    });
+    expect(disabled.statusCode).toBe(403);
+
+    const throttleEmail = "throttle@shambashield.test";
+    for (let i = 0; i < 10; i += 1) {
+      const attempt = await server.inject({
+        method: "POST",
+        url: "/api/auth/login",
+        payload: { email: throttleEmail, code: "AAAAAAAAAAAA" },
+      });
+      expect(attempt.statusCode).toBe(401);
+    }
+    const blocked = await server.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email: throttleEmail, code: "AAAAAAAAAAAA" },
+    });
+    expect(blocked.statusCode).toBe(429);
+    expect(blocked.json()).toMatchObject({ error: { code: "RATE_LIMITED" } });
+  });
+
+  it("gates invites on ops access and login on config", async () => {
+    const server = requireApp();
+
+    const anon = await server.inject({
+      method: "POST",
+      url: "/api/ops/invites",
+      payload: { email: "x@shambashield.test" },
+    });
+    expect(anon.statusCode).toBe(401);
+
+    const db = testHandle?.db;
+    if (!db) {
+      throw new Error("The integration test database handle is not ready.");
+    }
+    const unconfigured = buildApp({ logger: false, db, network: "testnet" });
+    try {
+      await unconfigured.ready();
+      const login = await unconfigured.inject({
+        method: "POST",
+        url: "/api/auth/login",
+        payload: { email: "x@shambashield.test", code: "AAAAAAAAAAAA" },
+      });
+      expect(login.statusCode).toBe(503);
+      expect(login.json()).toMatchObject({ error: { code: "AUTH_NOT_CONFIGURED" } });
+    } finally {
+      await unconfigured.close();
+    }
+  });
+
+  it("serves the caller through /auth/me", async () => {
+    const server = requireApp();
+    const me = await server.inject({
+      method: "GET",
+      url: "/api/auth/me",
+      headers: opsAuth(),
+    });
+    expect(me.statusCode).toBe(200);
+    expect(me.json()).toStrictEqual({
+      user: { userId, email: "ops@shambashield.test" },
+    });
+  });
+});

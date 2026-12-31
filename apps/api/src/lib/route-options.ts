@@ -11,6 +11,7 @@ export interface ApiRouteOptions {
   db?: Database;
   network: StellarNetwork;
   stellar?: StellarConfig;
+  sessionSecret?: string;
   /**
    * Test seam for chain calls. Production leaves this undefined and
    * the routes build live RPC servers from the Stellar config.

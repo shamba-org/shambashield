@@ -11,4 +11,5 @@ export * from "./cashouts.ts";
 export * from "./chain.ts";
 export * from "./reconciliation.ts";
 export * from "./alerts.ts";
+export * from "./auth.ts";
 export * from "./audit.ts";

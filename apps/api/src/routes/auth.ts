@@ -1,0 +1,50 @@
+import type { FastifyPluginAsync } from "fastify";
+import { z } from "zod";
+import { ApiProblem, parseInput, requireDb } from "../lib/http.ts";
+import type { ApiRouteOptions } from "../lib/route-options.ts";
+import { requireUser } from "../plugins/auth.ts";
+import { requireOpsAccess } from "../services/permissions.ts";
+import { createLoginThrottle, issueInviteCode, loginWithCode } from "../services/session.ts";
+
+const loginBodySchema = z.object({
+  email: z.string().trim().toLowerCase().min(3).max(320),
+  code: z.string().trim().min(1).max(64),
+});
+
+const inviteBodySchema = z.object({
+  email: z.string().trim().toLowerCase().min(3).max(320),
+});
+
+export const authRoutes: FastifyPluginAsync<ApiRouteOptions> = async (app, options) => {
+  const throttle = createLoginThrottle();
+
+  app.post("/auth/login", async (request, reply) => {
+    const db = requireDb(options.db);
+    const secret = options.sessionSecret;
+    if (!secret) {
+      throw new ApiProblem(
+        503,
+        "AUTH_NOT_CONFIGURED",
+        "Session signing is not configured for this API process.",
+      );
+    }
+    const body = parseInput(loginBodySchema, request.body);
+    const result = await loginWithCode(db, body.email, body.code, secret, throttle);
+    return reply.code(200).send(result);
+  });
+
+  app.get("/auth/me", { preHandler: app.authenticate }, async (request) => {
+    const user = requireUser(request);
+    return { user };
+  });
+
+  // Invite issue lives with ops so the allow-list gate stays in one place.
+  app.post("/ops/invites", { preHandler: app.authenticate }, async (request, reply) => {
+    const db = requireDb(options.db);
+    const user = requireUser(request);
+    requireOpsAccess(user.email, options.opsAdminEmails);
+    const body = parseInput(inviteBodySchema, request.body);
+    const invite = await issueInviteCode(db, body.email, user.userId);
+    return reply.code(201).send(invite);
+  });
+};

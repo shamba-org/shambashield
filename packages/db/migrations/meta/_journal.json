@@ -15,6 +15,13 @@
       "when": 1798656627217,
       "tag": "0001_messy_johnny_blaze",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798679598511,
+      "tag": "0002_equal_gravity",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,7 @@ import Fastify, { type FastifyInstance } from "fastify";
 import { registerAuth, type SessionVerifier } from "./plugins/auth.ts";
 import { registerErrorHandlers } from "./plugins/errors.ts";
 import { registerSecurityHeaders } from "./plugins/security.ts";
+import { authRoutes } from "./routes/auth.ts";
 import { batchRoutes } from "./routes/batches.ts";
 import { challengeRoutes } from "./routes/challenges.ts";
 import { farmerRoutes } from "./routes/farmers.ts";
@@ -25,6 +26,7 @@ export interface BuildAppOptions {
   db?: Database;
   network?: StellarNetwork;
   stellar?: StellarConfig;
+  sessionSecret?: string;
   chainServers?: {
     txServer?: TxServer;
     submitServer?: Pick<rpc.Server, "sendTransaction" | "getTransaction">;
@@ -61,10 +63,12 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     db: options.db,
     network,
     stellar: options.stellar,
+    sessionSecret: options.sessionSecret,
     chainServers: options.chainServers,
     opsAdminEmails: options.opsAdminEmails ?? [],
   };
   app.register(healthRoutes);
+  app.register(authRoutes, { prefix: "/api", ...routeOptions });
   app.register(orgRoutes, { prefix: "/api", ...routeOptions });
   app.register(farmerRoutes, { prefix: "/api", ...routeOptions });
   app.register(batchRoutes, { prefix: "/api", ...routeOptions });
