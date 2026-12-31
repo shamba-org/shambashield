@@ -6,11 +6,27 @@
   "contract_name": "cover_pool",
   "stellar_cli_version": "30.0.1",
   "soroban_sdk_version": "30.0.0",
-  "status": "not_deployed",
-  "contract_id": null,
-  "wasm_hash": null,
-  "usdc_sac_address": null,
+  "status": "deployed",
+  "contract_id": "CDDSN3N6HFGQEC3RTSDGN42AIWWM5LOF5Y5BRN5F6D7RRZFQ4BTJM3YX",
+  "wasm_hash": "18aaca9ee3288af779e8ec039ee3dc374ad114de027b793e93b52036f3c1dd10",
+  "usdc_sac_address": "CB4KQJX2VR6CWE4AMW5DQGNW7SKHOLQN7ZP6S2RN5Y3QRPV3ITNSKQGJ",
   "deploy_tx_hash": null,
-  "deployed_at": null,
-  "notes": "CoverPool contract source and local native tests exist. No Testnet deployment has been made; contract_id, wasm_hash, usdc_sac_address, and deploy_tx_hash are null."
+  "deployed_at": "2026-12-31T10:15:24Z",
+  "notes": "Testnet proof deployment. Initialize tx: 3c3b815055a6cf6307d295af39c9daad6aa7f35f8933edd37b83996863f30c5f. No independent audit yet; test funds only.",
+  "roles": {
+    "admin": "GB5Z2IZU5WMTRIX3YMD6HX656WHKRQY2KZDOKFPMNJ7LEE75PRFIDMLL",
+    "capital_provider": "GBRQNP7DNOC7MCW6YGECCNEOXSC3O5RWZVXCXMIEUDXLOYJQO6FGHWXF",
+    "pause_guardian": "GAOR7DZX6ATT3WKUE4X7ACAXEMSHNHQ6B62DWPPE5YAIJLRIDJGGL7SK",
+    "risk_challenger": "GDYXTB7K4RP3PGWZGG6ZUI764ZA53AFENGNLJMBHRT5NSYAFSUPB37LK",
+    "keeper": "GCS4SEWLPNKPVBBSNF5NFWXPORUDN75QU2AR23J5LW2S2IGVZLNZ5OXV",
+    "oracle_signers": [
+      "47906683b9763e0099d7a79aa1532818b8db3f9df97e2c142f1316c7df75e1b8",
+      "aa809a077cec4330389a7a163a2f256cceeadba9cc9159d3d7222d61adbfd2b0",
+      "c79502d361756caa2924c4a49c6e503fad0bf17481e04ce3d7724b9f67ba249b"
+    ]
+  },
+  "asset": {
+    "code": "SHUSD",
+    "issuer": "GBRQNP7DNOC7MCW6YGECCNEOXSC3O5RWZVXCXMIEUDXLOYJQO6FGHWXF"
+  }
 }
