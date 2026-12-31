@@ -14,7 +14,7 @@
     "dev:api": "pnpm --filter @shambashield/api dev",
     "dev:worker": "pnpm --filter @shambashield/worker dev",
     "build": "pnpm --filter @shambashield/web build",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "tsc --noEmit -p tsconfig.json && pnpm -r typecheck",
     "lint": "eslint .",
     "test": "vitest run --passWithNoTests",
     "test:integration": "vitest run --config vitest.integration.config.ts",
@@ -27,6 +27,12 @@
     "contracts:check-bindings": "tsx scripts/check-bindings.ts"
   },
   "devDependencies": {
+    "@shambashield/db": "workspace:*",
+    "@shambashield/shared": "workspace:*",
+    "@shambashield/stellar": "workspace:*",
+    "@stellar/stellar-sdk": "17.4.0",
+    "@types/node": "24.19.5",
+    "drizzle-orm": "0.45.4",
     "eslint": "10.17.0",
     "tsx": "4.23.18",
     "typescript": "5.9.3",

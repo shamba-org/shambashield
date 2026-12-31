@@ -185,6 +185,24 @@ importers:
 
   .:
     devDependencies:
+      '@shambashield/db':
+        specifier: workspace:*
+        version: link:packages/db
+      '@shambashield/shared':
+        specifier: workspace:*
+        version: link:packages/shared
+      '@shambashield/stellar':
+        specifier: workspace:*
+        version: link:packages/stellar
+      '@stellar/stellar-sdk':
+        specifier: 17.4.0
+        version: 17.4.0(debug@4.4.3)
+      '@types/node':
+        specifier: 24.19.5
+        version: 24.19.5
+      drizzle-orm:
+        specifier: 0.45.4
+        version: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)
       eslint:
         specifier: 10.17.0
         version: 10.17.0(jiti@2.7.0)
