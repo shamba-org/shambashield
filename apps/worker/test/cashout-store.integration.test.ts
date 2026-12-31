@@ -130,10 +130,11 @@ describe("drizzle cashout store", () => {
     const pending = await store.loadPendingCashouts(batchId, 10);
     expect(pending.map((row) => row.claimId)).toContain(claimId);
 
-    await store.saveCashoutResult({ claimId, externalId: "ext-1", status: "pending" });
-    await store.updateCashoutStatus({ claimId, externalId: "ext-1", status: "paid" });
+    const externalId = `ext-1-${randomUUID().slice(0, 8)}`;
+    await store.saveCashoutResult({ claimId, externalId, status: "pending" });
+    await store.updateCashoutStatus({ claimId, externalId, status: "paid" });
     await expect(store.loadCashoutByClaim(claimId)).resolves.toMatchObject({
-      externalId: "ext-1",
+      externalId,
       status: "paid",
     });
     const afterPaid = await store.loadPendingCashouts(batchId, 10);
