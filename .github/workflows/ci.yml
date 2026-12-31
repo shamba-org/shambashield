@@ -9,6 +9,22 @@ jobs:
   node:
     name: Lint, typecheck, test, build
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: shambashield
+          POSTGRES_PASSWORD: shambashield
+          POSTGRES_DB: shambashield
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U shambashield"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://shambashield:shambashield@localhost:5432/shambashield
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -22,10 +38,12 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm test:integration
+      - run: pnpm --filter @shambashield/db db:check:migration
       - run: pnpm --filter @shambashield/web build
 
   contracts:
-    name: Contract format, lint, test
+    name: Contract format, lint, test, build, bindings
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,3 +54,19 @@ jobs:
       - run: cargo fmt --check --manifest-path packages/contracts/Cargo.toml
       - run: cargo clippy --manifest-path packages/contracts/Cargo.toml --all-targets -- -D warnings
       - run: cargo test --manifest-path packages/contracts/Cargo.toml
+      - name: Install Stellar CLI 30.0.1
+        run: |
+          curl -sSL https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz -o /tmp/stellar-cli.tar.gz
+          tar -xzf /tmp/stellar-cli.tar.gz -C /tmp
+          sudo mv /tmp/stellar /usr/local/bin/stellar
+          stellar --version
+      - run: bash packages/contracts/scripts/build.sh
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.31.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm contracts:check-bindings
