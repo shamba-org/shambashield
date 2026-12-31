@@ -70,6 +70,42 @@ export async function getPublicSummary(db: Database): Promise<PublicSummary> {
   };
 }
 
+/** Public single batch. Same safe shape as the list. */
+export async function getPublicBatch(db: Database, batchId: string): Promise<PublicBatch> {
+  const rows = await db
+    .select({
+      id: coverBatches.id,
+      seasonName: coverBatches.seasonName,
+      status: coverBatches.status,
+      payoutAmountStroops: coverBatches.payoutAmountStroops,
+      totalLiabilityStroops: coverBatches.totalLiabilityStroops,
+      evaluationTs: coverBatches.evaluationTs,
+      onchainBatchId: coverBatches.onchainBatchId,
+      merkleRoot: coverBatches.merkleRoot,
+      enrollmentCount: sql<number>`count(${enrollments.id})::int`,
+    })
+    .from(coverBatches)
+    .leftJoin(enrollments, eq(enrollments.batchId, coverBatches.id))
+    .where(eq(coverBatches.id, batchId))
+    .groupBy(coverBatches.id)
+    .limit(1);
+  const row = rows[0];
+  if (row === undefined) {
+    throw new ApiProblem(404, "BATCH_NOT_FOUND", "Batch not found.");
+  }
+  return {
+    id: row.id,
+    seasonName: row.seasonName,
+    status: row.status,
+    enrollmentCount: Number(row.enrollmentCount),
+    payoutAmountStroops: row.payoutAmountStroops.toString(),
+    totalLiabilityStroops: row.totalLiabilityStroops.toString(),
+    evaluationAt: row.evaluationTs.toISOString(),
+    onchainBatchId: row.onchainBatchId === null ? null : row.onchainBatchId.toString(),
+    merkleRoot: row.merkleRoot,
+  };
+}
+
 /** Public batch list. No wallets, no names, no phones. */
 export async function getPublicBatches(db: Database, limit: number): Promise<PublicBatch[]> {
   const take = checkedLimit(limit);

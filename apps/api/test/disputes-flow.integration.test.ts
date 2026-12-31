@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import {
   auditLog,
+  batchResolutions,
   coverBatches,
   createDb,
   oracleProposals,
@@ -310,6 +311,52 @@ describe("API challenge flow", () => {
       payload,
     });
     expect(agent.statusCode).toBe(403);
+  });
+});
+
+describe("API batch detail enrichment", () => {
+  it("carries the proposal and resolution mirrors", async () => {
+    const server = requireApp();
+    const db = testHandle?.db;
+    if (!db) {
+      throw new Error("The integration test database handle is not ready.");
+    }
+    await db.insert(batchResolutions).values({
+      id: randomUUID(),
+      batchId: closedBatchId,
+      outcome: "triggered",
+      method: "admin_fallback",
+      evidenceHash: EVIDENCE_HASH,
+      txHash: "e".repeat(64),
+    });
+
+    const open = await server.inject({
+      method: "GET",
+      url: `/api/batches/${openBatchId}`,
+      headers: auth(),
+    });
+    expect(open.statusCode).toBe(200);
+    const openBody = open.json() as {
+      proposal: { status: string; challengeDeadline: string } | null;
+      resolution: unknown;
+    };
+    expect(openBody.proposal).toMatchObject({ status: "proposed" });
+    expect(typeof openBody.proposal?.challengeDeadline).toBe("string");
+    expect(openBody.resolution).toBeNull();
+
+    const closed = await server.inject({
+      method: "GET",
+      url: `/api/batches/${closedBatchId}`,
+      headers: auth(),
+    });
+    expect(closed.statusCode).toBe(200);
+    const closedBody = closed.json() as {
+      resolution: { outcome: string; method: string } | null;
+    };
+    expect(closedBody.resolution).toMatchObject({
+      outcome: "triggered",
+      method: "admin_fallback",
+    });
   });
 });
 

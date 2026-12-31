@@ -170,6 +170,29 @@ describe("API public routes", () => {
     expect(response.body).not.toContain(WALLET);
   });
 
+  it("serves one batch without PII", async () => {
+    const server = requireApp();
+    const list = await server.inject({ method: "GET", url: "/api/public/batches" });
+    const batches = (list.json() as { batches: Array<{ id: string }> }).batches;
+    const id = batches[0]?.id;
+    if (!id) {
+      throw new Error("Expected one seeded public batch.");
+    }
+
+    const response = await server.inject({ method: "GET", url: `/api/public/batches/${id}` });
+    expect(response.statusCode).toBe(200);
+    const body = response.json() as { batch: Record<string, unknown>; network: string };
+    expect(body.network).toBe("testnet");
+    expect(body.batch).toMatchObject({ id, seasonName: "public-test", enrollmentCount: 1 });
+    expect(response.body).not.toContain(WALLET);
+
+    const missing = await server.inject({
+      method: "GET",
+      url: `/api/public/batches/${randomUUID()}`,
+    });
+    expect(missing.statusCode).toBe(404);
+  });
+
   it("rejects bad limits", async () => {
     const server = requireApp();
     const response = await server.inject({

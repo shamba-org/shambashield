@@ -1,9 +1,11 @@
 import {
+  batchResolutions,
   consents,
   coverBatches,
   enrollments,
   farmerPayoutAccounts,
   farmers,
+  oracleProposals,
   organizations,
   type Database,
 } from "@shambashield/db";
@@ -47,10 +49,30 @@ export interface BatchListResult {
   network: StellarNetwork;
 }
 
+export interface BatchProposalView {
+  rainfallMmX100: number;
+  dataHash: string;
+  observedAt: string;
+  status: "proposed" | "challenged" | "finalized" | "failed";
+  txHash: string | null;
+  proposedAt: string | null;
+  challengeDeadline: string | null;
+}
+
+export interface BatchResolutionView {
+  outcome: "triggered" | "expired";
+  method: "oracle_finalized" | "admin_dispute" | "admin_fallback";
+  evidenceHash: string;
+  txHash: string | null;
+  resolvedAt: string;
+}
+
 export interface BatchDetailResult {
   batch: BatchView;
   previewLeafBatchId: string;
   network: StellarNetwork;
+  proposal: BatchProposalView | null;
+  resolution: BatchResolutionView | null;
 }
 
 export interface PayoutRow {
@@ -155,10 +177,44 @@ export async function getBatch(
     throw new ApiProblem(404, "BATCH_NOT_FOUND", "Batch not found.");
   }
   await requireOrgMember(db, actorUserId, row.orgId);
+  const [proposalRows, resolutionRows] = await Promise.all([
+    db
+      .select()
+      .from(oracleProposals)
+      .where(eq(oracleProposals.batchId, batchId))
+      .limit(1),
+    db
+      .select()
+      .from(batchResolutions)
+      .where(eq(batchResolutions.batchId, batchId))
+      .limit(1),
+  ]);
+  const proposal = proposalRows[0];
+  const resolution = resolutionRows[0];
   return {
     batch: serializeBatch(row, await enrollmentCountFor(db, batchId)),
     previewLeafBatchId: localPreviewBatchId(row.id).toString(),
     network,
+    proposal: proposal
+      ? {
+          rainfallMmX100: proposal.rainfallMmX100,
+          dataHash: proposal.dataHash,
+          observedAt: proposal.observedAt.toISOString(),
+          status: proposal.status,
+          txHash: proposal.txHash,
+          proposedAt: proposal.proposedAt?.toISOString() ?? null,
+          challengeDeadline: proposal.challengeDeadline?.toISOString() ?? null,
+        }
+      : null,
+    resolution: resolution
+      ? {
+          outcome: resolution.outcome,
+          method: resolution.method,
+          evidenceHash: resolution.evidenceHash,
+          txHash: resolution.txHash,
+          resolvedAt: resolution.createdAt.toISOString(),
+        }
+      : null,
   };
 }
 
