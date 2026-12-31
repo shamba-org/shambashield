@@ -19,6 +19,7 @@ import { eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.ts";
+import { encryptPii } from "../src/lib/pii.ts";
 import type { SessionVerifier } from "../src/plugins/auth.ts";
 
 const DEFAULT_DATABASE_URL =
@@ -40,6 +41,7 @@ let agentId = "";
 let otherOrgId = "";
 let failedClaimId = "";
 let confirmedClaimId = "";
+let confirmedBatchId = "";
 let activeClaimId = "";
 let foreignClaimId = "";
 
@@ -61,14 +63,14 @@ async function seedClaim(
   db: NonNullable<DbHandle["db"]>,
   seed: ClaimSeed,
   targetOrgId: string = orgId,
-): Promise<string> {
+): Promise<{ claimId: string; batchId: string }> {
   const farmerId = randomUUID();
   await db.insert(farmers).values({
     id: farmerId,
     orgId: targetOrgId,
     externalRef: `FARM-CLM-${randomUUID().slice(0, 8)}`,
-    fullNameEnc: "enc",
-    phoneEnc: "enc",
+    fullNameEnc: encryptPii("Claim Fixture"),
+    phoneEnc: encryptPii("+254700000999"),
     phoneHash: `ph-${randomUUID()}`,
     lat: "-0.123456",
     lon: "36.123456",
@@ -124,7 +126,7 @@ async function seedClaim(
       status: "paid",
     });
   }
-  return claimId;
+  return { claimId, batchId };
 }
 
 beforeAll(async () => {
@@ -175,14 +177,14 @@ beforeAll(async () => {
     status: "active",
   });
 
-  failedClaimId = await seedClaim(db, { batchStatus: "triggered", claimStatus: "failed" });
-  confirmedClaimId = await seedClaim(db, { batchStatus: "triggered", claimStatus: "confirmed" });
-  activeClaimId = await seedClaim(db, { batchStatus: "active", claimStatus: "failed" });
-  foreignClaimId = await seedClaim(
-    db,
-    { batchStatus: "triggered", claimStatus: "failed" },
-    otherOrgId,
-  );
+  failedClaimId = (await seedClaim(db, { batchStatus: "triggered", claimStatus: "failed" })).claimId;
+  const confirmed = await seedClaim(db, { batchStatus: "triggered", claimStatus: "confirmed" });
+  confirmedClaimId = confirmed.claimId;
+  confirmedBatchId = confirmed.batchId;
+  activeClaimId = (await seedClaim(db, { batchStatus: "active", claimStatus: "failed" })).claimId;
+  foreignClaimId = (
+    await seedClaim(db, { batchStatus: "triggered", claimStatus: "failed" }, otherOrgId)
+  ).claimId;
 
   const verifier: SessionVerifier = {
     verify: async (token: string) => {
@@ -268,6 +270,23 @@ describe("API claim detail", () => {
     });
     expect(response.statusCode).toBe(404);
     expect(response.json()).toMatchObject({ error: { code: "CLAIM_NOT_FOUND" } });
+  });
+
+  it("reflects live claim states in the batch payouts", async () => {
+    const server = requireApp();
+    const response = await server.inject({
+      method: "GET",
+      url: `/api/batches/${confirmedBatchId}/payouts`,
+      headers: auth(),
+    });
+    expect(response.statusCode).toBe(200);
+    const body = response.json() as {
+      payoutStatus: string;
+      payouts: Array<{ payoutStatus: string }>;
+    };
+    expect(body.payoutStatus).toBe("confirmed");
+    expect(body.payouts).toHaveLength(1);
+    expect(body.payouts[0]?.payoutStatus).toBe("confirmed");
   });
 
   it("forbids claims from other organizations", async () => {

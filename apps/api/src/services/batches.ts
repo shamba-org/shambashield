@@ -1,5 +1,6 @@
 import {
   batchResolutions,
+  claims,
   consents,
   coverBatches,
   enrollments,
@@ -75,6 +76,8 @@ export interface BatchDetailResult {
   resolution: BatchResolutionView | null;
 }
 
+export type PayoutStatus = "unconfirmed" | "submitted" | "confirmed" | "failed";
+
 export interface PayoutRow {
   enrollmentId: string;
   farmerId: string;
@@ -86,7 +89,7 @@ export interface PayoutRow {
   leafHash: string;
   proof: string[];
   proofValid: boolean;
-  payoutStatus: "unconfirmed";
+  payoutStatus: PayoutStatus;
 }
 
 export interface BatchPayoutsResult {
@@ -95,7 +98,7 @@ export interface BatchPayoutsResult {
   onchainBatchId: string | null;
   merkleRoot: string | null;
   previewLeafBatchId: string;
-  payoutStatus: "unconfirmed";
+  payoutStatus: PayoutStatus;
   note: string;
   network: StellarNetwork;
   payouts: PayoutRow[];
@@ -423,9 +426,11 @@ export async function getBatchPayouts(
       leafHash: enrollments.leafHash,
       leafIndex: enrollments.leafIndex,
       proof: enrollments.merkleProof,
+      claimStatus: claims.status,
     })
     .from(enrollments)
     .innerJoin(farmers, eq(enrollments.farmerId, farmers.id))
+    .leftJoin(claims, eq(claims.enrollmentId, enrollments.id))
     .where(eq(enrollments.batchId, batchId))
     .orderBy(asc(enrollments.leafIndex));
 
@@ -453,7 +458,7 @@ export async function getBatchPayouts(
       leafHash: row.leafHash,
       proof: row.proof,
       proofValid,
-      payoutStatus: "unconfirmed",
+      payoutStatus: claimToPayoutStatus(row.claimStatus),
     });
   }
 
@@ -467,17 +472,38 @@ export async function getBatchPayouts(
     metadata: { payoutCount: payouts.length },
   });
 
+  const statuses = payouts.map((payout) => payout.payoutStatus);
+  const payoutStatus: PayoutStatus =
+    statuses.length > 0 && statuses.every((status) => status === "confirmed")
+      ? "confirmed"
+      : statuses.includes("submitted")
+        ? "submitted"
+        : statuses.includes("failed")
+          ? "failed"
+          : "unconfirmed";
   return {
     batchId: batch.id,
     batchStatus: batch.status,
     onchainBatchId: batch.onchainBatchId === null ? null : batch.onchainBatchId.toString(),
     merkleRoot: batch.merkleRoot,
     previewLeafBatchId: previewBatchId.toString(),
-    payoutStatus: "unconfirmed",
-    note: "Local preview only. This batch is not active on Testnet. No payout is confirmed.",
+    payoutStatus,
+    note:
+      batch.onchainBatchId === null
+        ? "Local preview only. This batch is not active on Testnet. No payout is confirmed."
+        : "Registered on Testnet. Claim states update as the keeper submits and chain events confirm.",
     network,
     payouts,
   };
+}
+
+function claimToPayoutStatus(
+  claimStatus: "pending" | "submitted" | "confirmed" | "failed" | null,
+): PayoutStatus {
+  if (claimStatus === "confirmed" || claimStatus === "submitted" || claimStatus === "failed") {
+    return claimStatus;
+  }
+  return "unconfirmed";
 }
 
 export interface PrepareBatchResult {
