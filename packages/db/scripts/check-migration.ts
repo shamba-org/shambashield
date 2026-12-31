@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
@@ -24,6 +25,7 @@ const EXPECTED_TABLES = [
   "farmer_payout_accounts",
   "farmers",
   "oracle_proposals",
+  "ops_alerts",
   "org_members",
   "organizations",
   "users",
@@ -80,8 +82,13 @@ async function main(): Promise<void> {
       "SELECT count(*)::int AS count FROM drizzle.__drizzle_migrations",
     );
     const appliedCount = migrationResult.rows[0]?.count;
-    if (appliedCount !== 1) {
-      throw new Error(`Expected 1 applied migration, found ${String(appliedCount)}.`);
+    const expectedCount = readdirSync(MIGRATIONS_FOLDER).filter((name) =>
+      name.endsWith(".sql"),
+    ).length;
+    if (appliedCount !== expectedCount) {
+      throw new Error(
+        `Expected ${expectedCount} applied migrations, found ${String(appliedCount)}.`,
+      );
     }
 
     console.log(
