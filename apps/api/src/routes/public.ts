@@ -1,9 +1,21 @@
 import type { FastifyPluginAsync } from "fastify";
-import { notImplementedHandler } from "../lib/http.ts";
+import { z } from "zod";
+import { parseInput, requireDb } from "../lib/http.ts";
+import type { ApiRouteOptions } from "../lib/route-options.ts";
+import { getPublicBatches, getPublicSummary } from "../services/public.ts";
 
-export const publicRoutes: FastifyPluginAsync = async (app) => {
-  const handler = notImplementedHandler("Public API");
+const limitQuery = z.object({ limit: z.coerce.number().int().default(25) });
 
-  app.get("/public/summary", handler);
-  app.get("/public/batches", handler);
+/** Open transparency routes. No auth, no PII in any response. */
+export const publicRoutes: FastifyPluginAsync<ApiRouteOptions> = async (app, options) => {
+  app.get("/public/summary", async () => {
+    const db = requireDb(options.db);
+    return { ...(await getPublicSummary(db)), network: options.network };
+  });
+
+  app.get("/public/batches", async (request) => {
+    const db = requireDb(options.db);
+    const { limit } = parseInput(limitQuery, request.query);
+    return { batches: await getPublicBatches(db, limit), network: options.network };
+  });
 };

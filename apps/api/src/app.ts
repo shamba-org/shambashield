@@ -72,7 +72,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   app.register(resolutionRoutes, { prefix: "/api", ...routeOptions });
   app.register(payoutRoutes, { prefix: "/api", ...routeOptions });
   app.register(opsRoutes, { prefix: "/api", ...routeOptions });
-  app.register(publicRoutes, { prefix: "/api" });
+  app.register(publicRoutes, { prefix: "/api", ...routeOptions });
 
   return app;
 }
