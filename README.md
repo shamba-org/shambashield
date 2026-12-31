@@ -2,7 +2,7 @@
 
 Satellite-triggered drought payouts for smallholder farmer cooperatives on Stellar.
 
-> **Status: first local cooperative slice.** The shared Merkle helpers, fixed Merkle vectors, and `CoverPool` contract methods are implemented and tested locally. The API and web app have a local fake-data flow for farmer CSV import, local draft batch creation, and a Merkle payout preview. No contract is deployed or audited. No Testnet or Mainnet contract ID or transaction hash exists yet. No batch is active on Testnet and no payout is confirmed.
+> **Status: first local cooperative slice.** The shared Merkle helpers, fixed Merkle vectors, and `CoverPool` contract methods are implemented and tested locally. The API and web app have a local fake-data flow for invite-code sign-in, farmer CSV import, local draft batch creation, a Merkle payout preview, and wallet-signed Testnet transaction preparation. Worker job code is implemented and tested. No contract is deployed or audited. No Testnet or Mainnet contract ID or transaction hash exists yet. No batch is active on Testnet and no payout is confirmed.
 
 ## What it does
 
@@ -76,14 +76,14 @@ tests/        End-to-end tests and fixtures
 | Monorepo structure | Scaffolded |
 | Data models (`packages/db`, `packages/shared`) | Initial Drizzle migration, local migration command, and fake cooperative seed implemented |
 | Shared Merkle helpers and fixed vectors | Implemented in `packages/shared`; one fixture is verified by TypeScript and Rust tests |
-| `CoverPool` contract | Methods, accounting, auth, Merkle checks, oracle checks, events, and local tests implemented. Native Rust tests pass; Wasm build not checked |
-| API | Health endpoint, `GET /api/orgs`, farmer CSV import and list, local draft batch create/list/view, and local payout proof preview. Auth and chain submission routes return `501 NOT_IMPLEMENTED` |
-| Worker | Job and adapter stubs only |
-| Web | Cooperative farmers, batches, and batch detail screens connected to the local API. No sign-in and no Testnet submission |
-| Contract deployment | Not done. No Testnet or Mainnet contract ID yet |
+| `CoverPool` contract | Methods, accounting, auth, Merkle checks, oracle checks, events, and local tests implemented. Native Rust tests pass; Wasm build and bindings drift check run in CI |
+| API | Health endpoint, invite-code sign-in, session checks, org role checks, actor audit, farmer CSV import/edit, draft batch create/list/view, wallet-signed prepare/confirm for batch registration, challenge, and admin resolve, payout proof preview, public routes, and ops routes |
+| Worker | Weather snapshot evaluation, oracle proposal and signing, batch finalize, chain sync, claim keeper, cash-out submit/poll, reconciliation, and ops alert jobs implemented with tests. The entry point starts pg-boss, registers all nine queues and workers, and schedules recurring sweeps. It refuses Mainnet |
+| Web | Invite-code sign-in and session gate, farmer import, batches and batch detail with wallet panels, ops health/exceptions/reconciliation views, and public pages. No live Testnet submission until a contract is deployed |
+| Contract deployment | Not done. No Testnet or Mainnet contract ID yet. The Testnet deploy script is implemented and refuses Mainnet |
 | Pilot partners and legal sign-off | Not done |
 
-Nothing in this repository moves real money yet. The local batch flow creates drafts only. It does not register a batch on Testnet, create claims, or confirm any payout. Do not use it with real farmer data.
+Nothing in this repository moves real money yet. The local demo flow creates drafts only. No contract is deployed, so the API cannot submit a live Testnet batch, create claims, or confirm any payout yet. Do not use it with real farmer data.
 
 ## How to run
 
@@ -106,6 +106,8 @@ pnpm --filter @shambashield/db db:seed
 pnpm dev
 ```
 
+Set `AUTH_SESSION_SECRET` in `.env` to a random string of at least 32 characters before you start the API. For example, run `openssl rand -hex 32` and paste the output. Sign-in does not work without this key.
+
 `pnpm dev` starts the API on `http://localhost:3001` and the web app on `http://localhost:3000`.
 
 Check the API health endpoint:
@@ -114,9 +116,21 @@ Check the API health endpoint:
 curl http://localhost:3001/health
 ```
 
-Open `http://localhost:3000/farmers` and upload `tests/fixtures/farmers.csv`. The fixture has five fake farmers in one grid cell. Then open `http://localhost:3000/batches` and create a batch. The batch detail screen shows the local Merkle root and payout proofs.
+Open `http://localhost:3000/sign-in`. Enter the demo email `demo-agent@shambashield.test` and the code printed by `pnpm --filter @shambashield/db db:seed`. Each seed run prints a new single-use code that expires after 24 hours. Run `db:seed` again if you need a new code. Sessions last 12 hours. `OPS_ADMIN_EMAILS` in `.env` lists the emails that can open the operations pages; the example file allows the demo agent.
+
+After sign-in, open `http://localhost:3000/farmers` and upload `tests/fixtures/farmers.csv`. The fixture has five fake farmers in one grid cell. Then open `http://localhost:3000/batches` and create a batch. The batch detail screen shows the local Merkle root and payout proofs.
 
 The batch stays in `draft` status. It is not submitted to Testnet, and every payout stays `unconfirmed`. Stop local services with `docker compose down`.
+
+### Run the worker
+
+The worker uses pg-boss on the same local PostgreSQL database. It supports `local` and `testnet` only and refuses to start on Mainnet. It uses the worker values from `.env.example`: `HORIZON_URL`, `WEATHER_SNAPSHOT_DIR`, and optional `KEEPER_SECRET`, `KEEPER_ADDRESS`, and the three `ORACLE_SIGNER_n_URL` and `ORACLE_SIGNER_n_KEY` pairs.
+
+```bash
+pnpm --filter @shambashield/worker dev
+```
+
+The worker starts all nine job queues and schedules them. Jobs that need keeper, signer, contract, or anchor settings fail with a clear error until those values are set.
 
 ### Run checks
 
@@ -127,13 +141,13 @@ pnpm test
 pnpm --filter @shambashield/web build
 ```
 
-Run the API integration test against a temporary local Postgres database. Start the local Postgres first (`docker compose up -d postgres`):
+Run the integration and end-to-end flow tests against a local Postgres database. Start the local Postgres first (`docker compose up -d postgres`):
 
 ```bash
 pnpm test:integration
 ```
 
-The integration test uses `TEST_DATABASE_URL` or `DATABASE_URL` if set, otherwise the local `.env.example` default. It refuses non-local hosts. It creates a unique temporary database, applies migrations, seeds fake data, imports the fake farmer CSV, creates a draft batch, checks every payout proof against the Merkle root, confirms no claim rows exist, and drops the database.
+The tests use `TEST_DATABASE_URL` or `DATABASE_URL` if set, otherwise the local `.env.example` default. They refuse non-local hosts. They cover the API flow, worker integration, and end-to-end flows such as sign-in, farmer import, draft batches, wallet-signed submissions, chain sync, triggers, payouts, and reconciliation.
 
 ### Work on the database
 
@@ -163,28 +177,31 @@ cargo test --manifest-path packages/contracts/Cargo.toml
 
 Regenerate the fixed Merkle vectors with `pnpm vectors:generate`. Do not edit `tests/fixtures/merkle-vectors.json` by hand.
 
-Deployment scripts are in `packages/contracts/scripts/`. They are stubs until the contract is audited and ready for Testnet. Deployment records in `packages/contracts/deployments/` honestly show `not_deployed` with null IDs and hashes.
+Deployment scripts are in `packages/contracts/scripts/`. `build.sh` builds the Wasm with Stellar CLI `30.0.1`, and `deploy-testnet.sh` deploys and initializes the contract on Testnet only. The deploy script refuses Mainnet. The contract is not audited, and deployment records in `packages/contracts/deployments/` show `not_deployed` with null IDs and hashes until the script is run.
 
 ### Environment variables
 
 Copy `.env.example` to `.env` and fill the blank values. Never commit `.env`. Required variables are validated at process start.
 
+- `AUTH_SESSION_SECRET` signs session tokens. Use a random string of at least 32 characters. If it is blank, the API starts without a session verifier: sign-in returns 503 and protected routes return 401.
+- `OPS_ADMIN_EMAILS` is a comma-separated list of emails that can use operations routes. The example value allows the demo agent.
+- `PII_ENCRYPTION_KEY` and `PHONE_HASH_KEY` protect farmer data at rest. In development, blank values use fixed fake-data fallback keys. Set both values in production.
+
 ## What is not built yet
 
-- Wasm build check, Testnet deployment, and transaction hashes for `CoverPool`.
+- Testnet deployment and transaction hashes for `CoverPool`.
 - Independent contract audit.
-- Testnet batch submission, weather proposals, claims, and confirmed payouts.
-- Authentication, organization roles, and wallet signing.
-- Weather adapters, oracle signing, chain sync, claim keeper, cash-out, and reconciliation.
-- Public pages beyond the placeholder view, operations screens, and single-farmer form editing.
+- A live Testnet run against a deployed contract, with real weather data and confirmed payouts.
+- A real anchor adapter. Cash-out jobs use the placeholder adapter until a pilot anchor is signed.
+- Production hosting configuration and production auth hardening, such as email magic links and a shared login throttle.
 
 ## Build order
 
 1. `packages/shared`: money, rainfall, Merkle helpers, and Merkle test vectors (implemented).
-2. `packages/contracts`: `CoverPool` logic, invariants, and tests (implemented; local native tests pass; deployment pending).
-3. `packages/db`: migrations and seed data (initial migration and fake cooperative seed implemented).
-4. `packages/stellar`: bindings and transaction builders (still stubs).
-5. `apps/api`, `apps/worker`, and `apps/web`: local CSV import, draft batch, and Merkle preview implemented; chain submission, worker jobs, and claims still pending.
+2. `packages/contracts`: `CoverPool` logic, invariants, and tests (implemented; local native tests pass; Testnet deployment pending).
+3. `packages/db`: migrations and seed data (migrations, fake cooperative seed, and auth code tables implemented).
+4. `packages/stellar`: bindings, event parsing, and transaction builders (implemented and tested).
+5. `apps/api`, `apps/worker`, and `apps/web`: sign-in, org roles, CSV import, draft batches, wallet-signed chain preparation, Merkle preview, worker jobs and scheduling, ops views, and public pages implemented. Live Testnet deployment is pending.
 6. Testnet deployment, then an independent audit, then a capped mainnet pilot.
 
 ## Documentation
