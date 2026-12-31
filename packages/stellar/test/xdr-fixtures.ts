@@ -55,7 +55,7 @@ export function scvStatus(name: string): xdr.ScVal {
 }
 
 export function scvOption(value: xdr.ScVal | null): xdr.ScVal {
-  return scvVec(value === null ? [] : [value]);
+  return value ?? new xdr.ScValVoid();
 }
 
 export function randomAccount(): { strkey: string; scVal: xdr.ScVal } {

@@ -177,18 +177,11 @@ function readOption<T>(
   label: string,
   read: (inner: xdr.ScVal, innerLabel: string) => T,
 ): T | null {
-  const items = readVec(value, label);
-  if (items.length === 0) {
+  // soroban-sdk encodes None as Void and Some as the bare inner value.
+  if (value instanceof xdr.ScValVoid) {
     return null;
   }
-  if (items.length !== 1) {
-    throw new ScValDecodeError(`${label} must be an option.`);
-  }
-  const inner = items[0];
-  if (!inner) {
-    throw new ScValDecodeError(`${label} must be an option.`);
-  }
-  return read(inner, label);
+  return read(value, label);
 }
 
 export function decodeConfig(value: xdr.ScVal): OnChainConfig {

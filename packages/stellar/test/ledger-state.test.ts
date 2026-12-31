@@ -220,8 +220,9 @@ describe("entry helpers", () => {
     expect(() => entryDataValue(ttl, "test")).toThrow(ScValDecodeError);
   });
 
-  it("builds option vecs", () => {
-    expect(scvOption(null)).toBeInstanceOf(xdr.ScValVec);
+  it("builds live-shaped options", () => {
+    expect(scvOption(null)).toBeInstanceOf(xdr.ScValVoid);
+    expect(scvOption(scvU32(7))).toBeInstanceOf(xdr.ScValU32);
     expect(scvSymbol("x")).toBeInstanceOf(xdr.ScValSymbol);
   });
 });
