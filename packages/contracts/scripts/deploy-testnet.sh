@@ -170,7 +170,7 @@ print(json.dumps({
         os.environ["TESTNET_ORACLE_SIGNER_3"].lower(),
     ],
     "oracle_threshold": 2,
-    "challenge_window_secs": int(os.environ["CHALLENGE_WINDOW_SECS]),
+    "challenge_window_secs": int(os.environ["CHALLENGE_WINDOW_SECS"]),
     "manual_grace_secs": 604800,
     "enrollment_paused": False,
     "open_proposals": 0,

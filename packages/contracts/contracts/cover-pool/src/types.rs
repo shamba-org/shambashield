@@ -6,6 +6,10 @@ pub const MAX_PROOF_DEPTH: u32 = 32;
 pub const ORACLE_SIGNER_COUNT: u32 = 3;
 pub const ORACLE_THRESHOLD: u32 = 2;
 pub const CHALLENGE_WINDOW_SECS: u64 = 48 * 60 * 60;
+/// Bounds for the challenge window init parameter. Proofs use a short
+/// window; production deployments use the policy value above.
+pub const MIN_CHALLENGE_WINDOW_SECS: u64 = 60;
+pub const MAX_CHALLENGE_WINDOW_SECS: u64 = 30 * 24 * 60 * 60;
 pub const MANUAL_FALLBACK_GRACE_SECS: u64 = 7 * 24 * 60 * 60;
 
 /// Contract configuration. Stored in instance storage.

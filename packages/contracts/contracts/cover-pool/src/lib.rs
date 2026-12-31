@@ -25,8 +25,9 @@ use crate::merkle::{hash_leaf, verify_proof, wallet_bytes};
 use crate::oracle::{observation_payload, verify_signatures};
 use crate::pool::{covers_liability, free_capital, is_triggered, liability};
 use crate::types::{
-    Batch, BatchStatus, Config, DataKey, OracleSignature, CHALLENGE_WINDOW_SECS,
-    MANUAL_FALLBACK_GRACE_SECS, ORACLE_SIGNER_COUNT, ORACLE_THRESHOLD, USDC_DECIMALS,
+    Batch, BatchStatus, Config, DataKey, OracleSignature, MANUAL_FALLBACK_GRACE_SECS,
+    MAX_CHALLENGE_WINDOW_SECS, MIN_CHALLENGE_WINDOW_SECS, ORACLE_SIGNER_COUNT, ORACLE_THRESHOLD,
+    USDC_DECIMALS,
 };
 use soroban_sdk::address_payload::AddressPayload;
 use soroban_sdk::token::TokenClient;
@@ -192,7 +193,8 @@ impl CoverPool {
         }
         config.admin.require_auth();
         validate_oracle_config(&env, &config.oracle_signers, config.oracle_threshold)?;
-        if config.challenge_window_secs != CHALLENGE_WINDOW_SECS
+        if config.challenge_window_secs < MIN_CHALLENGE_WINDOW_SECS
+            || config.challenge_window_secs > MAX_CHALLENGE_WINDOW_SECS
             || config.manual_grace_secs != MANUAL_FALLBACK_GRACE_SECS
             || config.open_proposals != 0
             || config.enrollment_paused

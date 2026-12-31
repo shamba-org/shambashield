@@ -8,7 +8,8 @@ use crate::oracle::observation_payload;
 use crate::pool::{covers_liability, free_capital, is_triggered, liability};
 use crate::types::{
     Batch, BatchStatus, Config, DataKey, OracleSignature, CHALLENGE_WINDOW_SECS,
-    MANUAL_FALLBACK_GRACE_SECS, MAX_BATCH_SIZE, ORACLE_THRESHOLD,
+    MANUAL_FALLBACK_GRACE_SECS, MAX_BATCH_SIZE, MAX_CHALLENGE_WINDOW_SECS,
+    MIN_CHALLENGE_WINDOW_SECS, ORACLE_THRESHOLD,
 };
 use crate::{CoverPool, CoverPoolClient};
 use ed25519_dalek::{Signer, SigningKey};
@@ -571,7 +572,11 @@ fn initialize_validates_config_and_rejects_second_call() {
 
     let mut config = base_config.clone();
     config.oracle_signers = bytes_vec(&env, &[k0.clone(), k1.clone(), k2.clone()]);
-    config.challenge_window_secs = CHALLENGE_WINDOW_SECS - 1;
+    config.challenge_window_secs = MIN_CHALLENGE_WINDOW_SECS - 1;
+    assert_contract_err(c.try_initialize(&config), Error::InvalidConfig);
+
+    let mut config = base_config.clone();
+    config.challenge_window_secs = MAX_CHALLENGE_WINDOW_SECS + 1;
     assert_contract_err(c.try_initialize(&config), Error::InvalidConfig);
 
     let mut config = base_config.clone();
@@ -592,6 +597,15 @@ fn initialize_validates_config_and_rejects_second_call() {
 
     c.initialize(&base_config);
     assert_contract_err(c.try_initialize(&base_config), Error::AlreadyInitialized);
+}
+
+#[test]
+fn initialize_accepts_a_short_proof_window() {
+    let (env, contract_id, base_config) = uninitialized_fixture();
+    let c = CoverPoolClient::new(&env, &contract_id);
+    let mut config = base_config.clone();
+    config.challenge_window_secs = 300;
+    c.initialize(&config);
 }
 
 #[test]
