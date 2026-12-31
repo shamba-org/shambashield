@@ -5,6 +5,7 @@ function optionalNonEmpty(value: unknown): unknown {
 }
 
 const optionalString = z.preprocess(optionalNonEmpty, z.string().min(1).optional());
+const optionalUrl = z.preprocess(optionalNonEmpty, z.string().url().optional());
 
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -16,6 +17,19 @@ const envSchema = z.object({
   USDC_SAC_ADDRESS: optionalString,
   /** Raw weather snapshots. Relative paths resolve from the repository root. */
   WEATHER_SNAPSHOT_DIR: z.string().min(1).default("snapshots/weather"),
+  /** Horizon endpoint for keeper balance alerts. */
+  HORIZON_URL: optionalUrl,
+  /** Keeper Stellar secret for finalize, claim, and oracle transaction jobs. */
+  KEEPER_SECRET: optionalString,
+  /** Keeper public address for alerts. Derived from KEEPER_SECRET when omitted. */
+  KEEPER_ADDRESS: optionalString,
+  /** Three oracle signer HTTP endpoints and Ed25519 public keys (64 hex chars). */
+  ORACLE_SIGNER_1_URL: optionalUrl,
+  ORACLE_SIGNER_1_KEY: optionalString,
+  ORACLE_SIGNER_2_URL: optionalUrl,
+  ORACLE_SIGNER_2_KEY: optionalString,
+  ORACLE_SIGNER_3_URL: optionalUrl,
+  ORACLE_SIGNER_3_KEY: optionalString,
 });
 
 export type WorkerEnv = z.infer<typeof envSchema>;

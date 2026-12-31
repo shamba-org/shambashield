@@ -13,6 +13,8 @@ export const JOB_NAMES = {
 
 export type JobName = (typeof JOB_NAMES)[keyof typeof JOB_NAMES];
 
+export type JobHandlers = Record<JobName, (data: unknown) => Promise<unknown>>;
+
 /** Build a deterministic idempotency key from non-empty parts. */
 export function idempotencyKey(...parts: readonly string[]): string {
   if (parts.length === 0 || parts.some((part) => part.trim() === "")) {
