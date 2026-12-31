@@ -81,6 +81,86 @@ export interface CreateBatchResponse {
   network: string;
 }
 
+export interface OpsHealthResponse {
+  network: string;
+  chain: {
+    configured: boolean;
+    poolBalance: string | null;
+    reservedLiability: string | null;
+    freeCapital: string | null;
+    usdcFrozen: boolean | null;
+    nextBatchId: string | null;
+    openProposals: number | null;
+    enrollmentPaused: boolean | null;
+  };
+  sync: {
+    lastLedger: string;
+    lastEventCursor: string | null;
+    updatedAt: string | null;
+  } | null;
+  queues: {
+    pendingClaims: number;
+    failedClaims: number;
+    pendingCashouts: number;
+    openExceptions: number;
+    openBatches: number;
+  };
+}
+
+export interface OpsExceptionsResponse {
+  enrollments: Array<{ enrollmentId: string; batchId: string; wallet: string }>;
+  claims: Array<{
+    claimId: string;
+    batchId: string;
+    failureCode: string | null;
+    attempts: number;
+  }>;
+  cashouts: Array<{ claimId: string; provider: string; failureCode: string | null }>;
+}
+
+export interface OpsReconciliationResponse {
+  snapshots: Array<{
+    date: string;
+    chainBalance: string;
+    chainReserved: string;
+    dbPaid: string;
+    dbPending: string;
+    difference: string;
+    status: "matched" | "difference";
+  }>;
+  alerts: Array<{
+    code: string;
+    severity: "info" | "warning" | "critical";
+    entityId: string | null;
+    sentAt: string;
+  }>;
+}
+
+export interface PublicSummaryResponse {
+  batches: { total: number; byStatus: Record<string, number> };
+  farmersCovered: number;
+  totalPaidStroops: string;
+  totalLiabilityStroops: string;
+  network: string;
+}
+
+export interface PublicBatchRow {
+  id: string;
+  seasonName: string;
+  status: string;
+  enrollmentCount: number;
+  payoutAmountStroops: string;
+  totalLiabilityStroops: string;
+  evaluationAt: string;
+  onchainBatchId: string | null;
+  merkleRoot: string | null;
+}
+
+export interface PublicBatchesResponse {
+  batches: PublicBatchRow[];
+  network: string;
+}
+
 export interface BatchListResponse {
   batches: BatchRow[];
   network: string;
