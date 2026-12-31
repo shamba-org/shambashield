@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { createDb } from "@shambashield/db";
+import { networkPassphraseFor, type StellarConfig } from "@shambashield/stellar";
 import { buildApp } from "./app.ts";
 import { parseApiEnv } from "./env.ts";
 
@@ -21,11 +22,21 @@ const opsAdminEmails = (env.OPS_ADMIN_EMAILS ?? "")
   .map((email) => email.trim().toLowerCase())
   .filter((email) => email !== "");
 
+const stellar: StellarConfig = {
+  network: env.STELLAR_NETWORK,
+  rpcUrl: env.STELLAR_RPC_URL,
+  networkPassphrase:
+    env.STELLAR_NETWORK_PASSPHRASE ?? networkPassphraseFor(env.STELLAR_NETWORK),
+  coverPoolContractId: env.COVER_POOL_CONTRACT_ID ?? null,
+  usdcSacAddress: env.USDC_SAC_ADDRESS ?? null,
+};
+
 const dbHandle = createDb(env.DATABASE_URL);
 const app = buildApp({
   logger: true,
   db: dbHandle.db,
   network: env.STELLAR_NETWORK,
+  stellar,
   opsAdminEmails,
 });
 

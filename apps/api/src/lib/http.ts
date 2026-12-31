@@ -1,4 +1,5 @@
 import type { Database } from "@shambashield/db";
+import type { StellarConfig } from "@shambashield/stellar";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { ZodType } from "zod";
 
@@ -42,6 +43,17 @@ export function requireDb(db: Database | undefined): Database {
     );
   }
   return db;
+}
+
+export function requireStellar(config: StellarConfig | undefined): StellarConfig {
+  if (config === undefined || !config.coverPoolContractId) {
+    throw new ApiProblem(
+      503,
+      "CHAIN_NOT_CONFIGURED",
+      "The CoverPool contract is not deployed on this network yet.",
+    );
+  }
+  return config;
 }
 
 export function parseInput<T>(schema: ZodType<T>, input: unknown): T {

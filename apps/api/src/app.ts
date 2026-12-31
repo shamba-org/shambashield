@@ -1,5 +1,5 @@
 import type { Database } from "@shambashield/db";
-import type { StellarNetwork } from "@shambashield/stellar";
+import type { StellarConfig, StellarNetwork } from "@shambashield/stellar";
 import Fastify, { type FastifyInstance } from "fastify";
 import { registerAuth, type SessionVerifier } from "./plugins/auth.ts";
 import { registerErrorHandlers } from "./plugins/errors.ts";
@@ -18,6 +18,7 @@ export interface BuildAppOptions {
   logger?: boolean;
   db?: Database;
   network?: StellarNetwork;
+  stellar?: StellarConfig;
   verifier?: SessionVerifier;
   opsAdminEmails?: readonly string[];
 }
@@ -48,6 +49,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   const routeOptions = {
     db: options.db,
     network,
+    stellar: options.stellar,
     opsAdminEmails: options.opsAdminEmails ?? [],
   };
   app.register(healthRoutes);
