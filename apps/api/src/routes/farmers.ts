@@ -1,11 +1,11 @@
-import { uuidSchema } from "@shambashield/shared";
+import { farmerInputSchema, uuidSchema } from "@shambashield/shared";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import { CsvImportError } from "../lib/csv.ts";
 import { ApiProblem, notImplementedHandler, parseInput, requireDb } from "../lib/http.ts";
 import type { ApiRouteOptions } from "../lib/route-options.ts";
 import { requireUser } from "../plugins/auth.ts";
-import { importFarmers, listFarmers } from "../services/farmers.ts";
+import { createFarmer, importFarmers, listFarmers } from "../services/farmers.ts";
 import { requireOrgMember } from "../services/permissions.ts";
 
 const importBodySchema = z.object({
@@ -38,8 +38,20 @@ export const farmerRoutes: FastifyPluginAsync<ApiRouteOptions> = async (app, opt
     }
   });
 
+  app.post("/farmers", { preHandler: app.authenticate }, async (request, reply) => {
+    const db = requireDb(options.db);
+    const user = requireUser(request);
+    const input = parseInput(
+      farmerInputSchema.extend({ orgId: uuidSchema }),
+      request.body,
+    );
+    await requireOrgMember(db, user.userId, input.orgId);
+    const { orgId, ...farmerInput } = input;
+    const result = await createFarmer(db, orgId, farmerInput, user.userId);
+    return reply.code(201).send(result);
+  });
+
   const handler = notImplementedHandler("Farmers API");
-  app.post("/farmers", { preHandler: app.authenticate }, handler);
   app.get("/farmers/:id", { preHandler: app.authenticate }, handler);
   app.patch("/farmers/:id", { preHandler: app.authenticate }, handler);
 };

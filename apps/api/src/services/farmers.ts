@@ -17,11 +17,63 @@ import { ApiProblem } from "../lib/http.ts";
 import { newId } from "../lib/ids.ts";
 import { decryptPii, encryptPii, hashPhone, maskPhone } from "../lib/pii.ts";
 import { writeAuditRecord } from "./audit.ts";
+import { assertFarmerEligible } from "./eligibility.ts";
 
 export interface FarmerImportResult {
   importedCount: number;
   warnings: string[];
   farmers: FarmerMasked[];
+}
+
+export interface FarmerCreateResult {
+  farmer: FarmerMasked;
+  warnings: string[];
+}
+
+type FarmerTx = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+async function persistFarmer(
+  tx: FarmerTx,
+  orgId: string,
+  input: FarmerInput,
+  capturedBy: string,
+): Promise<{ farmerId: string; gridCellId: string }> {
+  const farmerId = newId();
+  // Match the stored numeric(…, 6) value so the grid cell and coordinates agree.
+  const lat = Number(input.lat.toFixed(6));
+  const lon = Number(input.lon.toFixed(6));
+  const gridCellId = gridCellForCoordinates(lat, lon);
+  await tx.insert(farmers).values({
+    id: farmerId,
+    orgId,
+    externalRef: input.externalRef,
+    fullNameEnc: encryptPii(input.fullName),
+    phoneEnc: encryptPii(input.phone),
+    phoneHash: hashPhone(input.phone),
+    lat: lat.toFixed(6),
+    lon: lon.toFixed(6),
+    gridCellId,
+    status: "active",
+  });
+  await tx.insert(farmerPayoutAccounts).values({
+    id: newId(),
+    farmerId,
+    stellarAddress: input.payoutAddress,
+    provider: input.payoutProvider,
+    status: "active",
+    verifiedAt: null,
+    replacedAt: null,
+  });
+  await tx.insert(consents).values({
+    id: newId(),
+    farmerId,
+    version: input.consent.version,
+    language: input.consent.language,
+    capturedBy,
+    capturedAt: new Date(input.consent.capturedAt),
+    method: input.consent.method,
+  });
+  return { farmerId, gridCellId };
 }
 
 export async function listFarmers(
@@ -168,42 +220,7 @@ export async function importFarmers(
       seenWallets.add(input.payoutAddress);
       seenPhones.add(phoneHash);
 
-      const farmerId = newId();
-      // Match the stored numeric(…, 6) value so the grid cell and coordinates agree.
-      const lat = Number(input.lat.toFixed(6));
-      const lon = Number(input.lon.toFixed(6));
-      const gridCellId = gridCellForCoordinates(lat, lon);
-      await tx.insert(farmers).values({
-        id: farmerId,
-        orgId,
-        externalRef: input.externalRef,
-        fullNameEnc: encryptPii(input.fullName),
-        phoneEnc: encryptPii(input.phone),
-        phoneHash,
-        lat: lat.toFixed(6),
-        lon: lon.toFixed(6),
-        gridCellId,
-        status: "active",
-      });
-      await tx.insert(farmerPayoutAccounts).values({
-        id: newId(),
-        farmerId,
-        stellarAddress: input.payoutAddress,
-        provider: input.payoutProvider,
-        status: "active",
-        verifiedAt: null,
-        replacedAt: null,
-      });
-      await tx.insert(consents).values({
-        id: newId(),
-        farmerId,
-        version: input.consent.version,
-        language: input.consent.language,
-        capturedBy: actorUserId,
-        capturedAt: new Date(input.consent.capturedAt),
-        method: input.consent.method,
-      });
-
+      const { farmerId, gridCellId } = await persistFarmer(tx, orgId, input, actorUserId);
       inserted.push(maskImportedFarmer(farmerId, orgId, input, gridCellId));
     }
 
@@ -221,5 +238,28 @@ export async function importFarmers(
     });
 
     return { importedCount: inserted.length, warnings, farmers: inserted };
+  });
+}
+
+/** Create one farmer after the same eligibility rules as the CSV import. */
+export async function createFarmer(
+  db: Database,
+  orgId: string,
+  input: FarmerInput,
+  actorUserId: string,
+): Promise<FarmerCreateResult> {
+  return db.transaction(async (tx) => {
+    const { warnings } = await assertFarmerEligible(tx, orgId, input);
+    const { farmerId, gridCellId } = await persistFarmer(tx, orgId, input, actorUserId);
+    await writeAuditRecord(tx, {
+      actorType: "user",
+      actorId: actorUserId,
+      orgId,
+      action: "farmers.created",
+      entityType: "farmer",
+      entityId: farmerId,
+      metadata: { gridCellId },
+    });
+    return { farmer: maskImportedFarmer(farmerId, orgId, input, gridCellId), warnings };
   });
 }

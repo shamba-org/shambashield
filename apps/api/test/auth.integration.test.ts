@@ -228,14 +228,17 @@ describe("API auth and org scoping", () => {
     });
     expect(agent.statusCode).toBe(403);
 
-    // The allow-listed admin passes the gate and reaches the stub body.
+    // The allow-listed admin passes the gate and reaches the health body.
     const admin = await server.inject({
       method: "GET",
       url: "/api/ops/health",
       headers: auth(TOKENS.admin),
     });
-    expect(admin.statusCode).toBe(501);
-    expect(admin.json()).toMatchObject({ error: { code: "NOT_IMPLEMENTED" } });
+    expect(admin.statusCode).toBe(200);
+    expect(admin.json()).toMatchObject({
+      network: "testnet",
+      chain: { configured: false },
+    });
   });
 
   it("attributes PII reads to the calling user in the audit log", async () => {
