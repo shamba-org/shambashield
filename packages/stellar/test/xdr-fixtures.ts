@@ -40,9 +40,9 @@ export function scvBytes32(hex: string): xdr.ScVal {
 }
 
 export function scvMap(entries: Record<string, xdr.ScVal>): xdr.ScVal {
-  const list = Object.entries(entries).map(
-    ([key, val]) => new xdr.ScMapEntry({ key: scvSymbol(key), val }),
-  );
+  const list = Object.entries(entries)
+    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+    .map(([key, val]) => new xdr.ScMapEntry({ key: scvSymbol(key), val }));
   return new xdr.ScValMap(list);
 }
 

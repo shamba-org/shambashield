@@ -68,9 +68,12 @@ export function argVec(items: xdr.ScVal[]): xdr.ScVal {
 }
 
 export function argMap(entries: Record<string, xdr.ScVal>): xdr.ScVal {
-  const list = Object.entries(entries).map(
-    ([key, val]) =>
-      new xdr.ScMapEntry({ key: nativeToScVal(key, { type: "symbol" }), val }),
-  );
+  // ScMap keys must be sorted; the host rejects unsorted maps.
+  const list = Object.entries(entries)
+    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+    .map(
+      ([key, val]) =>
+        new xdr.ScMapEntry({ key: nativeToScVal(key, { type: "symbol" }), val }),
+    );
   return new xdr.ScValMap(list);
 }

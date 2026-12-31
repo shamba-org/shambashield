@@ -136,6 +136,26 @@ describe("buildProposeObservationTx", () => {
     expect(secondSig && readBytes(secondSig, "signature")).toBe(sig2);
   });
 
+  it("emits signature maps with sorted keys", async () => {
+    const keeper = randomAccount();
+    const envelope = await buildProposeObservationTx(
+      {
+        batchId: 7n,
+        rainfallMmX100: 12_345,
+        dataHash: DATA_HASH,
+        observedAt: 1_760_000_050n,
+        signatures: [{ signer: SIGNER_1, signature: "01".repeat(64) }],
+        sourcePublicKey: keeper.strkey,
+      },
+      testConfig(),
+      fakeTxServer(),
+    );
+    const decoded = decodeInvoke(envelope, PASSPHRASE);
+    const sigVec = readVec(decoded.args[4]!, "signatures");
+    const keys = [...readMap(sigVec[0]!, "signatures[0]").keys()];
+    expect(keys).toStrictEqual(["signature", "signer"]);
+  });
+
   it("rejects empty and malformed signatures", async () => {
     const keeper = randomAccount();
     const base = {

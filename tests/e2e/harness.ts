@@ -229,10 +229,12 @@ export function e2eTopic(name: string): xdr.ScVal[] {
 
 export function e2eMapValue(entries: Record<string, xdr.ScVal>): xdr.ScVal {
   return new xdr.ScValMap(
-    Object.entries(entries).map(
-      ([key, val]) =>
-        new xdr.ScMapEntry({ key: nativeToScVal(key, { type: "symbol" }), val }),
-    ),
+    Object.entries(entries)
+      .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+      .map(
+        ([key, val]) =>
+          new xdr.ScMapEntry({ key: nativeToScVal(key, { type: "symbol" }), val }),
+      ),
   );
 }
 
