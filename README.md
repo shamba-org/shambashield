@@ -130,7 +130,7 @@ The worker uses pg-boss on the same local PostgreSQL database. It supports `loca
 pnpm --filter @shambashield/worker dev
 ```
 
-The worker starts all nine job queues and schedules them: weather and oracle proposal every 5 minutes, chain sync every 10 seconds, finalize and claim keeper every minute, cash-out submit and poll every 5 minutes, reconcile at minute 0 each hour, and unresolved alerts at minute 15 each hour. Jobs that need keeper, signer, contract, or anchor settings fail with a clear error until those values are set. Cash-out jobs call the configured anchor partner over HTTP. Set `ANCHOR_PROVIDER`, `ANCHOR_BASE_URL`, `ANCHOR_API_KEY`, and `ANCHOR_WEBHOOK_SECRET` together. The adapter refuses Mainnet. It requires HTTPS, except plain HTTP on a loopback host for local use. It calls `POST {baseUrl}/cashouts` and `GET {baseUrl}/cashouts/{externalId}`, sends `Authorization: Bearer {apiKey}` and `Idempotency-Key: cashout:{claimId}`, and expects `{ externalId, status }`. Webhook checks use HMAC-SHA256 over `{timestamp}.{rawBody}` and reject timestamps older than 5 minutes or replayed signatures.
+The worker starts all nine job queues and schedules them: weather and oracle proposal every 5 minutes, chain sync every 10 seconds, finalize and claim keeper every minute, cash-out submit and poll every 5 minutes, reconcile at minute 0 each hour, and unresolved alerts at minute 15 each hour. Jobs that need keeper, signer, contract, or anchor settings fail with a clear error until those values are set. Cash-out jobs call the configured anchor partner over HTTP. Set `ANCHOR_PROVIDER`, `ANCHOR_BASE_URL`, `ANCHOR_API_KEY`, and `ANCHOR_WEBHOOK_SECRET` together. The adapter refuses Mainnet. It requires HTTPS, except plain HTTP on a loopback host for local use. It calls `POST {baseUrl}/cashouts` and `GET {baseUrl}/cashouts/{externalId}`, sends `Authorization: Bearer {apiKey}` and `Idempotency-Key: cashout:{claimId}`, and expects `{ externalId, status }`. Webhook checks use HMAC-SHA256 over `{timestamp}.{rawBody}` and reject timestamps older than 5 minutes or replayed signatures. See [docs/anchor-webhook.md](docs/anchor-webhook.md) for the partner webhook contract.
 
 When all four `ANCHOR_*` values are set, the worker also starts a small HTTP listener on `WORKER_HTTP_HOST:WORKER_HTTP_PORT` (default `127.0.0.1:3002`). It serves `POST /webhooks/anchor`. The partner sends the `x-anchor-signature` and `x-anchor-timestamp` headers and a JSON body `{ claimId, externalId, status }`. The worker checks the signature, matches the stored `externalId`, and updates the cash-out status to `pending`, `paid`, `failed`, or `reversed`. A terminal status cannot move back to an earlier status, and `paid` can only move to `reversed`. Unknown claims return 404, mismatched IDs and status conflicts return 409, bad signatures return 401, and bad payloads return 400. The listener refuses Mainnet.
 
@@ -214,6 +214,7 @@ Copy `.env.example` to `.env` and fill the blank values. Never commit `.env`. Re
 - [project_structure.md](project_structure.md): folder layout and module boundaries.
 - [AGENTS.md](AGENTS.md): rules for coding agents.
 - [CLAUDE.md](CLAUDE.md): Claude-specific rules.
+- [docs/anchor-webhook.md](docs/anchor-webhook.md): anchor partner webhook contract for local and Testnet.
 
 ## Security and license
 
