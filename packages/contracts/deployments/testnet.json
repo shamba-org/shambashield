@@ -28,5 +28,11 @@
   "asset": {
     "code": "SHUSD",
     "issuer": "GBRQNP7DNOC7MCW6YGECCNEOXSC3O5RWZVXCXMIEUDXLOYJQO6FGHWXF"
+  },
+  "funding": {
+    "amount_stroops": "5000000000000",
+    "amount_units": "500000",
+    "tx_hash": "8a78b2ae1fddab403a29f6d50557ba4b057d1f056a7cec8623e42e53067c887c",
+    "funded_at": "2026-12-31T10:30:00Z"
   }
 }
