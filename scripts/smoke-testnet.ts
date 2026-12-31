@@ -1,16 +1,81 @@
 #!/usr/bin/env tsx
 /**
- * Read-only Testnet smoke check for RPC, contract ID, and USDC issuer.
+ * Read-only Testnet smoke check for the deployed CoverPool.
  *
- * Status: scaffold. No contract is deployed yet, so this script stops early.
- * Never put deploy keys or mainnet keys in this script.
+ * Reads pool state over RPC and asserts the on-chain config matches
+ * the deployment record. Never signs, never writes, never touches keys.
+ *
+ * Required environment:
+ *   COVER_POOL_CONTRACT_ID   Deployed pool contract (C-address).
+ *   USDC_SAC_ADDRESS         Pool USDC SAC (C-address).
  */
-const contractId = process.env["COVER_POOL_CONTRACT_ID"]?.trim();
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { CoverPoolClient } from "../packages/stellar/src/contract-client.ts";
 
-if (!contractId) {
-  console.error("COVER_POOL_CONTRACT_ID is not set. Deploy the contract to Testnet first.");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const RPC_URL = process.env["STELLAR_RPC_URL"] ?? "https://soroban-testnet.stellar.org";
+
+function fail(message: string): never {
+  console.error(`smoke: FAIL: ${message}`);
   process.exit(1);
 }
 
-console.error("smoke-testnet is not implemented yet.");
-process.exit(1);
+function check(name: string, actual: unknown, expected: unknown): void {
+  const left = String(actual);
+  const right = String(expected);
+  if (left !== right) {
+    fail(`${name} is ${left}, record says ${right}`);
+  }
+  console.log(`smoke: ok: ${name} = ${left}`);
+}
+
+const contractId = process.env["COVER_POOL_CONTRACT_ID"]?.trim();
+const usdcSac = process.env["USDC_SAC_ADDRESS"]?.trim();
+if (!contractId) fail("COVER_POOL_CONTRACT_ID is not set");
+if (!usdcSac) fail("USDC_SAC_ADDRESS is not set");
+
+const record = JSON.parse(
+  readFileSync(join(ROOT, "packages/contracts/deployments/testnet.json"), "utf8"),
+) as {
+  status: string;
+  contract_id: string;
+  usdc_sac_address: string;
+  roles: {
+    admin: string;
+    capital_provider: string;
+    pause_guardian: string;
+    risk_challenger: string;
+    oracle_signers: string[];
+  };
+};
+if (record.status !== "deployed") fail("deployment record is not marked deployed");
+check("contract id", contractId, record.contract_id);
+check("usdc sac", usdcSac, record.usdc_sac_address);
+
+const client = new CoverPoolClient({
+  network: "testnet",
+  rpcUrl: RPC_URL,
+  networkPassphrase: "Test SDF Network ; September 2015",
+  coverPoolContractId: contractId,
+  usdcSacAddress: usdcSac,
+});
+
+const state = await client.getPoolState();
+check("admin", state.config.admin, record.roles.admin);
+check("capital provider", state.config.capitalProvider, record.roles.capital_provider);
+check("pause guardian", state.config.pauseGuardian, record.roles.pause_guardian);
+check("risk challenger", state.config.riskChallenger, record.roles.risk_challenger);
+check("usdc token", state.config.usdc, record.usdc_sac_address);
+check("oracle threshold", state.config.oracleThreshold, 2);
+check(
+  "oracle signers",
+  [...state.config.oracleSigners].sort().join(","),
+  [...record.roles.oracle_signers].sort().join(","),
+);
+check("next batch id", state.nextBatchId, 1n);
+check("reserved liability", state.reservedLiability, 0n);
+console.log(`smoke: ok: pool balance = ${state.poolBalance} stroops`);
+console.log(`smoke: ok: usdc frozen = ${state.usdcFrozen}`);
+console.log("smoke: PASS: live pool matches the deployment record");
