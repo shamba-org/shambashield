@@ -14,7 +14,7 @@ import { drizzleChainSyncStore } from "./chain/store.ts";
 import { drizzleReconcileStore } from "./chain/reconcile-store.ts";
 import { drizzleJobCandidates } from "./job-candidates.ts";
 import type { JobName, JobHandlers } from "./lib/jobs.ts";
-import { JOB_NAMES } from "./lib/jobs.ts";
+import { JOB_NAMES, sweepIds } from "./lib/jobs.ts";
 import { runAlertUnresolved } from "./jobs/alert-unresolved.ts";
 import { runCashoutPoll } from "./jobs/cashout-poll.ts";
 import { runCashoutSubmit } from "./jobs/cashout-submit.ts";
@@ -287,10 +287,10 @@ export function buildJobHandlers(db: Database, env: WorkerEnv): JobHandlers {
   const weather: JobHandler = async (data) => {
     const batchId = parseBatchId(data);
     const ids = batchId ? [batchId] : await candidates.dueWeatherBatches(now(), SWEEP_LIMIT);
-    for (const id of ids) {
-      await runWeatherEvaluate(id, { store: weatherStore, primary, check, now });
-    }
-    return { action: "swept", batches: ids.length };
+    const outcome = await sweepIds(JOB_NAMES.weatherEvaluate, ids, (id) =>
+      runWeatherEvaluate(id, { store: weatherStore, primary, check, now }),
+    );
+    return { action: "swept", batches: outcome.processed, failed: outcome.failed };
   };
 
   const oraclePropose: JobHandler = async (data) => {
@@ -302,8 +302,8 @@ export function buildJobHandlers(db: Database, env: WorkerEnv): JobHandlers {
     requireContract(settings, "oracle-propose");
     const keeper = requireKeeper(settings, "oracle-propose");
     const signerEndpoints = requireSigners(settings);
-    for (const id of ids) {
-      await runOraclePropose(id, {
+    const outcome = await sweepIds(JOB_NAMES.oraclePropose, ids, (id) =>
+      runOraclePropose(id, {
         store: proposalStore,
         poolClient,
         txServer: rpcServer,
@@ -314,9 +314,9 @@ export function buildJobHandlers(db: Database, env: WorkerEnv): JobHandlers {
         keeperKeypair: keeper,
         signerEndpoints,
         now,
-      });
-    }
-    return { action: "swept", batches: ids.length };
+      }),
+    );
+    return { action: "swept", batches: outcome.processed, failed: outcome.failed };
   };
 
   const finalizeReady: JobHandler = async (data) => {
@@ -327,8 +327,8 @@ export function buildJobHandlers(db: Database, env: WorkerEnv): JobHandlers {
     }
     requireContract(settings, "finalize-ready");
     const keeper = requireKeeper(settings, "finalize-ready");
-    for (const id of ids) {
-      await runFinalizeReady(id, {
+    const outcome = await sweepIds(JOB_NAMES.finalizeReady, ids, (id) =>
+      runFinalizeReady(id, {
         store: proposalStore,
         poolClient,
         txServer: rpcServer,
@@ -337,9 +337,9 @@ export function buildJobHandlers(db: Database, env: WorkerEnv): JobHandlers {
         keeperAddress: keeper.publicKey(),
         keeperKeypair: keeper,
         now,
-      });
-    }
-    return { action: "swept", batches: ids.length };
+      }),
+    );
+    return { action: "swept", batches: outcome.processed, failed: outcome.failed };
   };
 
   const chainSync: JobHandler = async () => {
@@ -361,8 +361,8 @@ export function buildJobHandlers(db: Database, env: WorkerEnv): JobHandlers {
     }
     requireContract(settings, "claim-keeper");
     const keeper = requireKeeper(settings, "claim-keeper");
-    for (const id of ids) {
-      await runClaimKeeper({
+    const outcome = await sweepIds(JOB_NAMES.claimKeeper, ids, (id) =>
+      runClaimKeeper({
         store: claimStore,
         client: poolClient,
         config: settings.stellar,
@@ -370,9 +370,9 @@ export function buildJobHandlers(db: Database, env: WorkerEnv): JobHandlers {
         submitServer: rpcServer,
         batchId: id,
         now,
-      });
-    }
-    return { action: "swept", batches: ids.length };
+      }),
+    );
+    return { action: "swept", batches: outcome.processed, failed: outcome.failed };
   };
 
   const cashoutSubmit: JobHandler = async (data) => {
@@ -382,10 +382,10 @@ export function buildJobHandlers(db: Database, env: WorkerEnv): JobHandlers {
       return { action: "swept", claims: 0 };
     }
     const adapter = requireAnchor(settings, "cashout-submit");
-    for (const id of ids) {
-      await runCashoutSubmit({ store: cashoutStore, adapter, claimId: id });
-    }
-    return { action: "swept", claims: ids.length };
+    const outcome = await sweepIds(JOB_NAMES.cashoutSubmit, ids, (id) =>
+      runCashoutSubmit({ store: cashoutStore, adapter, claimId: id }),
+    );
+    return { action: "swept", claims: outcome.processed, failed: outcome.failed };
   };
 
   const cashoutPoll: JobHandler = async (data) => {
@@ -397,10 +397,10 @@ export function buildJobHandlers(db: Database, env: WorkerEnv): JobHandlers {
       return { action: "swept", batches: 0 };
     }
     const adapter = requireAnchor(settings, "cashout-poll");
-    for (const id of ids) {
-      await runCashoutPoll({ store: cashoutStore, adapter, batchId: id });
-    }
-    return { action: "swept", batches: ids.length };
+    const outcome = await sweepIds(JOB_NAMES.cashoutPoll, ids, (id) =>
+      runCashoutPoll({ store: cashoutStore, adapter, batchId: id }),
+    );
+    return { action: "swept", batches: outcome.processed, failed: outcome.failed };
   };
 
   const reconcile: JobHandler = async () => {

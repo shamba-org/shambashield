@@ -198,6 +198,7 @@ describe("cash-out job handlers with a temporary Postgres", () => {
     await expect(handlers[JOB_NAMES.cashoutSubmit](null)).resolves.toStrictEqual({
       action: "swept",
       claims: 1,
+      failed: 0,
     });
 
     const createRequest = partner.requests.find((request) => request.method === "POST");
@@ -224,6 +225,7 @@ describe("cash-out job handlers with a temporary Postgres", () => {
     await expect(handlers[JOB_NAMES.cashoutPoll](null)).resolves.toStrictEqual({
       action: "swept",
       batches: 1,
+      failed: 0,
     });
 
     const polled = partner.requests.find((request) => request.method === "GET");
