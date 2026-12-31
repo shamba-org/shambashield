@@ -35,6 +35,9 @@ const envSchema = z.object({
   ANCHOR_BASE_URL: optionalUrl,
   ANCHOR_API_KEY: optionalString,
   ANCHOR_WEBHOOK_SECRET: optionalString,
+  /** Anchor webhook listener. Binds loopback by default and starts only when anchor settings are set. */
+  WORKER_HTTP_HOST: z.string().min(1).default("127.0.0.1"),
+  WORKER_HTTP_PORT: z.coerce.number().int().min(1).max(65535).default(3002),
 });
 
 export type WorkerEnv = z.infer<typeof envSchema>;
