@@ -1,0 +1,1 @@
+{"format": "shambashield-weather-snapshot/1", "source": "nasa-power", "datasetVersion": "POWER-DAILY", "gridCellId": "chirps-0.05:1831:4344", "startDate": "2026-12-31", "endDate": "2026-12-31", "timezone": "Africa/Nairobi", "daily": [{"date": "2026-12-31", "mm": "95.0"}]}
