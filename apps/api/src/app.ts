@@ -1,5 +1,10 @@
 import type { Database } from "@shambashield/db";
-import type { StellarConfig, StellarNetwork, TxServer } from "@shambashield/stellar";
+import type {
+  CoverPoolClient,
+  StellarConfig,
+  StellarNetwork,
+  TxServer,
+} from "@shambashield/stellar";
 import type { rpc } from "@stellar/stellar-sdk";
 import Fastify, { type FastifyInstance } from "fastify";
 import { registerAuth, type SessionVerifier } from "./plugins/auth.ts";
@@ -23,6 +28,7 @@ export interface BuildAppOptions {
   chainServers?: {
     txServer?: TxServer;
     submitServer?: Pick<rpc.Server, "sendTransaction" | "getTransaction">;
+    poolClient?: Pick<CoverPoolClient, "getPoolState">;
   };
   verifier?: SessionVerifier;
   opsAdminEmails?: readonly string[];

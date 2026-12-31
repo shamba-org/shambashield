@@ -1,5 +1,10 @@
 import type { Database } from "@shambashield/db";
-import type { StellarConfig, StellarNetwork, TxServer } from "@shambashield/stellar";
+import type {
+  CoverPoolClient,
+  StellarConfig,
+  StellarNetwork,
+  TxServer,
+} from "@shambashield/stellar";
 import type { rpc } from "@stellar/stellar-sdk";
 
 export interface ApiRouteOptions {
@@ -13,6 +18,7 @@ export interface ApiRouteOptions {
   chainServers?: {
     txServer?: TxServer;
     submitServer?: Pick<rpc.Server, "sendTransaction" | "getTransaction">;
+    poolClient?: Pick<CoverPoolClient, "getPoolState">;
   };
   opsAdminEmails: readonly string[];
 }
