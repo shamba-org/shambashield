@@ -130,7 +130,7 @@ The worker uses pg-boss on the same local PostgreSQL database. It supports `loca
 pnpm --filter @shambashield/worker dev
 ```
 
-The worker starts all nine job queues and schedules them. Jobs that need keeper, signer, contract, or anchor settings fail with a clear error until those values are set.
+The worker starts all nine job queues and schedules them: weather and oracle proposal every 5 minutes, chain sync every 10 seconds, finalize and claim keeper every minute, cash-out submit and poll every 5 minutes, reconcile at minute 0 each hour, and unresolved alerts at minute 15 each hour. Jobs that need keeper, signer, or contract settings fail with a clear error until those values are set. Cash-out jobs use the placeholder anchor adapter and fail until a real adapter is added.
 
 ### Run checks
 
