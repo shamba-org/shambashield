@@ -70,6 +70,12 @@ export async function runCashoutSubmit(deps: CashoutSubmitDeps): Promise<Cashout
       { cause: error },
     );
   }
+  if (created.status === "reversed") {
+    throw new CashoutSubmitError(
+      "ADAPTER_FAILED",
+      `cash-out for claim ${deps.claimId} was created with a reversed status.`,
+    );
+  }
   if (created.status === "failed") {
     await deps.store.saveCashoutResult({
       claimId: deps.claimId,

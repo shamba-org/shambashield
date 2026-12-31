@@ -30,6 +30,7 @@ describe("worker configuration guards", () => {
     expect(settings.keeper).toBeNull();
     expect(settings.keeperAddress).toBeNull();
     expect(settings.signerEndpoints).toBeNull();
+    expect(settings.anchor).toBeNull();
   });
 
   it("rejects invalid URLs at env parse time", () => {
@@ -63,5 +64,45 @@ describe("worker configuration guards", () => {
       .toThrow(/COVER_POOL_CONTRACT_ID is not a valid contract address/i);
     expect(() => buildWorkerSettings(envWith({ USDC_SAC_ADDRESS: "not-a-contract" })))
       .toThrow(/USDC_SAC_ADDRESS is not a valid contract address/i);
+  });
+
+  it("validates anchor settings and allows only local or Testnet endpoints", () => {
+    const anchor = {
+      ANCHOR_PROVIDER: "pilot-anchor",
+      ANCHOR_BASE_URL: "https://anchor.example/api",
+      ANCHOR_API_KEY: "test-key",
+      ANCHOR_WEBHOOK_SECRET: "test-secret",
+    };
+    expect(() => buildWorkerSettings(envWith({ ANCHOR_PROVIDER: "pilot-anchor" }))).toThrow(
+      /set anchor_provider/i,
+    );
+    expect(() =>
+      buildWorkerSettings(envWith({ ...anchor, ANCHOR_WEBHOOK_SECRET: "" })),
+    ).toThrow(/set anchor_provider/i);
+    expect(() =>
+      buildWorkerSettings(envWith({ ...anchor, ANCHOR_BASE_URL: "http://anchor.example" })),
+    ).toThrow(/https unless it is a loopback address/i);
+    expect(() =>
+      buildWorkerSettings(
+        envWith({ ...anchor, STELLAR_NETWORK: "mainnet" }),
+      ),
+    ).toThrow(/local and Testnet only/i);
+
+    const https = buildWorkerSettings(envWith(anchor));
+    expect(https.anchor).toStrictEqual({
+      provider: "pilot-anchor",
+      baseUrl: "https://anchor.example/api",
+      apiKey: "test-key",
+      webhookSecret: "test-secret",
+    });
+
+    const local = buildWorkerSettings(
+      envWith({
+        ...anchor,
+        STELLAR_NETWORK: "local",
+        ANCHOR_BASE_URL: "http://127.0.0.1:4010",
+      }),
+    );
+    expect(local.anchor?.baseUrl).toBe("http://127.0.0.1:4010");
   });
 });

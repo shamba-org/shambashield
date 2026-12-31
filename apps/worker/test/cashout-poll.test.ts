@@ -110,6 +110,17 @@ describe("runCashoutPoll", () => {
       action: "idle",
     });
   });
+
+  it("records anchor reversals without overwriting the row status", async () => {
+    const store = fakeStore([pending()]);
+    const adapter = fakeAdapter((externalId) => ({ externalId, status: "reversed" }));
+
+    const result = await runCashoutPoll({ store, adapter, batchId: BATCH_ID });
+
+    expect(result).toStrictEqual({ action: "polled", checked: 1, updated: 1, skipped: 0, errors: 0 });
+    expect(store.reversals).toStrictEqual(["00000000-0000-0000-0000-000000000002"]);
+    expect(store.updates).toStrictEqual([]);
+  });
 });
 
 describe("recordCashoutReversal", () => {

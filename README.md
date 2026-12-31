@@ -124,13 +124,13 @@ The batch stays in `draft` status. It is not submitted to Testnet, and every pay
 
 ### Run the worker
 
-The worker uses pg-boss on the same local PostgreSQL database. It supports `local` and `testnet` only and refuses to start on Mainnet. It uses the worker values from `.env.example`: `HORIZON_URL`, `WEATHER_SNAPSHOT_DIR`, and optional `KEEPER_SECRET`, `KEEPER_ADDRESS`, and the three `ORACLE_SIGNER_n_URL` and `ORACLE_SIGNER_n_KEY` pairs.
+The worker uses pg-boss on the same local PostgreSQL database. It supports `local` and `testnet` only and refuses to start on Mainnet. It uses the worker values from `.env.example`: `HORIZON_URL`, `WEATHER_SNAPSHOT_DIR`, and optional `KEEPER_SECRET`, `KEEPER_ADDRESS`, the three `ORACLE_SIGNER_n_URL` and `ORACLE_SIGNER_n_KEY` pairs, and the four `ANCHOR_*` values.
 
 ```bash
 pnpm --filter @shambashield/worker dev
 ```
 
-The worker starts all nine job queues and schedules them: weather and oracle proposal every 5 minutes, chain sync every 10 seconds, finalize and claim keeper every minute, cash-out submit and poll every 5 minutes, reconcile at minute 0 each hour, and unresolved alerts at minute 15 each hour. Jobs that need keeper, signer, or contract settings fail with a clear error until those values are set. Cash-out jobs use the placeholder anchor adapter and fail until a real adapter is added.
+The worker starts all nine job queues and schedules them: weather and oracle proposal every 5 minutes, chain sync every 10 seconds, finalize and claim keeper every minute, cash-out submit and poll every 5 minutes, reconcile at minute 0 each hour, and unresolved alerts at minute 15 each hour. Jobs that need keeper, signer, contract, or anchor settings fail with a clear error until those values are set. Cash-out jobs call the configured anchor partner over HTTP. Set `ANCHOR_PROVIDER`, `ANCHOR_BASE_URL`, `ANCHOR_API_KEY`, and `ANCHOR_WEBHOOK_SECRET` together. The adapter refuses Mainnet. It requires HTTPS, except plain HTTP on a loopback host for local use. It calls `POST {baseUrl}/cashouts` and `GET {baseUrl}/cashouts/{externalId}`, sends `Authorization: Bearer {apiKey}` and `Idempotency-Key: cashout:{claimId}`, and expects `{ externalId, status }`. Webhook checks use HMAC-SHA256 over `{timestamp}.{rawBody}` and reject timestamps older than 5 minutes or replayed signatures.
 
 ### Run checks
 
@@ -192,7 +192,7 @@ Copy `.env.example` to `.env` and fill the blank values. Never commit `.env`. Re
 - Testnet deployment and transaction hashes for `CoverPool`.
 - Independent contract audit.
 - A live Testnet run against a deployed contract, with real weather data and confirmed payouts.
-- A real anchor adapter. Cash-out jobs use the placeholder adapter until a pilot anchor is signed.
+- A signed anchor partner and a tested live anchor endpoint on Testnet. The cash-out adapter is implemented, but no live partner or deployed contract exists yet.
 - Production hosting configuration and production auth hardening, such as email magic links and a shared login throttle.
 
 ## Build order

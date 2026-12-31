@@ -192,6 +192,18 @@ describe("runCashoutSubmit", () => {
     expect(adapter.calls).toBe(0);
   });
 
+  it("treats a reversed create response as an adapter failure", async () => {
+    const store = fakeStore();
+    const adapter = fakeAdapter({ externalId: "ext-1", status: "reversed" });
+
+    const error = await runCashoutSubmit({ store, adapter, claimId: CLAIM_ID }).catch(
+      (caught: unknown) => caught,
+    );
+    expect(error).toBeInstanceOf(CashoutSubmitError);
+    expect((error as CashoutSubmitError).code).toBe("ADAPTER_FAILED");
+    expect(store.rows.get(CLAIM_ID)).toMatchObject({ status: "pending", externalId: null });
+  });
+
   it("wraps adapter failures with ADAPTER_FAILED", async () => {
     const store = fakeStore();
     const adapter = fakeAdapter(undefined, new Error("anchor down"));

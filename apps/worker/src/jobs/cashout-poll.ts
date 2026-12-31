@@ -55,6 +55,11 @@ export async function runCashoutPoll(deps: CashoutPollDeps): Promise<CashoutPoll
     if (status.status === "pending") {
       continue;
     }
+    if (status.status === "reversed") {
+      await deps.store.recordCashoutReversal(row.claimId);
+      updated += 1;
+      continue;
+    }
     await deps.store.updateCashoutStatus({
       claimId: row.claimId,
       externalId: status.externalId,

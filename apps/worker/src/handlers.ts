@@ -24,8 +24,12 @@ import { runFinalizeReady } from "./jobs/finalize-ready.ts";
 import { runOraclePropose } from "./jobs/oracle-propose.ts";
 import { runReconcile } from "./jobs/reconcile.ts";
 import { runWeatherEvaluate } from "./jobs/weather-evaluate.ts";
-import { anchorAdapterStub } from "./payouts/anchor-adapter.ts";
+import type { AnchorAdapter } from "./payouts/anchor-adapter.ts";
 import { drizzleCashoutStore } from "./payouts/cashout-store.ts";
+import {
+  createHttpAnchorAdapter,
+  parseAnchorBaseUrl,
+} from "./payouts/http-anchor-adapter.ts";
 import { drizzleClaimKeeperStore } from "./payouts/store.ts";
 import type { OracleSignerEndpoint } from "./oracle/signer-client.ts";
 import type { WorkerEnv } from "./env.ts";
@@ -42,11 +46,19 @@ export class WorkerConfigError extends Error {
   }
 }
 
+export interface AnchorSettings {
+  provider: string;
+  baseUrl: string;
+  apiKey: string;
+  webhookSecret: string;
+}
+
 export interface WorkerSettings {
   stellar: StellarConfig;
   keeper: Keypair | null;
   keeperAddress: string | null;
   signerEndpoints: OracleSignerEndpoint[] | null;
+  anchor: AnchorSettings | null;
   snapshotDir: string;
   horizonUrl: string;
 }
@@ -131,11 +143,53 @@ export function buildWorkerSettings(env: WorkerEnv): WorkerSettings {
     }
   }
 
+  const anchorValues = {
+    provider: env.ANCHOR_PROVIDER,
+    baseUrl: env.ANCHOR_BASE_URL,
+    apiKey: env.ANCHOR_API_KEY,
+    webhookSecret: env.ANCHOR_WEBHOOK_SECRET,
+  };
+  const anchorSetCount = Object.values(anchorValues).filter(
+    (value) => value !== undefined,
+  ).length;
+  let anchor: AnchorSettings | null = null;
+  if (anchorSetCount > 0) {
+    if (anchorSetCount < 4) {
+      throw new WorkerConfigError(
+        "Set ANCHOR_PROVIDER, ANCHOR_BASE_URL, ANCHOR_API_KEY, and ANCHOR_WEBHOOK_SECRET together, or leave all four blank.",
+      );
+    }
+    for (const [name, value] of [
+      ["ANCHOR_PROVIDER", anchorValues.provider],
+      ["ANCHOR_API_KEY", anchorValues.apiKey],
+      ["ANCHOR_WEBHOOK_SECRET", anchorValues.webhookSecret],
+    ] as const) {
+      if (!value || value.trim() === "") {
+        throw new WorkerConfigError(`${name} must not be blank.`);
+      }
+    }
+    if (anchorValues.provider!.trim().length > 64) {
+      throw new WorkerConfigError("ANCHOR_PROVIDER must be 64 characters or fewer.");
+    }
+    try {
+      parseAnchorBaseUrl(anchorValues.baseUrl!, env.STELLAR_NETWORK);
+    } catch (error) {
+      throw new WorkerConfigError(error instanceof Error ? error.message : String(error));
+    }
+    anchor = {
+      provider: anchorValues.provider!.trim(),
+      baseUrl: anchorValues.baseUrl!,
+      apiKey: anchorValues.apiKey!,
+      webhookSecret: anchorValues.webhookSecret!,
+    };
+  }
+
   return {
     stellar,
     keeper,
     keeperAddress,
     signerEndpoints,
+    anchor,
     snapshotDir: isAbsolute(env.WEATHER_SNAPSHOT_DIR)
       ? env.WEATHER_SNAPSHOT_DIR
       : resolve(REPO_ROOT, env.WEATHER_SNAPSHOT_DIR),
@@ -171,6 +225,18 @@ function requireContract(settings: WorkerSettings, job: string): string {
     throw new WorkerConfigError(`COVER_POOL_CONTRACT_ID is required for ${job}.`);
   }
   return settings.stellar.coverPoolContractId;
+}
+
+function requireAnchor(settings: WorkerSettings, job: string): AnchorAdapter {
+  if (!settings.anchor) {
+    throw new WorkerConfigError(
+      `ANCHOR_PROVIDER, ANCHOR_BASE_URL, ANCHOR_API_KEY, and ANCHOR_WEBHOOK_SECRET are required for ${job}.`,
+    );
+  }
+  return createHttpAnchorAdapter({
+    ...settings.anchor,
+    network: settings.stellar.network,
+  });
 }
 
 function parseBatchId(data: unknown): string | null {
@@ -312,8 +378,12 @@ export function buildJobHandlers(db: Database, env: WorkerEnv): JobHandlers {
   const cashoutSubmit: JobHandler = async (data) => {
     const claimId = parseClaimId(data);
     const ids = claimId ? [claimId] : await candidates.cashoutClaimIds(SWEEP_LIMIT);
+    if (ids.length === 0) {
+      return { action: "swept", claims: 0 };
+    }
+    const adapter = requireAnchor(settings, "cashout-submit");
     for (const id of ids) {
-      await runCashoutSubmit({ store: cashoutStore, adapter: anchorAdapterStub, claimId: id });
+      await runCashoutSubmit({ store: cashoutStore, adapter, claimId: id });
     }
     return { action: "swept", claims: ids.length };
   };
@@ -323,8 +393,12 @@ export function buildJobHandlers(db: Database, env: WorkerEnv): JobHandlers {
     const ids = batchId
       ? [batchId]
       : await candidates.pendingCashoutBatchIds(SWEEP_LIMIT);
+    if (ids.length === 0) {
+      return { action: "swept", batches: 0 };
+    }
+    const adapter = requireAnchor(settings, "cashout-poll");
     for (const id of ids) {
-      await runCashoutPoll({ store: cashoutStore, adapter: anchorAdapterStub, batchId: id });
+      await runCashoutPoll({ store: cashoutStore, adapter, batchId: id });
     }
     return { action: "swept", batches: ids.length };
   };
