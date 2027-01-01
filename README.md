@@ -39,7 +39,7 @@ pnpm verify:proof
 | --- | --- | --- |
 | ![Public transparency page](docs/screenshots/public-transparency.png) | ![Drought batch detail](docs/screenshots/public-drought-batch.png) | ![Sign-in page](docs/screenshots/sign-in.png) |
 
-These screenshots show the local web app with the same Phase 0 proof data that is seeded into the live demo at [shambashield.vercel.app](https://shambashield.vercel.app). The public pages were loaded with Testnet proof events replayed into the database by `scripts/chain-backfill.ts`. The UI labels the payout asset "USDC"; this Testnet proof uses test SHUSD. The sign-in screen is part of the local flow; the live Testnet web submission flow has not been run yet.
+These screenshots show the local web app with the same Phase 0 proof data that is seeded into the live demo at [shambashield.vercel.app](https://shambashield.vercel.app). The public pages were loaded with Testnet proof events replayed into the database by `scripts/chain-backfill.ts`. The UI labels the payout asset "USDC"; this Testnet proof uses test SHUSD. The live site adds a visitor demo login. Creating or submitting new batches on the live site has not been run yet.
 
 > **Status: first local cooperative slice with a completed Phase 0 Testnet proof.** The shared Merkle helpers, fixed Merkle vectors, and `CoverPool` contract methods are implemented and tested locally. The API and web app have a local fake-data flow for invite-code sign-in, farmer CSV import, local draft batch creation, a Merkle payout preview, and wallet-signed Testnet transaction preparation. Worker job code is implemented and tested. `CoverPool` is deployed and initialized on Testnet as the Phase 0 proof deployment with contract ID `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`. Two proof batches were registered through the API and resolved: one triggered with 5 confirmed Testnet claims, one expired. The fake-anchor cash-outs were marked paid and daily reconciliation matched; see `docs/phase-0-proof.md`. The contract is not audited. Mainnet is not deployed. No real-money payout has occurred.
 
@@ -166,9 +166,9 @@ Check the API health endpoint:
 curl http://localhost:3001/health
 ```
 
-Open `http://localhost:3000/sign-in`. Enter the demo email `demo-agent@shambashield.test` and the code printed by `pnpm --filter @shambashield/db db:seed`. Each seed run prints a new single-use code that expires after 24 hours. Run `db:seed` again if you need a new code. Sessions last 12 hours. `OPS_ADMIN_EMAILS` in `.env` lists the emails that can open the operations pages; the example file allows the demo agent.
+Open `http://localhost:3000/sign-in`. Enter the demo email `demo-agent@shambashield.test` and the code printed by `pnpm --filter @shambashield/db db:seed`. Each seed run prints a new single-use code that expires after 24 hours. Run `db:seed` again if you need a new code. Sessions last 12 hours. `OPS_ADMIN_EMAILS` in `.env` lists the emails that can open the operations pages; the example file allows the demo agent. To enable the one-click demo login locally, set `DEMO_LOGIN_EMAIL=demo-agent@shambashield.test` in the API and web environments. The live demo has this enabled.
 
-After sign-in, open `http://localhost:3000/farmers` and upload `tests/fixtures/farmers.csv`. The fixture has five fake farmers in one grid cell. Then open `http://localhost:3000/batches` and create a batch. The batch detail screen shows the local Merkle root and payout proofs.
+After sign-in, open `http://localhost:3000/farmers` and upload `tests/fixtures/farmers.csv` (also downloadable at `/farmers.csv` on the live site). The fixture has five fake farmers in one grid cell. Then open `http://localhost:3000/batches` and create a batch. The batch detail screen shows the local Merkle root and payout proofs.
 
 The batch stays in `draft` status. It is not submitted to Testnet, and every payout stays `unconfirmed`. Stop local services with `docker compose down`.
 
