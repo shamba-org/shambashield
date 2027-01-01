@@ -2,7 +2,7 @@
 
 Satellite-triggered drought payouts for smallholder farmer cooperatives on Stellar.
 
-> **Status: first local cooperative slice with a Testnet proof deployment.** The shared Merkle helpers, fixed Merkle vectors, and `CoverPool` contract methods are implemented and tested locally. The API and web app have a local fake-data flow for invite-code sign-in, farmer CSV import, local draft batch creation, a Merkle payout preview, and wallet-signed Testnet transaction preparation. Worker job code is implemented and tested. `CoverPool` is deployed and initialized on Testnet as the Phase 0 proof deployment with contract ID `CB5PUJRJ7SHLA3HU5UI6K3G2CRS62EY6HSRYYIFT4BUKYIG7PV2WJQ4Z`. Two proof batches are registered through the API. The live proof is in progress; see `docs/phase-0-proof.md`. The contract is not audited. Mainnet is not deployed. No payout is confirmed yet.
+> **Status: first local cooperative slice with a completed Phase 0 Testnet proof.** The shared Merkle helpers, fixed Merkle vectors, and `CoverPool` contract methods are implemented and tested locally. The API and web app have a local fake-data flow for invite-code sign-in, farmer CSV import, local draft batch creation, a Merkle payout preview, and wallet-signed Testnet transaction preparation. Worker job code is implemented and tested. `CoverPool` is deployed and initialized on Testnet as the Phase 0 proof deployment with contract ID `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`. Two proof batches were registered through the API and resolved: one triggered with 5 confirmed Testnet claims, one expired. The fake-anchor cash-outs were marked paid and daily reconciliation matched; see `docs/phase-0-proof.md`. The contract is not audited. Mainnet is not deployed. No real-money payout has occurred.
 
 ## What it does
 
@@ -80,10 +80,19 @@ tests/        End-to-end tests and fixtures
 | API | Health endpoint, invite-code sign-in, session checks, org role checks, actor audit, farmer CSV import/edit, draft batch create/list/view, wallet-signed prepare/confirm for batch registration, challenge, and admin resolve, payout proof preview, public routes, and ops routes |
 | Worker | Weather snapshot evaluation, oracle proposal and signing, batch finalize, chain sync, claim keeper, cash-out submit/poll, reconciliation, and ops alert jobs implemented with tests. The entry point starts pg-boss, registers all nine queues and workers, and schedules recurring sweeps. It refuses Mainnet |
 | Web | Invite-code sign-in and session gate, farmer import, batches and batch detail with wallet panels, ops health/exceptions/reconciliation views, and public pages. No live web submission flow has run yet |
-| Contract deployment | Phase 0 Testnet proof deployment: deployed and initialized at `CB5PUJRJ7SHLA3HU5UI6K3G2CRS62EY6HSRYYIFT4BUKYIG7PV2WJQ4Z`. Two proof batches are registered. Not audited. Mainnet is not deployed. The Testnet deploy script refuses Mainnet |
+| Contract deployment | Phase 0 Testnet proof deployment: deployed and initialized at `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`. Both proof batches resolved: one triggered, one expired; 5 Testnet claims confirmed; 5 fake-anchor cash-outs paid; reconciliation matched. Not audited. Mainnet is not deployed. The Testnet deploy script refuses Mainnet |
 | Pilot partners and legal sign-off | Not done |
 
-Nothing in this repository moves real money yet. The local demo flow creates drafts only. `CoverPool` is deployed on Testnet for the Phase 0 proof, and two proof batches are registered through the API. The live proof is in progress and no payout is confirmed yet. Mainnet is not deployed. Do not use it with real farmer data.
+Nothing in this repository moves real money yet. The local demo flow creates drafts only. `CoverPool` is deployed on Testnet for the Phase 0 proof, and the live proof completed with test-only keys, synthetic weather snapshots, test SHUSD, and a fake anchor: one triggered batch paid 5 confirmed Testnet claims, one batch expired, all 5 fake-anchor cash-outs reported paid, and reconciliation matched. Mainnet is not deployed. Do not use it with real farmer data.
+
+### Testnet proof at a glance
+
+- Pool contract: `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`
+- Test SHUSD SAC: `CDUG22T5JHJWWHCQHEEQGQFQHL7QVC7S2FWAZUTANRTTY7NNTWWTFZFR`
+- Deploy tx `74507f74efe1653d0f385682172a805c7a39d19b18bef1403f9cfbe14553853e`; init tx `e10ab3f8fcb60b885e0a63a3bce852a3e33c003218b78f8b744884aba71cf20a`; funding tx `77b00ed4a08c50c85b876cedbd4916c408522beabecca7d6a4ae36b620490cc7`; cooperative registration tx `8b25bf61e029fbf7537dbfedae459af927c4c5ee1c0c2243698cd9260d496363`
+- Drought batch (on-chain ID 1, triggered): register tx `0b202f20adb7aad7d02a8bd4a452ea5a015303c0c2edebd55dac8adfc0642303`; proposal tx `14ceea853c71a31e17edc60db8fcdb36a0c50116c10bbd95b063d444cffbde45`; finalize tx `5ae149d0b3f3378f1bf3e18758e35d0607ba6911865c5293531d12a41953cf84`
+- Normal batch (on-chain ID 2, expired): register tx `86aedbb9c518b03e4388a5f29f9ac325f468d51dcd0b2e0a9459df5980c8d6a2`; proposal tx `8176f9f237c89e4ed1d636e5705c235e8e69695a54244b14d01a0a47a5a01ece`; finalize tx `383bf15575596418b61b942e10bcaa870b8b36e4172426a71fc1b02ad37ab232`
+- Confirmed claims: 5, all 10 SHUSD each. Full transaction list and reconciliation totals are in [docs/phase-0-proof.md](docs/phase-0-proof.md).
 
 ## How to run
 
@@ -139,7 +148,7 @@ When all four `ANCHOR_*` values are set, the worker also starts a small HTTP lis
 
 These scripts support the Testnet proof and local testing. They are test tools only. They do not use real money. Never use production keys.
 
-- `scripts/oracle-signer-local.ts` is a local test oracle signer. It holds one Ed25519 seed in memory and serves `GET /health` and `POST /sign`. Start three instances with distinct `ORACLE_LOCAL_SEED` values (64 hex characters) and distinct ports (default `4101`). The printed signer public key is the matching `ORACLE_SIGNER_n_KEY`, and the local URL is `ORACLE_SIGNER_n_URL`:
+- `scripts/oracle-signer-local.ts` is a local test oracle signer. It holds one Ed25519 seed in memory and serves `GET /health` and `POST /sign`. Start three instances with distinct `ORACLE_LOCAL_SEED` values (64 hex characters) and distinct ports (default `4101`). The printed signer public key is the matching `ORACLE_SIGNER_n_KEY`, and the local URL is `ORACLE_SIGNER_n_URL`. Include the `/sign` path in the URL, for example `http://127.0.0.1:4101/sign`:
 
   ```bash
   ORACLE_LOCAL_SEED=<64-hex-test-seed> PORT=4101 pnpm exec tsx scripts/oracle-signer-local.ts
@@ -154,15 +163,15 @@ These scripts support the Testnet proof and local testing. They are test tools o
 - `scripts/smoke-testnet.ts` is a read-only check. It reads the pool configuration from Testnet and compares it with `packages/contracts/deployments/testnet.json`. It needs `COVER_POOL_CONTRACT_ID` and `USDC_SAC_ADDRESS`:
 
   ```bash
-  COVER_POOL_CONTRACT_ID=CB5PUJRJ7SHLA3HU5UI6K3G2CRS62EY6HSRYYIFT4BUKYIG7PV2WJQ4Z \
-  USDC_SAC_ADDRESS=CB4KQJX2VR6CWE4AMW5DQGNW7SKHOLQN7ZP6S2RN5Y3QRPV3ITNSKQGJ \
+  COVER_POOL_CONTRACT_ID=CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX \
+  USDC_SAC_ADDRESS=CDUG22T5JHJWWHCQHEEQGQFQHL7QVC7S2FWAZUTANRTTY7NNTWWTFZFR \
   pnpm exec tsx scripts/smoke-testnet.ts
   ```
 
-- `scripts/chain-backfill.ts` replays contract events into a fresh local database. It needs `START_LEDGER` and reads `DATABASE_URL`, `STELLAR_RPC_URL`, and `COVER_POOL_CONTRACT_ID` from the environment or the repo-root `.env`. Start at or before the first contract event. For the current proof contract, `START_LEDGER=6548445` works:
+- `scripts/chain-backfill.ts` replays contract events into a fresh local database. It needs `START_LEDGER` and reads `DATABASE_URL`, `STELLAR_RPC_URL`, and `COVER_POOL_CONTRACT_ID` from the environment or the repo-root `.env`. Start at or before the first contract event. For the current proof contract, `START_LEDGER=6549013` works:
 
   ```bash
-  START_LEDGER=6548445 pnpm exec tsx scripts/chain-backfill.ts
+  START_LEDGER=6549013 pnpm exec tsx scripts/chain-backfill.ts
   ```
 
 The proof record is in [docs/phase-0-proof.md](docs/phase-0-proof.md).
@@ -212,7 +221,7 @@ cargo test --manifest-path packages/contracts/Cargo.toml
 
 Regenerate the fixed Merkle vectors with `pnpm vectors:generate`. Do not edit `tests/fixtures/merkle-vectors.json` by hand.
 
-Deployment scripts are in `packages/contracts/scripts/`. `build.sh` builds the Wasm with Stellar CLI `30.0.1`, and `deploy-testnet.sh` deploys and initializes the contract on Testnet only. The deploy script refuses Mainnet. The contract is not audited. `packages/contracts/deployments/testnet.json` records the Phase 0 Testnet proof deployment with status `deployed` and contract ID `CB5PUJRJ7SHLA3HU5UI6K3G2CRS62EY6HSRYYIFT4BUKYIG7PV2WJQ4Z`. Live proof transactions are listed in `docs/phase-0-proof.md`. `packages/contracts/deployments/mainnet-pilot.json` still shows status `not_deployed` with null IDs and hashes.
+Deployment scripts are in `packages/contracts/scripts/`. `build.sh` builds the Wasm with Stellar CLI `30.0.1`, and `deploy-testnet.sh` deploys and initializes the contract on Testnet only. The deploy script refuses Mainnet. The contract is not audited. `packages/contracts/deployments/testnet.json` records the Phase 0 Testnet proof deployment with status `deployed` and contract ID `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`. Live proof transactions are listed in `docs/phase-0-proof.md`. `packages/contracts/deployments/mainnet-pilot.json` still shows status `not_deployed` with null IDs and hashes.
 
 ### Environment variables
 
@@ -225,8 +234,7 @@ Copy `.env.example` to `.env` and fill the blank values. Never commit `.env`. Re
 ## What is not built yet
 
 - Independent contract audit.
-- A complete live Testnet proof run on the deployed contract, with confirmed payouts.
-- A signed anchor partner and a tested live anchor endpoint on Testnet. The cash-out adapter is implemented, and a fake anchor partner exists for the proof, but no real anchor partner is connected yet.
+- A real anchor partner and live mobile-money cash-out on Testnet. The Phase 0 proof used synthetic weather snapshots, test-only keys, and a fake anchor; it shows the contract, worker, and cash-out adapter flow, not a real partner integration.
 - Mainnet deployment. Mainnet stays undeployed until after the audit and pilot sign-off.
 - Production hosting configuration and production auth hardening, such as email magic links and a shared login throttle.
 
@@ -236,8 +244,8 @@ Copy `.env.example` to `.env` and fill the blank values. Never commit `.env`. Re
 2. `packages/contracts`: `CoverPool` logic, invariants, and tests (implemented; local native tests pass; Phase 0 Testnet proof deployment done; Mainnet deployment pending audit).
 3. `packages/db`: migrations and seed data (migrations, fake cooperative seed, and auth code tables implemented).
 4. `packages/stellar`: bindings, event parsing, and transaction builders (implemented and tested).
-5. `apps/api`, `apps/worker`, and `apps/web`: sign-in, org roles, CSV import, draft batches, wallet-signed chain preparation, Merkle preview, worker jobs and scheduling, ops views, and public pages implemented. Live Testnet proof operation is in progress.
-6. Complete the live Testnet proof, then run an independent audit, then start a capped Mainnet pilot.
+5. `apps/api`, `apps/worker`, and `apps/web`: sign-in, org roles, CSV import, draft batches, wallet-signed chain preparation, Merkle preview, worker jobs and scheduling, ops views, and public pages implemented. Live Phase 0 Testnet proof completed with confirmed test payouts; see `docs/phase-0-proof.md`.
+6. Run an independent audit, then start a capped Mainnet pilot.
 
 ## Documentation
 

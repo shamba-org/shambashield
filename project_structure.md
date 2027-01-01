@@ -1,7 +1,7 @@
 # ShambaShield Project Structure
 
 **Status:** Repository layout.  
-**Current package:** Contract, API, worker, and web slices implemented and tested locally. Local PostgreSQL migration and fake seed, farmer CSV import, draft batch creation with Merkle payout preview, wallet-signed chain preparation, auth, worker jobs, and web screens are implemented. `CoverPool` is deployed and initialized on Testnet as the Phase 0 proof deployment at `CB5PUJRJ7SHLA3HU5UI6K3G2CRS62EY6HSRYYIFT4BUKYIG7PV2WJQ4Z`, with two proof batches registered. The live proof is in progress; see `docs/phase-0-proof.md`. The contract is not audited. Mainnet is not deployed. No payout is confirmed yet.
+**Current package:** Contract, API, worker, and web slices implemented and tested locally. Local PostgreSQL migration and fake seed, farmer CSV import, draft batch creation with Merkle payout preview, wallet-signed chain preparation, auth, worker jobs, and web screens are implemented. `CoverPool` is deployed and initialized on Testnet as the Phase 0 proof deployment at `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`, with two proof batches registered and resolved. The Phase 0 proof completed with 5 confirmed Testnet claims, 5 fake-anchor cash-outs, and a matched reconciliation; see `docs/phase-0-proof.md`. The contract is not audited. Mainnet is not deployed. No real-money payout has occurred.
 **Last updated:** 2027-01-01.
 
 ## 1. Top-level layout

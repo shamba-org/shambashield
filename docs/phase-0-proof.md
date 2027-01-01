@@ -2,67 +2,112 @@
 
 Live end-to-end proof of ShambaShield on Stellar Testnet. Every transaction
 below is real and verifiable on the explorer. No real money: the pool holds
-a self-issued test asset, and payouts settle through a fake anchor partner.
+a self-issued test asset (SHUSD), and payouts settle through a fake anchor
+partner. No Mainnet transaction is part of this proof.
 
 ## Deployment
 
 | Item | Value |
 |---|---|
-| Pool contract | `CB5PUJRJ7SHLA3HU5UI6K3G2CRS62EY6HSRYYIFT4BUKYIG7PV2WJQ4Z` |
+| Pool contract | `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX` |
 | Wasm SHA-256 | `316bc1fc072790c6e562552ba9ff79011b724b5077033d2b3d3abe8250af77fb` |
-| Deploy tx | `a68372282e9dcde0d30746b9603a56907899168aeff55ce80f57bbdb8e8e0492` |
-| Init tx | `34ee447de886546a791d3a3fafada02ae496af7716151d3dc591df77820a3362` |
-| USDC (SHUSD test SAC) | `CB4KQJX2VR6CWE4AMW5DQGNW7SKHOLQN7ZP6S2RN5Y3QRPV3ITNSKQGJ` |
-| SHUSD issuer | `GBRQNP7DNOC7MCW6YGECCNEOXSC3O5RWZVXCXMIEUDXLOYJQO6FGHWXF` |
-| Pool funding | 500,000 SHUSD, tx `5c889b7e3cd23a883b9834b134f79d9a180d3ecad3ff0a485b524c85903b8f56` |
-| Admin | `GB5Z2IZU5WMTRIX3YMD6HX656WHKRQY2KZDOKFPMNJ7LEE75PRFIDMLL` |
-| Capital provider | `GBRQNP7DNOC7MCW6YGECCNEOXSC3O5RWZVXCXMIEUDXLOYJQO6FGHWXF` |
-| Pause guardian | `GAOR7DZX6ATT3WKUE4X7ACAXEMSHNHQ6B62DWPPE5YAIJLRIDJGGL7SK` |
-| Risk challenger | `GDYXTB7K4RP3PGWZGG6ZUI764ZA53AFENGNLJMBHRT5NSYAFSUPB37LK` (operator wallet) |
-| Keeper | `GCS4SEWLPNKPVBBSNF5NFWXPORUDN75QU2AR23J5LW2S2IGVZLNZ5OXV` |
+| Deploy tx | `74507f74efe1653d0f385682172a805c7a39d19b18bef1403f9cfbe14553853e` (ledger 6549013, 2027-01-01T01:58:48Z) |
+| Init tx | `e10ab3f8fcb60b885e0a63a3bce852a3e33c003218b78f8b744884aba71cf20a` (ledger 6549014, 2027-01-01T01:58:53Z) |
+| USDC (SHUSD test SAC) | `CDUG22T5JHJWWHCQHEEQGQFQHL7QVC7S2FWAZUTANRTTY7NNTWWTFZFR` |
+| SHUSD issuer | `GBJWPMUIMPGXYBW3SNFXIGHXAUJAAW55EDS7K6JG3WHKBU5VYRATO4QL` |
+| Pool funding | 500,000 SHUSD, tx `77b00ed4a08c50c85b876cedbd4916c408522beabecca7d6a4ae36b620490cc7` |
+| Cooperative registration | `GB6SYT4ZZ5CZUYYI2RFKYBDQ2WV5LXFJD7LIZBBXGCN4EOWTJUSKZ4OI`, org ref `fe78f9d7a32cb60845657e495bdcf58db588d89f0309ee509a28d52e82e06f1b`, tx `8b25bf61e029fbf7537dbfedae459af927c4c5ee1c0c2243698cd9260d496363` |
+| Admin | `GAY3DGGQCYSURL5IALOZ6W5AGZUXZDMO3QXP4L6V7L5Q4VN26QG4LR6W` |
+| Capital provider | `GBJWPMUIMPGXYBW3SNFXIGHXAUJAAW55EDS7K6JG3WHKBU5VYRATO4QL` |
+| Pause guardian | `GCI5QUWOSHYRT3GBJCTKQ6LULVCKGEW5IFDYE36DUV3AQLBXIGE6W4EA` |
+| Risk challenger | `GCHRNQLESHF7SEDAEHB2RFDBYBDI5MXCIIASFS5P6ENN5IIMWQUZVZT5` |
+| Keeper | `GC2HPZD6UO7TH47UTAUEXMAPJNONFHOJFSGIVYWTRCX3JXRGGXOFKF4F` |
 | Oracle threshold | 2-of-3 |
+| Oracle signers | `109bc8d8231180b2c4f859941d63dd76b8fce72a9c039efa0b77ecaf9cf1731e`, `d526bde5198bdfe6c2ef11e7df82ee080231b3ea397937e7d24620d5805d68ca`, `a49301dca1e29fec98eab9add9d62e0dbf639a061040e8217a2fae90de3e9204` |
 | Challenge window | 300s (proof value; mainnet policy is 48h) |
+| Protocols and tools | Protocol 30 "Bell", Stellar CLI `30.0.1`, `soroban-sdk` `30.0.0` |
 
 The full record lives in `packages/contracts/deployments/testnet.json`.
-Secrets stay in the Stellar identity store on the deploy machine
-(`shamba-admin`, `shamba-capital`, `shamba-guardian`, `shamba-keeper`,
-`shamba-oracle-1/2/3`); only public keys are recorded here.
+Secrets stay in the local Stellar identity store and hidden test seed files
+(`shamba-admin`, `shamba-capital`, `shamba-guardian`, `shamba-risk`,
+`shamba-keeper`, `shamba-coop`, and three local oracle seeds); only public
+keys are recorded here. All keys and assets are Testnet-only.
 
 ## Proof batches
 
 Two batches, one per grid cell, registered through the API and signed
 with the cooperative settlement key:
 
-| Batch | Grid cell | On-chain ID | Register tx |
-|---|---|---|---|
-| Phase 0 drought | `chirps-0.05:1830:4344` | 1 | `ea56f9480048e6a975ed30546031f79b0ce8235bae7c81be3229ebbfbac8b581` |
-| Phase 0 normal | `chirps-0.05:1831:4344` | 2 | `33ef08c1de2b6016dfed37e75a535775175dae2db90bf56cf71f1c8fc4131834` |
+| Batch | Grid cell | On-chain ID | Register tx | Merkle root |
+|---|---|---|---|---|
+| Phase 0 drought | `chirps-0.05:1830:4344` | 1 | `0b202f20adb7aad7d02a8bd4a452ea5a015303c0c2edebd55dac8adfc0642303` | `0cd1b3cc14a319681bb065d98c07df6f2034ee7d44ea2b2b0225c4e1e3e1241d` |
+| Phase 0 normal | `chirps-0.05:1831:4344` | 2 | `86aedbb9c518b03e4388a5f29f9ac325f468d51dcd0b2e0a9459df5980c8d6a2` | `732b57753efd3dacc4a24e091430004e7e9115175df5a36b72b03dffc445e4b6` |
 
-Season: 2027-01-01 01:39–01:44 UTC, evaluated 01:49 UTC. Threshold 80.00mm,
-payout 10 SHUSD per farmer, 5 farmers per cell. Snapshots under
-`snapshots/weather/` are synthetic proof inputs: 40.0mm (CHIRPS) /
-38.5mm (NASA-POWER) for the drought cell, 120.0mm / 118.5mm for the
-normal cell.
+Season: 2027-01-01 02:14–02:15 UTC, evaluated 02:16 UTC (timezone
+`Africa/Nairobi`). Threshold 80.00mm, payout 10 SHUSD per farmer, 5 farmers
+per cell. Snapshots under `snapshots/weather/` are synthetic proof inputs:
+40.0mm (CHIRPS) / 38.5mm (NASA-POWER) for the drought cell, 120.0mm /
+118.5mm for the normal cell. Each batch has a 10 SHUSD payout and a
+500,000,000 stroop liability (50 SHUSD total).
 
 ## Outcomes
 
-_Filled in as the live flow completes._
+- [x] Drought batch: oracle proposal tx `14ceea853c71a31e17edc60db8fcdb36a0c50116c10bbd95b063d444cffbde45`, rainfall 40.00mm below 80.00mm, challenge deadline 2027-01-01T02:24:13Z.
+- [x] Normal batch: oracle proposal tx `8176f9f237c89e4ed1d636e5705c235e8e69695a54244b14d01a0a47a5a01ece`, rainfall 120.00mm above 80.00mm, challenge deadline 2027-01-01T02:24:23Z.
+- [x] Drought batch: finalize tx `5ae149d0b3f3378f1bf3e18758e35d0607ba6911865c5293531d12a41953cf84`, status triggered.
+- [x] Normal batch: finalize tx `383bf15575596418b61b942e10bcaa870b8b36e4172426a71fc1b02ad37ab232`, status expired.
+- [x] Keeper claims: 5 claim txs on the drought batch, all confirmed.
+- [x] Cash-outs: 5 fake-anchor cash-outs settled (`fake-anchor-1` to `fake-anchor-5`, all paid after the second status poll).
+- [x] Reconcile: chain paid matches database paid, difference zero.
 
-- [ ] Drought batch: oracle proposal tx, rainfall below 80.00mm.
-- [ ] Normal batch: oracle proposal tx, rainfall above 80.00mm.
-- [ ] Drought batch: finalize tx, status triggered.
-- [ ] Normal batch: finalize tx, status expired.
-- [ ] Keeper claims: 5 claim txs on the drought batch.
-- [ ] Cash-outs: 5 fake-anchor cash-outs settled.
-- [ ] Reconcile: chain paid matches database paid.
+### Claims on the drought batch
+
+Each claim paid 10 SHUSD (100,000,000 stroops) to the enrolled test wallet:
+
+| Wallet | Claim tx | Paid at (UTC) |
+|---|---|---|
+| `GC7F3EFYZNNY7HOJ5ONE66QAW6V2F2GXBEQMGOCBJHCCQ2BCT5AXCAW4` | `507a7d4d4fd5c1bb36a159b4b3a2af433cab6b7f1ec5fac1b619539ece34967c` | 2027-01-01T02:25:13Z |
+| `GBLICAKGQAAS5XBCQMCYGN7OL45TFH7CB3FMG32HEAZQPWJ7VP5SYIAJ` | `e73926b005fa0c4b9709d53ffb38802a314c0ce9933f151ba49af38b9d626d03` | 2027-01-01T02:25:18Z |
+| `GCUUXNNKCLIGRRYRCWWUCBGDXZPSLSJB7OTBV3F277DLMGSETF6G4D2C` | `f2958111ee7d4f3ca8b4186cc6cfcdaccb1c819882c3af55984c2cecf7e101e8` | 2027-01-01T02:25:28Z |
+| `GDIWEWSYDULF6TUA7GV7HEC2J5VDG2BVY2DGWKCVPWDIRMOKOGDMYD6T` | `c9544f47bd7054b1a1c8f5cfcf53eb01db51662bf4e8515d688375eb83ecc926` | 2027-01-01T02:25:33Z |
+| `GBFAZUITO5C2SWTKGOY3MPBHPOQBYMDSHBIJSEY64TD5VF5MOIDDRAYG` | `4fd6183458d140c399bb46b9c97c90bc24aa0cdc50059cf27b641851e78ef3d9` | 2027-01-01T02:25:38Z |
+
+### Daily reconciliation
+
+Recorded by the reconcile job for 2027-01-01:
+
+| Field | Stroops | SHUSD |
+|---|---|---|
+| Chain pool balance | 4,999,500,000,000 | 499,950 |
+| Chain reserved liability | 0 | 0 |
+| Chain paid | 500,000,000 | 50 |
+| Database paid | 500,000,000 | 50 |
+| Database pending | 0 | 0 |
+| Difference | 0 | 0 |
+| Status | `matched` | |
+
+The normal batch expired, so its 5 enrollments paid nothing. The 5 drought
+claims each paid 10 SHUSD, for 50 SHUSD total. All 5 fake-anchor cash-outs
+reported `paid`.
 
 ## Notes
 
 - The contract enforces forward-only seasons (`now < season_start`), so
   historical backtesting runs in E2E with faked clocks, not on Testnet.
-- The live proof found and fixed real bugs: soroban-sdk encodes `None`
-  as Void and `Some` as the bare value, not vecs; Merkle leaves used a
-  preview batch ID while the contract verified the on-chain ID, so
-  leaves now bind the off-chain batch UUID instead.
-- Testnet RPC was flaky during the proof (intermittent `fetch failed`
-  reads); every step retried to a confirmed result.
+- The earlier live proof found and fixed real bugs: soroban-sdk encodes
+  `None` as Void and `Some` as the bare value, not vecs; Merkle leaves used
+  a preview batch ID while the contract verified the on-chain ID, so leaves
+  now bind the off-chain batch UUID instead.
+- This run caught and corrected a CHIRPS snapshot metadata mismatch: the
+  2027-01-01 snapshot files used `datasetVersion` `CHIRPS-DAILY`, while the
+  worker adapter requires `CHIRPS-2.0`. The files now carry the expected
+  `CHIRPS-2.0` tag.
+- A manual keeper run and the worker's scheduled keeper run overlapped
+  during claims. A late failure write overwrote one already-confirmed claim
+  row in the database. Replaying the five `claim_paid` chain events
+  repaired the row before reconciliation; the claim store still needs a
+  guard against overlapping keeper runs.
+- The local oracle signer URL must include `/sign`; the worker posts the
+  signature request directly to `ORACLE_SIGNER_n_URL`.
+- Testnet RPC was intermittently flaky during the proof; steps were
+  retried or replayed from chain events to a confirmed result.

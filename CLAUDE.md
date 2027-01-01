@@ -16,7 +16,7 @@ If two documents conflict, stop and ask. Do not guess.
 
 ## Current state
 
-The repository has a local cooperative slice and a Phase 0 Testnet proof deployment. Shared Merkle helpers, fixed vectors, `CoverPool` contract logic, API, worker jobs, auth, wallet signing, and web screens are implemented and tested locally. `CoverPool` is deployed and initialized on Testnet at `CB5PUJRJ7SHLA3HU5UI6K3G2CRS62EY6HSRYYIFT4BUKYIG7PV2WJQ4Z`, and two proof batches are registered through the API. The live proof is in progress; see `docs/phase-0-proof.md`. Mainnet is not deployed, the contract is not audited, and no payout is confirmed yet. Do not describe a stub or an unconfirmed step as working.
+The repository has a local cooperative slice and a Phase 0 Testnet proof deployment. Shared Merkle helpers, fixed vectors, `CoverPool` contract logic, API, worker jobs, auth, wallet signing, and web screens are implemented and tested locally. `CoverPool` is deployed and initialized on Testnet at `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`, and two proof batches were registered and resolved through the API. The Phase 0 proof completed with one triggered batch, one expired batch, 5 confirmed Testnet claims, 5 fake-anchor cash-outs, and a matched reconciliation; see `docs/phase-0-proof.md`. Mainnet is not deployed, the contract is not audited, and no real-money payout has occurred. Do not describe a stub or an unconfirmed step as working.
 
 ## Mandatory limits
 
