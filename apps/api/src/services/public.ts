@@ -3,11 +3,10 @@ import {
   claims,
   coverBatches,
   enrollments,
-  farmers,
   oracleProposals,
   type Database,
 } from "@shambashield/db";
-import { count, eq, sql } from "drizzle-orm";
+import { and, count, eq, isNotNull, sql } from "drizzle-orm";
 import { ApiProblem } from "../lib/http.ts";
 
 export interface PublicSummary {
@@ -66,18 +65,21 @@ export async function getPublicSummary(db: Database): Promise<PublicSummary> {
     db
       .select({ status: coverBatches.status, total: count() })
       .from(coverBatches)
+      .where(isNotNull(coverBatches.onchainBatchId))
       .groupBy(coverBatches.status),
     db
-      .select({ total: count() })
-      .from(farmers)
-      .where(eq(farmers.status, "active")),
+      .select({ total: sql<number>`count(distinct ${enrollments.farmerId})::int` })
+      .from(enrollments)
+      .innerJoin(coverBatches, eq(enrollments.batchId, coverBatches.id))
+      .where(isNotNull(coverBatches.onchainBatchId)),
     db
       .select({ total: sql<string | null>`sum(${claims.amountStroops})` })
       .from(claims)
       .where(eq(claims.status, "confirmed")),
     db
       .select({ total: sql<string | null>`sum(${coverBatches.totalLiabilityStroops})` })
-      .from(coverBatches),
+      .from(coverBatches)
+      .where(isNotNull(coverBatches.onchainBatchId)),
   ]);
   const byStatus: Record<string, number> = {};
   let total = 0;
@@ -111,7 +113,7 @@ export async function getPublicBatch(db: Database, batchId: string): Promise<Pub
     })
     .from(coverBatches)
     .leftJoin(enrollments, eq(enrollments.batchId, coverBatches.id))
-    .where(eq(coverBatches.id, batchId))
+    .where(and(eq(coverBatches.id, batchId), isNotNull(coverBatches.onchainBatchId)))
     .groupBy(coverBatches.id)
     .limit(1);
   const row = rows[0];
@@ -181,6 +183,7 @@ export async function getPublicBatches(db: Database, limit: number): Promise<Pub
     })
     .from(coverBatches)
     .leftJoin(enrollments, eq(enrollments.batchId, coverBatches.id))
+    .where(isNotNull(coverBatches.onchainBatchId))
     .groupBy(coverBatches.id)
     .orderBy(sql`${coverBatches.evaluationTs} desc`)
     .limit(take);
