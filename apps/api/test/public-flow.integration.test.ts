@@ -14,7 +14,7 @@ import {
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildApp } from "../src/app.ts";
+import { buildApp } from "../src/build-app.ts";
 
 const DEFAULT_DATABASE_URL =
   "postgres://shambashield:shambashield@localhost:5432/shambashield";

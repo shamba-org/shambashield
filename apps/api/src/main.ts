@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { createDb } from "@shambashield/db";
 import { networkPassphraseFor, type StellarConfig } from "@shambashield/stellar";
-import { buildApp } from "./app.ts";
+import { buildApp } from "./build-app.ts";
 import { parseApiEnv } from "./env.ts";
 import { createJwtVerifier } from "./services/session.ts";
 

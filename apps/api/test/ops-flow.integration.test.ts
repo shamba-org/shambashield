@@ -17,7 +17,7 @@ import type { CoverPoolClient, PoolState } from "@shambashield/stellar";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildApp } from "../src/app.ts";
+import { buildApp } from "../src/build-app.ts";
 import type { SessionVerifier } from "../src/plugins/auth.ts";
 
 const DEFAULT_DATABASE_URL =

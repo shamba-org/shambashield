@@ -26,7 +26,7 @@ import {
   type Transaction,
 } from "@stellar/stellar-sdk";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { buildApp } from "../../apps/api/src/app.ts";
+import { buildApp } from "../../apps/api/src/build-app.ts";
 import type { SessionVerifier } from "../../apps/api/src/plugins/auth.ts";
 import { createJwtVerifier } from "../../apps/api/src/services/session.ts";
 import { drizzleChainSyncStore } from "../../apps/worker/src/chain/store.ts";

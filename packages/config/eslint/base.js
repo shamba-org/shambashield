@@ -8,6 +8,7 @@ export default tseslint.config(
       "**/dist/**",
       "**/coverage/**",
       "packages/contracts/**",
+      "apps/api/src/server.mjs",
       "pnpm-lock.yaml",
     ],
   },

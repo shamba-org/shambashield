@@ -2,6 +2,8 @@
 
 Satellite-triggered drought payouts for smallholder farmer cooperatives on Stellar.
 
+**Live demo:** https://shambashield.vercel.app
+
 ## Why ShambaShield
 
 - **Problem.** A dry season can erase a smallholder farmer's income. Slow claim forms and manual loss checks delay help, and many farmers cannot prove losses on paper.
@@ -35,7 +37,7 @@ pnpm verify:proof
 | --- | --- | --- |
 | ![Public transparency page](docs/screenshots/public-transparency.png) | ![Drought batch detail](docs/screenshots/public-drought-batch.png) | ![Sign-in page](docs/screenshots/sign-in.png) |
 
-These screenshots show the local web app. The public pages were loaded with Testnet proof events replayed into a local database by `scripts/chain-backfill.ts`. The UI labels the payout asset "USDC"; this Testnet proof uses test SHUSD. The sign-in screen is part of the local flow; the live Testnet web submission flow has not been run yet.
+These screenshots show the local web app with the same Phase 0 proof data that is seeded into the live demo at [shambashield.vercel.app](https://shambashield.vercel.app). The public pages were loaded with Testnet proof events replayed into the database by `scripts/chain-backfill.ts`. The UI labels the payout asset "USDC"; this Testnet proof uses test SHUSD. The sign-in screen is part of the local flow; the live Testnet web submission flow has not been run yet.
 
 > **Status: first local cooperative slice with a completed Phase 0 Testnet proof.** The shared Merkle helpers, fixed Merkle vectors, and `CoverPool` contract methods are implemented and tested locally. The API and web app have a local fake-data flow for invite-code sign-in, farmer CSV import, local draft batch creation, a Merkle payout preview, and wallet-signed Testnet transaction preparation. Worker job code is implemented and tested. `CoverPool` is deployed and initialized on Testnet as the Phase 0 proof deployment with contract ID `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`. Two proof batches were registered through the API and resolved: one triggered with 5 confirmed Testnet claims, one expired. The fake-anchor cash-outs were marked paid and daily reconciliation matched; see `docs/phase-0-proof.md`. The contract is not audited. Mainnet is not deployed. No real-money payout has occurred.
 
