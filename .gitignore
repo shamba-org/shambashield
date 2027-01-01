@@ -23,6 +23,7 @@ packages/contracts/target/
 .env
 .env.*
 !.env.example
+deploy/worker/worker.env
 *.pem
 *.key
 

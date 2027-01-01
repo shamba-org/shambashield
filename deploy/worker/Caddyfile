@@ -1,0 +1,27 @@
+{
+	admin off
+}
+
+{$WORKER_PUBLIC_HOST} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	@allowed path /health /webhooks/anchor
+	handle @allowed {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy worker:3002
+	}
+
+	handle {
+		respond "Not Found" 404
+	}
+}
