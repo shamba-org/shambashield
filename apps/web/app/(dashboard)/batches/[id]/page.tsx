@@ -52,11 +52,9 @@ async function loadData(id: string): Promise<PageData> {
 function PayoutProof({ row }: { row: PayoutRow }) {
   return (
     <details className="text-xs">
-      <summary className="cursor-pointer font-mono font-semibold text-blue underline decoration-2 underline-offset-2">
-        {row.proof.length} {row.proof.length === 1 ? "hash" : "hashes"}
-      </summary>
+      <summary className="cursor-pointer font-semibold text-blue">Proof</summary>
       {row.proof.length === 0 ? (
-        <p className="mt-1 text-muted">Empty proof (single-leaf tree).</p>
+        <p className="mt-1 text-muted">Single-leaf tree. No extra hashes.</p>
       ) : (
         <ol className="mt-2 space-y-1 break-all border-l-4 border-ink pl-3 font-mono text-[11px] text-muted">
           {row.proof.map((hash) => (
@@ -86,46 +84,46 @@ const BATCH_STATUS_TONES: Record<string, string> = {
   chain_failed: "bg-red text-paper-light",
 };
 
-function statusBanner(status: string, onchainBatchId: string | null, network: string) {
+function statusBanner(status: string, onchainBatchId: string | null) {
   if (status === "draft" && onchainBatchId === null) {
     return {
       tone: "nb-alert-warning",
-      title: "Local draft: this batch is not registered on Testnet. No payout is claimable.",
-      body: `Network configured: ${network}. Register below with the cooperative wallet, then proofs rebuild against the confirmed on-chain batch ID.`,
+      title: "Local draft. Not registered on Testnet yet.",
+      body: "Register it below with the cooperative wallet.",
     };
   }
   if (status === "pending_chain") {
     return {
       tone: "nb-alert-info",
-      title: "Registration submitted. Chain sync is picking up the on-chain batch ID.",
-      body: `Network: ${network}. Reload in a minute; the status flips to active once the registration event lands.`,
+      title: "Registration submitted. Waiting for chain sync.",
+      body: "Reload in a minute to see the on-chain batch ID.",
     };
   }
   if (status === "triggered") {
     return {
       tone: "nb-alert-success",
-      title: "Triggered: payouts are due. The keeper submits claims per enrolled farmer.",
-      body: `Network: ${network}. Claim states below update as transactions confirm on chain.`,
+      title: "Triggered. Payouts are due.",
+      body: "The keeper submits claims and chain events confirm each payout.",
     };
   }
   if (status === "expired") {
     return {
       tone: "nb-alert",
-      title: "Expired: the season ended without triggering. No payouts are due.",
-      body: `Network: ${network}.`,
+      title: "Expired. No payouts are due.",
+      body: "Rain stayed above the payout line.",
     };
   }
   if (status === "disputed") {
     return {
       tone: "nb-alert-danger",
-      title: "Disputed: the cooperative challenged the oracle proposal.",
-      body: `Network: ${network}. An admin resolution settles the batch.`,
+      title: "Disputed by the cooperative.",
+      body: "An admin resolution settles the batch.",
     };
   }
   return {
     tone: "nb-alert-info",
-    title: `Registered on ${network} as on-chain batch ${onchainBatchId ?? "..."}.`,
-    body: "Weather evaluation, proposals, and claims run through the worker from here.",
+    title: `Registered on Testnet as batch ${onchainBatchId ?? "..."}.`,
+    body: "Weather evaluation and payouts run from here.",
   };
 }
 
@@ -153,7 +151,7 @@ export default async function BatchDetailPage({
   }
 
   const { batch } = detail;
-  const banner = statusBanner(batch.status, batch.onchainBatchId, detail.network);
+  const banner = statusBanner(batch.status, batch.onchainBatchId);
   const challengeOpen =
     detail.proposal !== null &&
     detail.proposal.status === "proposed" &&
@@ -163,7 +161,7 @@ export default async function BatchDetailPage({
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-5 py-8 sm:px-6 sm:py-10">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b-[3px] border-ink pb-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b-[3px] border-ink pb-4">
         <div>
           <Link href="/batches" className="nb-link text-sm">
             Back to batches
@@ -172,12 +170,12 @@ export default async function BatchDetailPage({
             {batch.seasonName}
           </h1>
           <p className="mt-2 font-mono text-xs text-muted">
-            Grid cell {batch.gridCellId}. {batch.timezone}. Created {formatDateTime(batch.createdAt)}.
+            {batch.gridCellId} · {batch.timezone}
           </p>
         </div>
         <span className={`nb-stamp ${BATCH_STATUS_TONES[batch.status] ?? "bg-paper text-ink"}`}>
           {batch.status}
-          {batch.onchainBatchId === null ? " / local draft" : ` / on-chain #${batch.onchainBatchId}`}
+          {batch.onchainBatchId === null ? " / local" : ` / #${batch.onchainBatchId}`}
         </span>
       </div>
 
@@ -195,11 +193,11 @@ export default async function BatchDetailPage({
       ) : null}
 
       <section className="nb-panel p-5 sm:p-6">
-        <h2 className="font-display text-2xl leading-none">Batch rules</h2>
-        <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+        <h2 className="font-display text-2xl leading-none">Batch terms</h2>
+        <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <div className="nb-kv">
             <dt>Trigger rule</dt>
-            <dd>Rainfall is strictly below {formatMmX100(batch.thresholdMmX100)} mm at evaluation.</dd>
+            <dd>Rain below {formatMmX100(batch.thresholdMmX100)} mm</dd>
           </div>
           <div className="nb-kv">
             <dt>Enrolled farmers</dt>
@@ -214,77 +212,84 @@ export default async function BatchDetailPage({
             <dd>{formatUsdcAmount(BigInt(batch.totalLiabilityStroops))}</dd>
           </div>
           <div className="nb-kv">
-            <dt>Premium</dt>
-            <dd>{formatUsdcAmount(BigInt(batch.premiumStroops))}</dd>
-          </div>
-          <div className="nb-kv">
-            <dt>On-chain batch ID</dt>
-            <dd>{batch.onchainBatchId === null ? "Not assigned (local draft)" : batch.onchainBatchId}</dd>
-          </div>
-          <div className="nb-kv">
-            <dt>Season start</dt>
-            <dd>{formatDateTime(batch.seasonStart)}</dd>
-          </div>
-          <div className="nb-kv">
-            <dt>Season end</dt>
-            <dd>{formatDateTime(batch.seasonEnd)}</dd>
-          </div>
-          <div className="nb-kv">
             <dt>Evaluation date</dt>
             <dd>{formatDateTime(batch.evaluationAt)}</dd>
           </div>
           <div className="nb-kv">
-            <dt>Transaction hash</dt>
-            <dd className="break-all font-mono text-xs font-normal">
-              {batch.txHash === null ? "None (not submitted)" : batch.txHash}
-            </dd>
+            <dt>On-chain batch</dt>
+            <dd>{batch.onchainBatchId === null ? "Not registered" : `#${batch.onchainBatchId}`}</dd>
           </div>
         </dl>
-        <div className="mt-5 border-t-2 border-ink pt-4">
-          <p className="font-mono text-xs text-muted">Merkle root</p>
-          <p className="mt-1 break-all font-mono text-xs">{batch.merkleRoot ?? "None"}</p>
-        </div>
+        <details className="mt-4 text-xs">
+          <summary className="cursor-pointer font-semibold text-blue">Technical details</summary>
+          <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="nb-kv">
+              <dt>Season start</dt>
+              <dd>{formatDateTime(batch.seasonStart)}</dd>
+            </div>
+            <div className="nb-kv">
+              <dt>Season end</dt>
+              <dd>{formatDateTime(batch.seasonEnd)}</dd>
+            </div>
+            <div className="nb-kv">
+              <dt>Premium</dt>
+              <dd>{formatUsdcAmount(BigInt(batch.premiumStroops))}</dd>
+            </div>
+            <div className="nb-kv">
+              <dt>Created</dt>
+              <dd>{formatDateTime(batch.createdAt)}</dd>
+            </div>
+            <div className="nb-kv">
+              <dt>Transaction hash</dt>
+              <dd className="break-all font-mono text-xs font-normal">
+                {batch.txHash === null ? "None" : batch.txHash}
+              </dd>
+            </div>
+            <div className="nb-kv">
+              <dt>Merkle root</dt>
+              <dd className="break-all font-mono text-xs font-normal">
+                {batch.merkleRoot ?? "None"}
+              </dd>
+            </div>
+          </dl>
+        </details>
       </section>
 
       {detail.proposal !== null ? (
         <section className="nb-panel p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <h2 className="font-display text-2xl leading-none">Oracle proposal</h2>
+            <h2 className="font-display text-2xl leading-none">Rainfall observation</h2>
             <span className="nb-stamp bg-blue text-paper-light">{detail.proposal.status}</span>
           </div>
-          <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
-            <div className="nb-kv">
-              <dt>Observed rainfall</dt>
-              <dd>{formatMmX100(detail.proposal.rainfallMmX100)} mm</dd>
-            </div>
-            <div className="nb-kv">
-              <dt>Observed at</dt>
-              <dd>{formatDateTime(detail.proposal.observedAt)}</dd>
-            </div>
-            <div className="nb-kv">
-              <dt>Challenge deadline</dt>
-              <dd>
-                {detail.proposal.challengeDeadline === null
-                  ? "Not set yet"
-                  : formatDateTime(detail.proposal.challengeDeadline)}
-              </dd>
-            </div>
-            <div className="nb-kv">
-              <dt>Proposal tx</dt>
-              <dd className="break-all font-mono text-xs font-normal">
-                {detail.proposal.txHash ?? "Not submitted yet"}
-              </dd>
-            </div>
-          </dl>
-          <div className="mt-5">
+          <div className="mt-4">
             <RainGauge
               thresholdMmX100={batch.thresholdMmX100}
               observedMmX100={detail.proposal.rainfallMmX100}
             />
           </div>
-          <p className="mt-4 break-all font-mono text-xs text-muted">
-            Data hash {detail.proposal.dataHash}
+          <p className="mt-3 text-xs text-muted">
+            Observed {formatDateTime(detail.proposal.observedAt)}
+            {detail.proposal.challengeDeadline
+              ? ` · challenge deadline ${formatDateTime(detail.proposal.challengeDeadline)}`
+              : ""}
           </p>
+          <details className="mt-2 text-xs">
+            <summary className="cursor-pointer font-semibold text-blue">Technical details</summary>
+            <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="nb-kv">
+                <dt>Proposal tx</dt>
+                <dd className="break-all font-mono text-xs font-normal">
+                  {detail.proposal.txHash ?? "Not submitted yet"}
+                </dd>
+              </div>
+              <div className="nb-kv">
+                <dt>Data hash</dt>
+                <dd className="break-all font-mono text-xs font-normal">
+                  {detail.proposal.dataHash}
+                </dd>
+              </div>
+            </dl>
+          </details>
         </section>
       ) : null}
 
@@ -310,7 +315,7 @@ export default async function BatchDetailPage({
               {detail.resolution.outcome}
             </span>
           </div>
-          <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
+          <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-3">
             <div className="nb-kv">
               <dt>Method</dt>
               <dd>{detail.resolution.method}</dd>
@@ -318,12 +323,6 @@ export default async function BatchDetailPage({
             <div className="nb-kv">
               <dt>Resolved at</dt>
               <dd>{formatDateTime(detail.resolution.resolvedAt)}</dd>
-            </div>
-            <div className="nb-kv">
-              <dt>Evidence hash</dt>
-              <dd className="break-all font-mono text-xs font-normal">
-                {detail.resolution.evidenceHash}
-              </dd>
             </div>
             <div className="nb-kv">
               <dt>Resolution tx</dt>
@@ -337,9 +336,7 @@ export default async function BatchDetailPage({
 
       {showResolve ? (
         <details className="nb-panel p-5 sm:p-6">
-          <summary className="cursor-pointer font-bold">
-            Admin fallback resolution (ops only)
-          </summary>
+          <summary className="cursor-pointer font-bold">Admin resolution (ops only)</summary>
           <div className="mt-4 border-t-2 border-ink pt-4">
             <ResolvePanel batchId={batch.id} network={detail.network} defaultSource="" />
           </div>
@@ -347,13 +344,10 @@ export default async function BatchDetailPage({
       ) : null}
 
       <section className="nb-panel overflow-hidden">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b-[3px] border-ink bg-paper px-5 py-4">
-          <div>
-            <h2 className="font-display text-2xl leading-none">Merkle payouts</h2>
-            <p className="mt-1 text-sm text-muted">{payouts.note}</p>
-          </div>
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b-[3px] border-ink bg-paper px-5 py-3">
+          <h2 className="font-display text-2xl leading-none">Merkle payouts</h2>
           <span className={`nb-stamp ${PAYOUT_STATUS_TONES[payouts.payoutStatus]}`}>
-            Payout status: {payouts.payoutStatus}
+            {payouts.payoutStatus}
           </span>
         </div>
 
@@ -364,10 +358,8 @@ export default async function BatchDetailPage({
                 <th>Farmer</th>
                 <th>Wallet</th>
                 <th>Payout</th>
-                <th>Leaf hash</th>
-                <th>Proof</th>
                 <th>Proof check</th>
-                <th>Payout status</th>
+                <th>Status</th>
               </tr>
             </thead>
             <tbody>
@@ -381,22 +373,17 @@ export default async function BatchDetailPage({
                     {shortHash(row.wallet)}
                   </td>
                   <td>{formatUsdcAmount(BigInt(row.amountStroops))}</td>
-                  <td className="font-mono text-xs" title={row.leafHash}>
-                    {shortHash(row.leafHash)}
-                  </td>
-                  <td>
-                    <PayoutProof row={row} />
-                  </td>
                   <td>
                     <span
                       className={`nb-stamp ${
-                        row.proofValid
-                          ? "bg-green text-paper-light"
-                          : "bg-red text-paper-light"
+                        row.proofValid ? "bg-green text-paper-light" : "bg-red text-paper-light"
                       }`}
                     >
                       {row.proofValid ? "Matches root" : "Mismatch"}
                     </span>
+                    <div className="mt-1">
+                      <PayoutProof row={row} />
+                    </div>
                   </td>
                   <td>
                     <span className={`nb-stamp ${PAYOUT_STATUS_TONES[row.payoutStatus]}`}>
@@ -409,10 +396,9 @@ export default async function BatchDetailPage({
           </table>
         </div>
 
-        <div className="border-t-[3px] border-ink bg-paper p-4 text-xs text-muted">
-          Claims are submitted by the keeper once the batch triggers, and chain events confirm
-          each payout. Cash-out to mobile money follows confirmed claims.
-        </div>
+        {payouts.payouts.length === 0 ? (
+          <p className="p-5 text-sm text-muted">No enrollments in this batch.</p>
+        ) : null}
       </section>
     </div>
   );

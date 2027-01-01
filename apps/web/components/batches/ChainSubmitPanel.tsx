@@ -85,7 +85,7 @@ export function ChainSubmitPanel({
   async function handleManualSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pastedXdr.trim().length === 0) {
-      setError("Paste the signed envelope first.");
+      setError("Paste the signed transaction first.");
       return;
     }
     await submitSigned(pastedXdr.trim());
@@ -108,7 +108,7 @@ export function ChainSubmitPanel({
       <p className="mt-2 text-sm text-muted">{description}</p>
 
       {step === "done" ? (
-        <div className="mt-5 space-y-4">
+        <div className="mt-4 space-y-3">
           <div className="nb-alert nb-alert-success">
             <p className="font-bold">Submitted to {network}.</p>
             <p className="mt-1 break-all font-mono text-xs">{txHash}</p>
@@ -118,10 +118,10 @@ export function ChainSubmitPanel({
           </button>
         </div>
       ) : (
-        <form onSubmit={handlePrepare} className="mt-5 space-y-4">
+        <form onSubmit={handlePrepare} className="mt-4 space-y-3">
           {children}
           <label className="block">
-            <span className="nb-label">Signing wallet</span>
+            <span className="nb-label">Cooperative wallet</span>
             <input
               required
               value={source}
@@ -130,7 +130,7 @@ export function ChainSubmitPanel({
               placeholder="G..."
               className="nb-input mt-2 font-mono text-xs"
             />
-            <span className="mt-2 block text-xs text-muted">{sourceHint}</span>
+            <span className="mt-1 block text-xs text-muted">{sourceHint}</span>
           </label>
           {step === "idle" || step === "preparing" ? (
             <button type="submit" disabled={busy} className="nb-button">
@@ -140,21 +140,14 @@ export function ChainSubmitPanel({
         </form>
       )}
 
-      {step !== "idle" && step !== "preparing" && step !== "done" ? (
-        <div className="mt-5 space-y-4 border-t-2 border-ink pt-5">
-          <details className="text-xs">
-            <summary className="cursor-pointer font-mono font-semibold text-blue underline decoration-2 underline-offset-2">
-              Review the unsigned envelope
-            </summary>
-            <p className="mt-2 break-all whitespace-pre-wrap border-2 border-ink bg-paper p-3 font-mono text-[11px] text-muted">
-              {unsignedXdr}
-            </p>
-          </details>
+      {step === "ready" || step === "signing" || step === "confirming" ? (
+        <div className="mt-4 space-y-3 border-t-2 border-ink pt-4">
+          <p className="text-sm font-semibold">Transaction ready. Sign it in your wallet.</p>
           <div className="flex flex-wrap gap-3">
             <button type="button" onClick={handleFreighterSign} disabled={busy} className="nb-button">
               {step === "signing" || step === "confirming"
                 ? "Working..."
-                : "Sign in Freighter and submit"}
+                : "Sign with Freighter"}
             </button>
             <button
               type="button"
@@ -165,31 +158,39 @@ export function ChainSubmitPanel({
               Cancel
             </button>
           </div>
-          <form onSubmit={handleManualSubmit} className="space-y-3">
-            <label className="block">
-              <span className="nb-label">Or paste a signed envelope from any wallet</span>
-              <textarea
-                value={pastedXdr}
-                onChange={(event) => setPastedXdr(event.target.value)}
-                disabled={busy}
-                rows={3}
-                placeholder="Signed transaction XDR"
-                className="nb-input mt-2 font-mono text-xs"
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={busy || pastedXdr.trim().length === 0}
-              className="nb-button nb-button-light"
-            >
-              {step === "confirming" ? "Submitting..." : "Submit pasted envelope"}
-            </button>
-          </form>
+          <details className="text-xs">
+            <summary className="cursor-pointer font-semibold text-blue">
+              Other wallet or advanced options
+            </summary>
+            <div className="mt-3 space-y-3">
+              <p className="break-all whitespace-pre-wrap border-2 border-ink bg-paper p-3 font-mono text-[11px] text-muted">
+                {unsignedXdr}
+              </p>
+              <form onSubmit={handleManualSubmit} className="space-y-2">
+                <textarea
+                  value={pastedXdr}
+                  onChange={(event) => setPastedXdr(event.target.value)}
+                  disabled={busy}
+                  rows={3}
+                  aria-label="Signed transaction"
+                  placeholder="Paste signed transaction"
+                  className="nb-input font-mono text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={busy || pastedXdr.trim().length === 0}
+                  className="nb-button nb-button-light nb-button-sm"
+                >
+                  {step === "confirming" ? "Submitting..." : "Submit signed transaction"}
+                </button>
+              </form>
+            </div>
+          </details>
         </div>
       ) : null}
 
       {error !== null ? (
-        <div className="nb-alert nb-alert-danger mt-5" role="alert">
+        <div className="nb-alert nb-alert-danger mt-4" role="alert">
           {error}
         </div>
       ) : null}

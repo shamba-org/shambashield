@@ -188,7 +188,7 @@ function mapBuildError(error: unknown): ApiProblem {
       case "INVALID_INPUT":
         return new ApiProblem(400, "INVALID_TX_INPUT", error.message);
       case "SIMULATION_FAILED":
-        return new ApiProblem(409, "SIMULATION_FAILED", error.message);
+        return new ApiProblem(409, "SIMULATION_FAILED", friendlySimulationError(error.message));
       case "RPC_ERROR":
         return new ApiProblem(502, "CHAIN_RPC_ERROR", error.message);
     }
@@ -201,6 +201,35 @@ function mapBuildError(error: unknown): ApiProblem {
     "INTERNAL_ERROR",
     "Transaction preparation failed unexpectedly.",
   );
+}
+
+const CONTRACT_ERROR_MESSAGES: Record<number, string> = {
+  8: "Enrollment is paused on the contract.",
+  9: "This cooperative wallet is not registered on the contract.",
+  10: "The season dates must be in the future and in the right order.",
+  11: "The batch size is not allowed by the contract.",
+  12: "The payout amount is not allowed by the contract.",
+  13: "The pool does not have enough free capital for this batch.",
+  16: "Another batch already has an open proposal.",
+  17: "The batch is not ready for an observation yet.",
+  18: "The observation window for this batch has closed.",
+  19: "The oracle signatures are not valid.",
+  27: "The challenge window is still open.",
+  28: "The payout would exceed the batch liability.",
+  29: "The batch ID is not valid.",
+};
+
+/** Turn a Soroban contract error code into a plain sentence. */
+function friendlySimulationError(message: string): string {
+  const match = /Error\(Contract, #(\d+)\)/.exec(message);
+  if (match) {
+    const friendly = CONTRACT_ERROR_MESSAGES[Number(match[1])];
+    if (friendly) {
+      return friendly;
+    }
+    return `The contract rejected this transaction (code ${match[1]}).`;
+  }
+  return `The transaction could not be simulated: ${message}`;
 }
 
 function detailOf(error: unknown): string {

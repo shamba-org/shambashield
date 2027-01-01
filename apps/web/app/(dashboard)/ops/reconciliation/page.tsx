@@ -45,7 +45,7 @@ export default async function OpsReconciliationPage() {
         <h1 className="font-display text-4xl leading-none sm:text-5xl">Reconciliation</h1>
         <div className="nb-alert nb-alert-warning">
           <p className="font-bold">Operations access required.</p>
-          <p className="mt-1">This area is limited to allow-listed operations admins.</p>
+          <p className="mt-1">This page is for operations admins only.</p>
         </div>
         <Link href="/batches" className="nb-link text-sm">
           Back to batches
@@ -70,9 +70,8 @@ export default async function OpsReconciliationPage() {
       <div className="flex flex-wrap items-end justify-between gap-4 border-b-[3px] border-ink pb-5">
         <div className="max-w-2xl">
           <h1 className="font-display text-4xl leading-none sm:text-5xl">Reconciliation</h1>
-          <p className="mt-3 text-sm text-muted">
-            Daily chain-vs-database snapshots with the recent alert trail. A non-zero difference
-            means the mirror drifted and needs an explanation.
+          <p className="mt-2 text-sm text-muted">
+            Daily chain-vs-database checks and recent alerts.
           </p>
         </div>
         <Link href="/ops/exceptions" className="nb-button nb-button-light nb-button-sm">
@@ -85,7 +84,7 @@ export default async function OpsReconciliationPage() {
           <h2 className="font-display text-2xl leading-none">Snapshots</h2>
         </div>
         {data.snapshots.length === 0 ? (
-          <p className="p-5 text-sm text-muted">No snapshots yet. The worker records one row per day.</p>
+          <p className="p-5 text-sm text-muted">No snapshots yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="nb-table">
@@ -133,10 +132,7 @@ export default async function OpsReconciliationPage() {
           <h2 className="font-display text-2xl leading-none">Recent alerts</h2>
         </div>
         {data.alerts.length === 0 ? (
-          <p className="p-5 text-sm text-muted">
-            No alerts sent. Stalled batches, low keeper balances, and reconcile differences alert
-            here first.
-          </p>
+          <p className="p-5 text-sm text-muted">No alerts sent.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="nb-table">

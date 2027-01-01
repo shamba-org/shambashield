@@ -18,7 +18,7 @@ export function ChallengePanel({
   return (
     <ChainSubmitPanel
       title="Challenge the proposal"
-      description="Dispute the oracle observation before the challenge deadline. The reason text is hashed and the hash is stored on chain; keep the text for the dispute record."
+      description="Dispute the observation before the deadline. Only the reason hash goes on chain; keep the text for the record."
       network={network}
       defaultSource={defaultSource}
       sourceHint="The cooperative wallet authorizes the challenge."

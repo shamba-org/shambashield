@@ -168,7 +168,7 @@ curl http://localhost:3001/health
 
 Open `http://localhost:3000/sign-in`. Enter the demo email `demo-agent@shambashield.test` and the code printed by `pnpm --filter @shambashield/db db:seed`. Each seed run prints a new single-use code that expires after 24 hours. Run `db:seed` again if you need a new code. Sessions last 12 hours. `OPS_ADMIN_EMAILS` in `.env` lists the emails that can open the operations pages; the example file allows the demo agent. To enable the one-click demo login locally, set `DEMO_LOGIN_EMAIL=demo-agent@shambashield.test` in the API and web environments. The live demo has this enabled.
 
-After sign-in, open `http://localhost:3000/farmers` and upload `tests/fixtures/farmers.csv` (also downloadable at `/farmers.csv` on the live site). The fixture has five fake farmers in one grid cell. Then open `http://localhost:3000/batches` and create a batch. The batch detail screen shows the local Merkle root and payout proofs.
+After sign-in, open `http://localhost:3000/farmers` and upload `tests/fixtures/farmers.csv`. The fixture has five fake farmers in one grid cell. On the live site the same file is prefilled, so the demo needs one click on “Import demo farmers”. Then open `http://localhost:3000/batches` and create a batch. The batch detail screen shows the local Merkle root and payout proofs.
 
 The batch stays in `draft` status. It is not submitted to Testnet, and every payout stays `unconfirmed`. Stop local services with `docker compose down`.
 

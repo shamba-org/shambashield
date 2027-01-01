@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { FarmerImportForm } from "@/components/farmers/FarmerImportForm";
 import { apiFetchAuthed } from "@/lib/api-server";
 import type { FarmerRow, OrganizationSummary } from "@/lib/api-types";
@@ -9,10 +10,20 @@ export const dynamic = "force-dynamic";
 interface PageData {
   org: OrganizationSummary | null;
   farmers: FarmerRow[];
+  sampleCsv: string;
   error: string | null;
 }
 
+async function loadSampleCsv(): Promise<string> {
+  try {
+    return await readFile(join(process.cwd(), "public", "farmers.csv"), "utf8");
+  } catch {
+    return "";
+  }
+}
+
 async function loadData(): Promise<PageData> {
+  const sampleCsv = await loadSampleCsv();
   try {
     const orgs = await apiFetchAuthed<{ organizations: OrganizationSummary[] }>("/api/orgs", {
       cache: "no-store",
@@ -22,73 +33,44 @@ async function loadData(): Promise<PageData> {
       orgs.organizations[0] ??
       null;
     if (org === null) {
-      return { org: null, farmers: [], error: null };
+      return { org: null, farmers: [], sampleCsv, error: null };
     }
     const response = await apiFetchAuthed<{ farmers: FarmerRow[] }>(
       `/api/farmers?orgId=${encodeURIComponent(org.id)}`,
       { cache: "no-store" },
     );
-    return { org, farmers: response.farmers, error: null };
+    return { org, farmers: response.farmers, sampleCsv, error: null };
   } catch (error) {
     return {
       org: null,
       farmers: [],
+      sampleCsv,
       error: error instanceof Error ? error.message : "Could not load farmers.",
     };
   }
 }
 
 export default async function FarmersPage() {
-  const { org, farmers, error } = await loadData();
+  const { org, farmers, sampleCsv, error } = await loadData();
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-5 py-8 sm:px-6 sm:py-10">
-      <div className="border-b-[3px] border-ink pb-5">
+    <div className="mx-auto max-w-6xl space-y-6 px-5 py-8 sm:px-6 sm:py-10">
+      <div className="border-b-[3px] border-ink pb-4">
         <h1 className="font-display text-4xl leading-none sm:text-5xl">Farmers</h1>
-        <p className="mt-3 max-w-2xl text-sm text-muted">
-          Import fake farmer records from CSV. Names and phone numbers are encrypted at rest.
-          Payroll wallets are stored as active payout accounts.
+        <p className="mt-2 text-sm text-muted">
+          Import fake farmer records. Names and phone numbers are encrypted. Fake data only.
         </p>
-      </div>
-
-      <div className="nb-alert nb-alert-info">
-        Signed-in cooperative members only. Use fake data from{" "}
-        <a
-          href="/farmers.csv"
-          download="farmers.csv"
-          className="nb-link font-semibold underline"
-        >
-          Download farmers.csv
-        </a>
-        . Do not upload real farmer data.
       </div>
 
       {error !== null ? (
         <div className="nb-alert nb-alert-danger" role="alert">
-          <p className="font-bold">Could not load the cooperative data.</p>
-          <p className="mt-1">{error}</p>
-          <p className="mt-2">
-            Start PostgreSQL, run{" "}
-            <code className="border-2 border-ink bg-paper-light px-1 font-mono text-xs">
-              pnpm --filter @shambashield/db db:migrate
-            </code>{" "}
-            and{" "}
-            <code className="border-2 border-ink bg-paper-light px-1 font-mono text-xs">
-              pnpm --filter @shambashield/db db:seed
-            </code>
-            , then start the API on port 3001.
-          </p>
+          <p className="font-bold">Could not load farmers.</p>
+          <p className="mt-1">Reload the page in a moment.</p>
         </div>
       ) : null}
 
       {error === null && org === null ? (
-        <div className="nb-alert nb-alert-warning">
-          No cooperative exists yet. Run{" "}
-          <code className="border-2 border-ink bg-paper-light px-1 font-mono text-xs">
-            pnpm --filter @shambashield/db db:seed
-          </code>{" "}
-          to create the local demo cooperative, then reload this page.
-        </div>
+        <div className="nb-alert nb-alert-warning">No cooperative found for this account.</div>
       ) : null}
 
       {org !== null ? (
@@ -97,42 +79,31 @@ export default async function FarmersPage() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="font-display text-2xl leading-none">{org.name}</h2>
-                <p className="mt-2 text-sm text-muted">
-                  {org.region}, {org.country}. Settlement wallet{" "}
-                  <span className="font-mono text-xs text-ink">{org.settlementAddress}</span>
+                <p className="mt-1 text-xs text-muted">
+                  {org.region}, {org.country}
                 </p>
               </div>
               <span className="nb-stamp bg-green text-paper-light">{org.status}</span>
             </div>
-            <div className="mt-6 border-t-2 border-ink pt-5">
-              <h3 className="font-bold">Import farmers from CSV</h3>
+            <div className="mt-5 border-t-2 border-ink pt-4">
+              <h3 className="font-bold">Import demo farmers</h3>
               <p className="mt-1 text-xs text-muted">
-                Required columns: external_ref, full_name, phone, lat, lon, payout_address,
-                payout_provider, consent_version, consent_language, consent_method,
-                consent_captured_at.
+                The sample file is loaded. One click adds 5 fake farmers in one grid cell.
               </p>
-              <div className="mt-4">
-                <FarmerImportForm orgId={org.id} />
+              <div className="mt-3">
+                <FarmerImportForm orgId={org.id} sampleCsv={sampleCsv} />
               </div>
             </div>
           </section>
 
           <section className="nb-panel overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-ink bg-paper px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-ink bg-paper px-5 py-3">
               <h2 className="font-display text-2xl leading-none">Imported farmers</h2>
               <span className="nb-stamp bg-paper-light">{farmers.length} records</span>
             </div>
             {farmers.length === 0 ? (
               <p className="p-5 text-sm text-muted">
-                No farmers imported yet. Upload{" "}
-                <a
-                  href="/farmers.csv"
-                  download="farmers.csv"
-                  className="nb-link font-semibold underline"
-                >
-                  farmers.csv
-                </a>{" "}
-                to add five fake farmers in one grid cell.
+                No farmers yet. Use “Import demo farmers” above to add five.
               </p>
             ) : (
               <div className="overflow-x-auto">
@@ -169,12 +140,6 @@ export default async function FarmersPage() {
               </div>
             )}
           </section>
-
-          <div>
-            <Link href="/batches" className="nb-button">
-              Go to batches
-            </Link>
-          </div>
         </>
       ) : null}
     </div>

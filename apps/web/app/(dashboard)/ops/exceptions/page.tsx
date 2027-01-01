@@ -55,10 +55,7 @@ export default async function OpsExceptionsPage() {
         <h1 className="font-display text-4xl leading-none sm:text-5xl">Operations</h1>
         <div className="nb-alert nb-alert-warning">
           <p className="font-bold">Operations access required.</p>
-          <p className="mt-1">
-            This area is limited to allow-listed operations admins. Cooperative members use the
-            batches and farmers workspaces instead.
-          </p>
+          <p className="mt-1">This page is for operations admins only.</p>
         </div>
         <Link href="/batches" className="nb-link text-sm">
           Back to batches
@@ -86,9 +83,8 @@ export default async function OpsExceptionsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4 border-b-[3px] border-ink pb-5">
         <div className="max-w-2xl">
           <h1 className="font-display text-4xl leading-none sm:text-5xl">Operations</h1>
-          <p className="mt-3 text-sm text-muted">
-            Pool, sync, and payout queue health on {health.network}. IDs and codes only; no
-            farmer PII on this page.
+          <p className="mt-2 text-sm text-muted">
+            Pool, sync, and payout queue health on {health.network}.
           </p>
         </div>
         <Link href="/ops/reconciliation" className="nb-button nb-button-light nb-button-sm">
@@ -182,10 +178,7 @@ export default async function OpsExceptionsPage() {
           </span>
         </div>
         {totalOpen === 0 ? (
-          <p className="p-5 text-sm text-muted">
-            Nothing needs manual review. Failed claims, declined cash-outs, and exhausted
-            enrollments land here.
-          </p>
+          <p className="p-5 text-sm text-muted">Nothing needs manual review.</p>
         ) : (
           <div className="space-y-8 p-5">
             {exceptions.enrollments.length > 0 ? (

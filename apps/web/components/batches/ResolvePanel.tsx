@@ -19,7 +19,7 @@ export function ResolvePanel({
   return (
     <ChainSubmitPanel
       title="Admin resolve (ops only)"
-      description="Fallback resolution when the oracle path stalls. Only allow-listed operations admins can submit; everyone else sees an error."
+      description="Fallback resolution when the oracle path stalls. Operations admins only."
       network={network}
       defaultSource={defaultSource}
       sourceHint="The admin wallet authorizes the resolution."

@@ -15,10 +15,10 @@ export function RegisterBatchPanel({
   return (
     <ChainSubmitPanel
       title="Register on Testnet"
-      description="Build the cooperative-signed registration envelope, sign it in a Stellar wallet, and submit it. Chain sync picks up the on-chain batch ID from the registration event."
+      description="Sign with the cooperative wallet to register this batch. Chain sync adds the on-chain batch ID after the transaction confirms."
       network={network}
       defaultSource={defaultSource}
-      sourceHint="The cooperative wallet pays the fee and authorizes the batch."
+      sourceHint="Prefilled with the cooperative wallet. It pays the fee and authorizes the batch."
       prepareLabel="Prepare registration"
       prepare={(source) => prepareBatchAction(batchId, source)}
       confirm={(signedXdr) => confirmBatchAction(batchId, signedXdr)}

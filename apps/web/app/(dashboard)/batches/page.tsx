@@ -75,52 +75,35 @@ export default async function BatchesPage() {
   const gridCells = [...new Set(activeFarmers.map((farmer) => farmer.gridCellId))].sort();
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-5 py-8 sm:px-6 sm:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b-[3px] border-ink pb-5">
-        <div className="max-w-2xl">
+    <div className="mx-auto max-w-6xl space-y-6 px-5 py-8 sm:px-6 sm:py-10">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b-[3px] border-ink pb-4">
+        <div>
           <h1 className="font-display text-4xl leading-none sm:text-5xl">Cover batches</h1>
-          <p className="mt-3 text-sm text-muted">
-            Create a draft batch from active farmers in one grid cell. The batch gets a Merkle
-            payout preview; open it to register on Testnet with the cooperative wallet.
+          <p className="mt-2 text-sm text-muted">
+            Create a batch, then register it on Testnet with the cooperative wallet.
           </p>
         </div>
         <span className="nb-stamp bg-yellow">Network {network}</span>
       </div>
 
-      <div className="nb-alert nb-alert-warning">
-        Network configured: <strong>{network}</strong>. A created batch stays in draft status
-        until an org admin registers it on chain from the batch page.
-      </div>
-
       {error !== null ? (
         <div className="nb-alert nb-alert-danger" role="alert">
           <p className="font-bold">Could not load batches.</p>
-          <p className="mt-1">{error}</p>
-          <p className="mt-2">
-            Check that PostgreSQL is running with the migration and seed, and that the API is on
-            port 3001.
-          </p>
+          <p className="mt-1">Reload the page in a moment.</p>
         </div>
       ) : null}
 
       {error === null && org === null ? (
-        <div className="nb-alert nb-alert-warning">
-          No cooperative exists yet. Run{" "}
-          <code className="border-2 border-ink bg-paper-light px-1 font-mono text-xs">
-            pnpm --filter @shambashield/db db:seed
-          </code>{" "}
-          to create the local demo cooperative.
-        </div>
+        <div className="nb-alert nb-alert-warning">No cooperative found for this account.</div>
       ) : null}
 
       {org !== null ? (
         <section className="nb-panel p-5 sm:p-6">
-          <h2 className="font-display text-2xl leading-none">Create a batch for {org.name}</h2>
-          <p className="mt-2 text-sm text-muted">
-            Every active farmer in the selected grid cell enters the batch. The payout list is
-            frozen when you create the draft.
+          <h2 className="font-display text-2xl leading-none">New batch</h2>
+          <p className="mt-1 text-xs text-muted">
+            Every active farmer in the grid cell joins the batch. Fake Testnet data only.
           </p>
-          <div className="mt-5">
+          <div className="mt-4">
             <BatchCreateForm orgId={org.id} gridCells={gridCells} farmers={farmers} />
           </div>
         </section>
@@ -128,13 +111,13 @@ export default async function BatchesPage() {
 
       {org !== null ? (
         <section className="nb-panel overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-ink bg-paper px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-ink bg-paper px-5 py-3">
             <h2 className="font-display text-2xl leading-none">Batches</h2>
-            <span className="nb-stamp bg-paper-light">{batches.length} created</span>
+            <span className="nb-stamp bg-paper-light">{batches.length} total</span>
           </div>
           {batches.length === 0 ? (
             <p className="p-5 text-sm text-muted">
-              No batches yet. Import farmers, then create the first local draft batch.
+              No batches yet. Import farmers, then create the first batch.
             </p>
           ) : (
             <div className="overflow-x-auto">
@@ -142,9 +125,8 @@ export default async function BatchesPage() {
                 <thead>
                   <tr>
                     <th>Season</th>
-                    <th>Grid cell</th>
                     <th>Farmers</th>
-                    <th>Payout</th>
+                    <th>Payout each</th>
                     <th>Total liability</th>
                     <th>Status</th>
                     <th>Created</th>
@@ -158,10 +140,9 @@ export default async function BatchesPage() {
                           {batch.seasonName}
                         </Link>
                         <p className="mt-1 font-mono text-xs text-muted">
-                          threshold {formatMmX100(batch.thresholdMmX100)} mm
+                          {batch.gridCellId} · below {formatMmX100(batch.thresholdMmX100)} mm
                         </p>
                       </td>
-                      <td className="font-mono text-xs">{batch.gridCellId}</td>
                       <td>{batch.enrollmentCount}</td>
                       <td>{formatUsdcFromStroops(BigInt(batch.payoutAmountStroops))} USDC</td>
                       <td>{formatUsdcFromStroops(BigInt(batch.totalLiabilityStroops))} USDC</td>
@@ -175,7 +156,7 @@ export default async function BatchesPage() {
                       </td>
                       <td className="text-xs text-muted">
                         {formatDateTime(batch.createdAt)}
-                        <p className="mt-1 font-mono text-[11px] text-muted">
+                        <p className="mt-1 font-mono text-[11px]">
                           {batch.merkleRoot === null ? "no root" : shortHash(batch.merkleRoot)}
                         </p>
                       </td>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
@@ -11,7 +12,7 @@ import { createBatchAction } from "@/lib/actions";
 import type { FarmerRow } from "@/lib/api-types";
 
 const DATE_ORDER_ERROR =
-  "Evaluation date must be after the season end date, and season end must be after season start.";
+  "Evaluation date must be after season end, and season end after season start.";
 const THRESHOLD_ERROR =
   "Rainfall threshold must be more than 0 mm, with up to 2 decimal places.";
 
@@ -34,13 +35,11 @@ export function BatchCreateForm({
   const router = useRouter();
   const [seasonName, setSeasonName] = useState("2027 Long Rains Demo");
   const [gridCellId, setGridCellId] = useState(gridCells[0] ?? "");
-  const [timezone, setTimezone] = useState("Africa/Nairobi");
   const [seasonStart, setSeasonStart] = useState(() => defaultDate(30));
   const [seasonEnd, setSeasonEnd] = useState(() => defaultDate(150));
   const [evaluationAt, setEvaluationAt] = useState(() => defaultDate(165));
   const [thresholdMm, setThresholdMm] = useState("80");
   const [payoutUsdc, setPayoutUsdc] = useState("10");
-  const [premiumUsdc, setPremiumUsdc] = useState("0");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -83,13 +82,13 @@ export function BatchCreateForm({
         orgId,
         seasonName: seasonName.trim(),
         gridCellId,
-        timezone: timezone.trim(),
+        timezone: "Africa/Nairobi",
         seasonStart: `${seasonStart}T00:00:00Z`,
         seasonEnd: `${seasonEnd}T23:59:59Z`,
         evaluationAt: `${evaluationAt}T23:59:59Z`,
         thresholdMmX100,
         payoutAmountStroops: parseUsdcToStroops(payoutUsdc).toString(),
-        premiumStroops: parseUsdcToStroops(premiumUsdc.trim() === "" ? "0" : premiumUsdc).toString(),
+        premiumStroops: "0",
       };
       const result = await createBatchAction(payload);
       if (!result.ok) {
@@ -108,15 +107,17 @@ export function BatchCreateForm({
   if (gridCells.length === 0) {
     return (
       <div className="nb-alert nb-alert-warning">
-        No active farmers are in this cooperative yet. Import the sample CSV on the Farmers
-        screen, then come back to create a batch.
+        <p>No farmers in this cooperative yet.</p>
+        <Link href="/farmers" className="nb-button nb-button-sm mt-3">
+          Import demo farmers
+        </Link>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <label className="block">
           <span className="nb-label">Season name</span>
           <input
@@ -135,27 +136,28 @@ export function BatchCreateForm({
           >
             {gridCells.map((cell) => (
               <option key={cell} value={cell}>
-                {cell} ({activeFarmers.filter((farmer) => farmer.gridCellId === cell).length} farmers)
+                {cell} ({activeFarmers.filter((farmer) => farmer.gridCellId === cell).length})
               </option>
             ))}
           </select>
         </label>
         <label className="block">
-          <span className="nb-label">Timezone</span>
-          <input
-            required
-            value={timezone}
-            onChange={(event) => setTimezone(event.target.value)}
-            className="nb-input mt-2"
-          />
-        </label>
-        <label className="block">
-          <span className="nb-label">Rainfall threshold (mm)</span>
+          <span className="nb-label">Rainfall trigger (mm)</span>
           <input
             required
             inputMode="decimal"
             value={thresholdMm}
             onChange={(event) => setThresholdMm(event.target.value)}
+            className="nb-input mt-2"
+          />
+        </label>
+        <label className="block">
+          <span className="nb-label">Payout per farmer (USDC)</span>
+          <input
+            required
+            inputMode="decimal"
+            value={payoutUsdc}
+            onChange={(event) => setPayoutUsdc(event.target.value)}
             className="nb-input mt-2"
           />
         </label>
@@ -189,48 +191,12 @@ export function BatchCreateForm({
             className="nb-input mt-2"
           />
         </label>
-        <label className="block">
-          <span className="nb-label">Payout per farmer (USDC)</span>
-          <input
-            required
-            inputMode="decimal"
-            value={payoutUsdc}
-            onChange={(event) => setPayoutUsdc(event.target.value)}
-            className="nb-input mt-2"
-          />
-        </label>
-        <label className="block">
-          <span className="nb-label">Premium (USDC, optional)</span>
-          <input
-            inputMode="decimal"
-            value={premiumUsdc}
-            onChange={(event) => setPremiumUsdc(event.target.value)}
-            className="nb-input mt-2"
-          />
-        </label>
       </div>
 
-      <div className="nb-panel-flat bg-yellow p-4 text-sm">
-        <p className="font-bold">Preview before you create</p>
-        <dl className="mt-3 grid gap-4 sm:grid-cols-2">
-          <div>
-            <dt className="font-mono text-xs">Trigger rule</dt>
-            <dd className="mt-1 font-semibold">Rainfall is strictly below {thresholdMm || "?"} mm</dd>
-          </div>
-          <div>
-            <dt className="font-mono text-xs">Enrolled farmers</dt>
-            <dd className="mt-1 font-semibold">{eligibleCount} active farmers in this grid cell</dd>
-          </div>
-          <div>
-            <dt className="font-mono text-xs">Total liability</dt>
-            <dd className="mt-1 font-semibold">{previewLiability}</dd>
-          </div>
-          <div>
-            <dt className="font-mono text-xs">Chain status</dt>
-            <dd className="mt-1 font-semibold">Local draft only. Not submitted to Testnet.</dd>
-          </div>
-        </dl>
-      </div>
+      <p className="border-l-4 border-ink pl-3 text-sm font-semibold">
+        {eligibleCount} farmers · pays if rain is below {thresholdMm || "?"} mm · total{" "}
+        {previewLiability}
+      </p>
 
       {error !== null ? (
         <div className="nb-alert nb-alert-danger" role="alert">
@@ -239,7 +205,7 @@ export function BatchCreateForm({
       ) : null}
 
       <button type="submit" disabled={isSubmitting || eligibleCount === 0} className="nb-button">
-        {isSubmitting ? "Creating local draft..." : "Create batch and build Merkle preview"}
+        {isSubmitting ? "Creating..." : "Create draft batch"}
       </button>
     </form>
   );

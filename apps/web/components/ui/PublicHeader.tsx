@@ -11,19 +11,12 @@ export function PublicHeader({ network }: { network?: string }) {
           ShambaShield
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href="/public"
-            className="text-sm font-semibold text-paper-light hover:text-yellow"
-          >
+          <Link href="/public" className="text-sm font-semibold text-paper-light hover:text-yellow">
             Public ledger
           </Link>
-          {network ? (
-            <span className="font-mono text-xs text-paper-light/70">
-              {network}
-            </span>
-          ) : null}
+          {network ? <span className="font-mono text-xs text-paper-light/70">{network}</span> : null}
           <Link href="/sign-in" className="nb-button nb-button-light nb-button-sm">
-            Cooperative sign-in
+            Sign in
           </Link>
         </div>
       </div>
