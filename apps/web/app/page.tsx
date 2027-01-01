@@ -383,6 +383,9 @@ export default async function LandingPage() {
             >
               Download icon (PNG)
             </a>
+            <a href="/farmers.csv" download="farmers.csv" className="hover:text-yellow">
+              Download sample farmers CSV
+            </a>
           </div>
         </div>
       </footer>

@@ -53,9 +53,13 @@ export default async function FarmersPage() {
 
       <div className="nb-alert nb-alert-info">
         Signed-in cooperative members only. Use fake data from{" "}
-        <code className="border-2 border-ink bg-paper-light px-1 font-mono text-xs">
-          tests/fixtures/farmers.csv
-        </code>
+        <a
+          href="/farmers.csv"
+          download="farmers.csv"
+          className="nb-link font-semibold underline"
+        >
+          Download farmers.csv
+        </a>
         . Do not upload real farmer data.
       </div>
 
@@ -121,9 +125,13 @@ export default async function FarmersPage() {
             {farmers.length === 0 ? (
               <p className="p-5 text-sm text-muted">
                 No farmers imported yet. Upload{" "}
-                <code className="border-2 border-ink bg-paper-light px-1 font-mono text-xs">
-                  tests/fixtures/farmers.csv
-                </code>{" "}
+                <a
+                  href="/farmers.csv"
+                  download="farmers.csv"
+                  className="nb-link font-semibold underline"
+                >
+                  farmers.csv
+                </a>{" "}
                 to add five fake farmers in one grid cell.
               </p>
             ) : (
