@@ -42,7 +42,7 @@ export default async function SignInPage() {
               <>
                 <h2 className="font-display text-3xl leading-none">Open the demo workspace</h2>
                 <p className="mt-2 text-sm text-muted">
-                  Shared demo account. No sign-up or code needed.
+                  Shared read-only demo account. No sign-up or code needed.
                 </p>
                 <div className="mt-5">
                   <DemoLoginButton

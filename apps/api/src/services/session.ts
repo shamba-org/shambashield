@@ -174,6 +174,12 @@ export interface LoginResult {
   expiresAt: string;
 }
 
+function toSessionUser(row: { id: string; email: string; readOnly: boolean }): SessionUser {
+  return row.readOnly
+    ? { userId: row.id, email: row.email, readOnly: true }
+    : { userId: row.id, email: row.email };
+}
+
 /** Redeem one invite code for a 12-hour session token. */
 export async function loginWithCode(
   db: Database,
@@ -188,7 +194,12 @@ export async function loginWithCode(
   await throttle.check(throttleKey);
 
   const userRows = await db
-    .select({ id: users.id, email: users.email, status: users.status })
+    .select({
+      id: users.id,
+      email: users.email,
+      status: users.status,
+      readOnly: users.readOnly,
+    })
     .from(users)
     .where(eq(users.email, normalized))
     .limit(1);
@@ -236,10 +247,11 @@ export async function loginWithCode(
     metadata: {},
   });
 
-  const token = await signSessionToken(secret, { userId: user.id, email: user.email });
+  const sessionUser = toSessionUser(user);
+  const token = await signSessionToken(secret, sessionUser);
   return {
     token,
-    user: { userId: user.id, email: user.email },
+    user: sessionUser,
     expiresAt: new Date(Date.now() + TOKEN_TTL_HOURS * 3_600_000).toISOString(),
   };
 }
@@ -252,12 +264,17 @@ export async function loginAsDemoUser(
 ): Promise<LoginResult> {
   const normalized = email.trim().toLowerCase();
   const userRows = await db
-    .select({ id: users.id, email: users.email, status: users.status })
+    .select({
+      id: users.id,
+      email: users.email,
+      status: users.status,
+      readOnly: users.readOnly,
+    })
     .from(users)
     .where(eq(users.email, normalized))
     .limit(1);
   const user = userRows[0];
-  if (user === undefined || user.status === "disabled") {
+  if (user === undefined || user.status === "disabled" || !user.readOnly) {
     throw new ApiProblem(404, "DEMO_LOGIN_UNAVAILABLE", "Demo workspace is not available.");
   }
   if (user.status === "invited") {
@@ -272,16 +289,20 @@ export async function loginAsDemoUser(
     entityId: user.id,
     metadata: {},
   });
-  const token = await signSessionToken(secret, { userId: user.id, email: user.email });
+  const sessionUser = toSessionUser(user);
+  const token = await signSessionToken(secret, sessionUser);
   return {
     token,
-    user: { userId: user.id, email: user.email },
+    user: sessionUser,
     expiresAt: new Date(Date.now() + TOKEN_TTL_HOURS * 3_600_000).toISOString(),
   };
 }
 
 export async function signSessionToken(secret: string, user: SessionUser): Promise<string> {
-  return new SignJWT({ email: user.email })
+  return new SignJWT({
+    email: user.email,
+    ...(user.readOnly === true ? { readOnly: true } : {}),
+  })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(user.userId)
     .setIssuer(TOKEN_ISSUER)
@@ -306,10 +327,17 @@ export function createJwtVerifier(secret: string, db?: Database): SessionVerifie
           return null;
         }
         if (!db) {
-          return { userId, email: payload["email"] };
+          return payload["readOnly"] === true
+            ? { userId, email: payload["email"], readOnly: true }
+            : { userId, email: payload["email"] };
         }
         const rows = await db
-          .select({ id: users.id, email: users.email, status: users.status })
+          .select({
+            id: users.id,
+            email: users.email,
+            status: users.status,
+            readOnly: users.readOnly,
+          })
           .from(users)
           .where(eq(users.id, userId))
           .limit(1);
@@ -317,7 +345,7 @@ export function createJwtVerifier(secret: string, db?: Database): SessionVerifie
         if (!row || row.status !== "active") {
           return null;
         }
-        return { userId: row.id, email: row.email };
+        return toSessionUser(row);
       } catch {
         return null;
       }

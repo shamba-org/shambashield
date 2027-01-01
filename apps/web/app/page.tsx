@@ -190,7 +190,7 @@ export default async function LandingPage() {
               Try the demo workspace.
             </h2>
             <p className="mt-2 text-sm text-muted">
-              One click. Shared demo account. Fake farmers, batches, and proofs.
+              One click. Shared read-only demo account. Fake farmers, batches, and proofs.
             </p>
           </div>
           {demoEmail !== null ? (

@@ -4,7 +4,11 @@ import { ApiProblem } from "../lib/http.ts";
 export interface SessionUser {
   userId: string;
   email: string;
+  /** Present and true only for a read-only demo account. */
+  readOnly?: boolean;
 }
+
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 /**
  * Session verification. Production verifies the API's own JWTs;
@@ -54,6 +58,13 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
     }
     if (!session) {
       throw new ApiProblem(401, "UNAUTHORIZED", "A valid session token is required.");
+    }
+    if (session.readOnly === true && MUTATING_METHODS.has(request.method.toUpperCase())) {
+      throw new ApiProblem(
+        403,
+        "READ_ONLY_SESSION",
+        "This shared demo session is read-only. Sign in with your own account to make changes.",
+      );
     }
     request.user = session;
   });

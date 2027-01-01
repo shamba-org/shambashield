@@ -4,6 +4,7 @@ import { FarmerImportForm } from "@/components/farmers/FarmerImportForm";
 import { apiFetchAuthed } from "@/lib/api-server";
 import type { FarmerRow, OrganizationSummary } from "@/lib/api-types";
 import { shortHash } from "@/lib/format";
+import { getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,11 @@ async function loadData(): Promise<PageData> {
 }
 
 export default async function FarmersPage() {
-  const { org, farmers, sampleCsv, error } = await loadData();
+  const [{ org, farmers, sampleCsv, error }, session] = await Promise.all([
+    loadData(),
+    getSession(),
+  ]);
+  const readOnly = session?.readOnly === true;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-5 py-8 sm:px-6 sm:py-10">
@@ -87,12 +92,21 @@ export default async function FarmersPage() {
             </div>
             <div className="mt-5 border-t-2 border-ink pt-4">
               <h3 className="font-bold">Import demo farmers</h3>
-              <p className="mt-1 text-xs text-muted">
-                The sample file is loaded. One click adds 5 fake farmers in one grid cell.
-              </p>
-              <div className="mt-3">
-                <FarmerImportForm orgId={org.id} sampleCsv={sampleCsv} />
-              </div>
+              {readOnly ? (
+                <p className="mt-1 text-sm text-muted">
+                  This shared demo session is read-only. Sign in with your own account to import
+                  farmers.
+                </p>
+              ) : (
+                <>
+                  <p className="mt-1 text-xs text-muted">
+                    The sample file is loaded. One click adds 5 fake farmers in one grid cell.
+                  </p>
+                  <div className="mt-3">
+                    <FarmerImportForm orgId={org.id} sampleCsv={sampleCsv} />
+                  </div>
+                </>
+              )}
             </div>
           </section>
 

@@ -71,7 +71,7 @@ function parseCalendarDate(value: string, label: string): number {
   return time;
 }
 
-function validateQuery(query: SeasonalRainfallQuery): void {
+export function validateWeatherQuery(query: SeasonalRainfallQuery): void {
   if (!query.gridCellId || query.gridCellId.trim() === "") {
     throw new SnapshotError("gridCellId must be non-empty.");
   }
@@ -97,7 +97,7 @@ function resolveSnapshotPath(snapshotDir: string, source: string, query: Seasona
   return file;
 }
 
-function parseDaily(
+export function parseDaily(
   daily: unknown,
   expectedDates: readonly string[],
 ): { values: MmX100[]; total: MmX100 } {
@@ -157,7 +157,7 @@ export async function readSnapshotFile(
   options: SnapshotReadOptions,
 ): Promise<SeasonalRainfallResult> {
   const { snapshotDir, expectedSource, expectedDatasetVersion, query } = options;
-  validateQuery(query);
+  validateWeatherQuery(query);
   const file = resolveSnapshotPath(snapshotDir, expectedSource, query);
   let raw: Buffer;
   try {

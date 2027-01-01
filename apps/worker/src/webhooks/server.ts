@@ -17,6 +17,7 @@ import {
 import { canApplyStatus, mapAnchorStatus } from "../payouts/status.ts";
 import type { WorkerEnv } from "../env.ts";
 
+export const HEALTH_PATH = "/health";
 export const ANCHOR_WEBHOOK_PATH = "/webhooks/anchor";
 export const ANCHOR_SIGNATURE_HEADER = "x-anchor-signature";
 export const ANCHOR_TIMESTAMP_HEADER = "x-anchor-timestamp";
@@ -135,6 +136,20 @@ export function createAnchorWebhookHandler(
   return async (request, response) => {
     try {
       const path = new URL(request.url ?? "/", "http://worker.local").pathname;
+      if (path === HEALTH_PATH) {
+        if (request.method !== "GET") {
+          response.setHeader("allow", "GET");
+          sendJson(response, 405, { error: "METHOD_NOT_ALLOWED" });
+          return;
+        }
+        sendJson(response, 200, {
+          status: "ok",
+          service: "worker",
+          network: options.network,
+          anchorConfigured: adapter !== null,
+        });
+        return;
+      }
       if (path !== ANCHOR_WEBHOOK_PATH) {
         sendJson(response, 404, { error: "NOT_FOUND" });
         return;
@@ -290,8 +305,9 @@ export async function startAnchorWebhookServer(
   const url = `http://${host}:${boundPort}`;
   logger({
     level: "info",
-    message: "Anchor webhook server listening",
-    url: `${url}${ANCHOR_WEBHOOK_PATH}`,
+    message: "Worker HTTP server listening",
+    healthUrl: `${url}${HEALTH_PATH}`,
+    webhookUrl: `${url}${ANCHOR_WEBHOOK_PATH}`,
     network: options.network,
   });
 

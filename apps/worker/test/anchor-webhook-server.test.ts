@@ -224,7 +224,7 @@ describe("anchor webhook server", () => {
 });
 
 describe("anchor webhook server guards", () => {
-  it("returns 503 when anchor settings are blank", async () => {
+  it("returns 503 when anchor settings are blank and still serves health", async () => {
     const fixture = fakeStore();
     const server = await startAnchorWebhookServer({
       anchor: null,
@@ -242,6 +242,15 @@ describe("anchor webhook server guards", () => {
       });
       expect(response.status).toBe(503);
       await expect(response.json()).resolves.toStrictEqual({ error: "ANCHOR_NOT_CONFIGURED" });
+
+      const health = await fetch(`${server.url}/health`);
+      expect(health.status).toBe(200);
+      await expect(health.json()).resolves.toStrictEqual({
+        status: "ok",
+        service: "worker",
+        network: "testnet",
+        anchorConfigured: false,
+      });
     } finally {
       await server.stop();
     }

@@ -9,6 +9,7 @@ import type {
   OrganizationSummary,
 } from "@/lib/api-types";
 import { formatDateTime, shortHash } from "@/lib/format";
+import { getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -70,7 +71,11 @@ async function loadData(): Promise<PageData> {
 }
 
 export default async function BatchesPage() {
-  const { org, batches, farmers, network, error } = await loadData();
+  const [{ org, batches, farmers, network, error }, session] = await Promise.all([
+    loadData(),
+    getSession(),
+  ]);
+  const readOnly = session?.readOnly === true;
   const activeFarmers = farmers.filter((farmer) => farmer.status === "active");
   const gridCells = [...new Set(activeFarmers.map((farmer) => farmer.gridCellId))].sort();
 
@@ -97,7 +102,14 @@ export default async function BatchesPage() {
         <div className="nb-alert nb-alert-warning">No cooperative found for this account.</div>
       ) : null}
 
-      {org !== null ? (
+      {org !== null && readOnly ? (
+        <div className="nb-alert nb-alert-info">
+          This shared demo session is read-only. You can open batches and inspect proofs, but you
+          cannot create or change records.
+        </div>
+      ) : null}
+
+      {org !== null && !readOnly ? (
         <section className="nb-panel p-5 sm:p-6">
           <h2 className="font-display text-2xl leading-none">New batch</h2>
           <p className="mt-1 text-xs text-muted">

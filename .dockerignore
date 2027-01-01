@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+node_modules
+**/node_modules
+.next
+**/.next
+tmp
+snapshots
+packages/contracts/target
+docs/screenshots

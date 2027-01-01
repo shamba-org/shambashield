@@ -10,6 +10,7 @@ import {
 } from "@shambashield/stellar";
 import { z } from "zod";
 import { drizzleAlertStore } from "./chain/alert-store.ts";
+import { drizzleChainTxStore } from "./chain/idempotency.ts";
 import { drizzleChainSyncStore } from "./chain/store.ts";
 import { drizzleReconcileStore } from "./chain/reconcile-store.ts";
 import { drizzleJobCandidates } from "./job-candidates.ts";
@@ -34,6 +35,8 @@ import { drizzleClaimKeeperStore } from "./payouts/store.ts";
 import type { OracleSignerEndpoint } from "./oracle/signer-client.ts";
 import type { WorkerEnv } from "./env.ts";
 import { createChirpsProvider } from "./weather/chirps.ts";
+import { createLiveChirpsProvider } from "./weather/live-chirps.ts";
+import { createLiveNasaPowerProvider } from "./weather/live-nasa-power.ts";
 import { createNasaPowerProvider } from "./weather/nasa-power.ts";
 import { drizzleProposalStore, drizzleWeatherStore } from "./weather/store.ts";
 
@@ -262,13 +265,22 @@ export function buildJobHandlers(db: Database, env: WorkerEnv): JobHandlers {
   const weatherStore = drizzleWeatherStore(db);
   const proposalStore = drizzleProposalStore(db);
   const chainStore = drizzleChainSyncStore(db);
+  const chainTxStore = drizzleChainTxStore(db);
   const claimStore = drizzleClaimKeeperStore(db);
   const cashoutStore = drizzleCashoutStore(db);
   const reconcileStore = drizzleReconcileStore(db);
   const alertStore = drizzleAlertStore(db);
 
-  const primary = createChirpsProvider(settings.snapshotDir);
-  const check = createNasaPowerProvider(settings.snapshotDir);
+  const liveWeather =
+    env.WEATHER_MODE === "live"
+      ? { timeoutMs: env.WEATHER_HTTP_TIMEOUT_MS }
+      : null;
+  const primary = liveWeather
+    ? createLiveChirpsProvider(settings.snapshotDir, liveWeather)
+    : createChirpsProvider(settings.snapshotDir);
+  const check = liveWeather
+    ? createLiveNasaPowerProvider(settings.snapshotDir, liveWeather)
+    : createNasaPowerProvider(settings.snapshotDir);
   const poolClient = new CoverPoolClient(settings.stellar);
   const rpcServer = new rpc.Server(settings.stellar.rpcUrl);
   const horizon = new Horizon.Server(settings.horizonUrl);
@@ -313,6 +325,7 @@ export function buildJobHandlers(db: Database, env: WorkerEnv): JobHandlers {
         keeperAddress: keeper.publicKey(),
         keeperKeypair: keeper,
         signerEndpoints,
+        chainStore: chainTxStore,
         now,
       }),
     );
@@ -336,6 +349,7 @@ export function buildJobHandlers(db: Database, env: WorkerEnv): JobHandlers {
         stellarConfig: settings.stellar,
         keeperAddress: keeper.publicKey(),
         keeperKeypair: keeper,
+        chainStore: chainTxStore,
         now,
       }),
     );
@@ -368,6 +382,7 @@ export function buildJobHandlers(db: Database, env: WorkerEnv): JobHandlers {
         config: settings.stellar,
         keeper,
         submitServer: rpcServer,
+        chainStore: chainTxStore,
         batchId: id,
         now,
       }),

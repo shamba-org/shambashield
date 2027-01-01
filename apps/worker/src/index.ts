@@ -25,16 +25,15 @@ let webhookServer: Awaited<ReturnType<typeof startAnchorWebhookServer>> | null =
 try {
   runtime = await startWorkerRuntime({ env, db: dbHandle.db, boss });
   const settings = buildWorkerSettings(env);
-  // The webhook listener runs only when the anchor partner is configured.
-  if (settings.anchor) {
-    webhookServer = await startAnchorWebhookServer({
-      anchor: settings.anchor,
-      network: env.STELLAR_NETWORK,
-      store: drizzleCashoutStore(dbHandle.db),
-      host: env.WORKER_HTTP_HOST,
-      port: env.WORKER_HTTP_PORT,
-    });
-  }
+  // The HTTP listener always starts for GET /health. The anchor webhook
+  // route returns 503 until all four ANCHOR_* values are configured.
+  webhookServer = await startAnchorWebhookServer({
+    anchor: settings.anchor,
+    network: env.STELLAR_NETWORK,
+    store: drizzleCashoutStore(dbHandle.db),
+    host: env.WORKER_HTTP_HOST,
+    port: env.WORKER_HTTP_PORT,
+  });
 } catch (error) {
   console.error(
     JSON.stringify({

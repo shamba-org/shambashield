@@ -5,6 +5,11 @@
 # This script only ever targets Testnet. It refuses to run when the
 # environment points at Mainnet.
 #
+# Deploy and initialize are separate transactions. If initialize fails,
+# rerun with SKIP_DEPLOY_CONTRACT_ID so the deployed contract is recovered
+# instead of redeployed. Making them one transaction needs a contract
+# constructor and a rebuilt, retested Wasm; see docs/pilot/launch-gates.md.
+#
 # Required environment variables:
 #   TESTNET_DEPLOY_SOURCE      Stellar identity that deploys the contract (pays fees).
 #   TESTNET_ADMIN_SOURCE       Stellar identity holding the admin key (signs initialize).

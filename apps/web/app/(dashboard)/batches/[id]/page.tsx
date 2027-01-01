@@ -9,6 +9,7 @@ import type {
   PayoutStatus,
 } from "@/lib/api-types";
 import { formatDateTime, formatUsdcAmount, shortHash } from "@/lib/format";
+import { getSession } from "@/lib/session";
 import { ChallengePanel } from "@/components/batches/ChallengePanel";
 import { DiscardDraftButton } from "@/components/batches/DiscardDraftButton";
 import { RegisterBatchPanel } from "@/components/batches/RegisterBatchPanel";
@@ -134,7 +135,11 @@ export default async function BatchDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { detail, payouts, settlementAddress, error } = await loadData(id);
+  const [{ detail, payouts, settlementAddress, error }, session] = await Promise.all([
+    loadData(id),
+    getSession(),
+  ]);
+  const readOnly = session?.readOnly === true;
 
   if (detail === null || payouts === null) {
     return (
@@ -185,7 +190,14 @@ export default async function BatchDetailPage({
         <p className="mt-1">{banner.body}</p>
       </div>
 
-      {batch.status === "draft" && batch.onchainBatchId === null ? (
+      {readOnly ? (
+        <div className="nb-alert nb-alert-info">
+          This shared demo session is read-only. You can inspect this batch and its proofs, but any
+          change is disabled.
+        </div>
+      ) : null}
+
+      {!readOnly && batch.status === "draft" && batch.onchainBatchId === null ? (
         <>
           <section className="nb-panel flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
             <div className="min-w-0">
@@ -306,7 +318,7 @@ export default async function BatchDetailPage({
         </section>
       ) : null}
 
-      {challengeOpen ? (
+      {!readOnly && challengeOpen ? (
         <ChallengePanel
           batchId={batch.id}
           network={detail.network}
@@ -347,7 +359,7 @@ export default async function BatchDetailPage({
         </section>
       ) : null}
 
-      {showResolve ? (
+      {!readOnly && showResolve ? (
         <details className="nb-panel p-5 sm:p-6">
           <summary className="cursor-pointer font-bold">Admin resolution (ops only)</summary>
           <div className="mt-4 border-t-2 border-ink pt-4">

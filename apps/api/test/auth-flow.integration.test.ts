@@ -339,14 +339,16 @@ describe("API invite login flow", () => {
       expect(response.statusCode).toBe(200);
       const body = response.json() as {
         token: string;
-        user: { userId: string; email: string };
+        user: { userId: string; email: string; readOnly?: boolean };
         expiresAt: string;
       };
-      expect(body.user).toStrictEqual({ userId, email: demoEmail });
+      expect(body.user).toStrictEqual({ userId, email: demoEmail, readOnly: true });
       expect(Number.isNaN(Date.parse(body.expiresAt))).toBe(false);
 
       const verifier = createJwtVerifier(SECRET);
       await expect(verifier.verify(body.token)).resolves.toStrictEqual(body.user);
+      const dbVerifier = createJwtVerifier(SECRET, db);
+      await expect(dbVerifier.verify(body.token)).resolves.toStrictEqual(body.user);
       const me = await configured.inject({
         method: "GET",
         url: "/api/auth/me",
@@ -354,6 +356,15 @@ describe("API invite login flow", () => {
       });
       expect(me.statusCode).toBe(200);
       expect(me.json()).toStrictEqual({ user: body.user });
+
+      const invite = await configured.inject({
+        method: "POST",
+        url: "/api/ops/invites",
+        headers: { authorization: `Bearer ${body.token}` },
+        payload: { email: "blocked@shambashield.test" },
+      });
+      expect(invite.statusCode).toBe(403);
+      expect(invite.json()).toMatchObject({ error: { code: "READ_ONLY_SESSION" } });
     } finally {
       await configured.close();
     }

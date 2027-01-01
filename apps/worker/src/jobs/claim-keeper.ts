@@ -6,7 +6,11 @@ import {
 } from "@shambashield/stellar";
 import type { Keypair, rpc } from "@stellar/stellar-sdk";
 import { idempotencyKey } from "../lib/jobs.ts";
-import { submitWithRecord, type ChainSubmitInput, type SubmitDeps } from "../chain/submit.ts";
+import type { ChainSubmitInput, SubmitDeps } from "../chain/submit.ts";
+import {
+  submitWithChainIdempotency,
+  type ChainTransactionStore,
+} from "../chain/idempotency.ts";
 import {
   MAX_CLAIM_ATTEMPTS,
   type ClaimKeeperStore,
@@ -26,6 +30,7 @@ export interface ClaimKeeperDeps {
   limit?: number;
   buildTx?: (input: ClaimTxInput, config: StellarConfig) => Promise<string>;
   submitTx?: (input: ChainSubmitInput, deps: SubmitDeps) => Promise<{ hash: string; ledger: number }>;
+  chainStore?: ChainTransactionStore;
   now?: () => Date;
 }
 
@@ -60,7 +65,6 @@ export async function runClaimKeeper(deps: ClaimKeeperDeps): Promise<ClaimKeeper
     throw new RangeError("limit must be at least 1.");
   }
   const buildTx = deps.buildTx ?? ((input, config) => buildClaimTx(input, config));
-  const submitTx = deps.submitTx ?? submitWithRecord;
   const now = deps.now ?? (() => new Date());
 
   const batch = await deps.store.loadBatch(deps.batchId);
@@ -106,7 +110,7 @@ export async function runClaimKeeper(deps: ClaimKeeperDeps): Promise<ClaimKeeper
         },
         deps.config,
       );
-      await submitTx(
+      const result = await submitWithChainIdempotency(
         {
           kind: "claim",
           idempotencyKey: claimKeeperKey(claimant.enrollmentId),
@@ -125,7 +129,12 @@ export async function runClaimKeeper(deps: ClaimKeeperDeps): Promise<ClaimKeeper
               txHash: hash,
             }),
         },
+        deps.chainStore,
+        { entityId: claimant.enrollmentId, submitTx: deps.submitTx },
       );
+      if (result.skipped) {
+        continue;
+      }
       submitted += 1;
     } catch (error) {
       const failureCode = error instanceof Error ? error.name : "UnknownError";

@@ -6,14 +6,15 @@ This guide is for the anchor partner that sends cash-out status updates to Shamb
 
 ## Endpoint
 
-The worker starts this listener only when `ANCHOR_PROVIDER`, `ANCHOR_BASE_URL`, `ANCHOR_API_KEY`, and `ANCHOR_WEBHOOK_SECRET` are all set.
+The worker HTTP listener always starts for `GET /health`. The webhook route returns 503 until `ANCHOR_PROVIDER`, `ANCHOR_BASE_URL`, `ANCHOR_API_KEY`, and `ANCHOR_WEBHOOK_SECRET` are all set.
 
 - Method: `POST`
 - Path: `/webhooks/anchor`
 - Local default URL: `http://127.0.0.1:3002/webhooks/anchor`
+- Health check: `GET http://127.0.0.1:3002/health`
 - Host and port: `WORKER_HTTP_HOST` and `WORKER_HTTP_PORT`
 
-The default host is loopback, so another machine cannot reach it. For Testnet, give the partner the HTTPS URL that forwards to this path. Do not give the partner a plain HTTP URL on a public host.
+The default host is loopback, so another machine cannot reach it. For Testnet, give the partner the HTTPS URL that forwards to this path. Do not give the partner a plain HTTP URL on a public host. See [worker-hosting.md](runbooks/worker-hosting.md) for container and ingress setup.
 
 ## Headers
 

@@ -13,7 +13,11 @@ import {
 } from "@shambashield/stellar";
 import type { Keypair, rpc } from "@stellar/stellar-sdk";
 import { idempotencyKey } from "../lib/jobs.ts";
-import { submitWithRecord, type ChainSubmitInput, type SubmitDeps } from "../chain/submit.ts";
+import type { ChainSubmitInput, SubmitDeps } from "../chain/submit.ts";
+import {
+  submitWithChainIdempotency,
+  type ChainTransactionStore,
+} from "../chain/idempotency.ts";
 import {
   canonicalObservationRecord,
   computeObservationHash,
@@ -79,6 +83,7 @@ export interface OracleProposeDeps {
     server?: TxServer,
   ) => Promise<string>;
   submitTx?: (input: ChainSubmitInput, deps: SubmitDeps) => Promise<{ hash: string; ledger: number }>;
+  chainStore?: ChainTransactionStore;
   now?: () => Date;
   poll?: { pollIntervalMs?: number; confirmTimeoutMs?: number };
 }
@@ -129,7 +134,6 @@ export async function runOraclePropose(
   const onchainBatchId = batch.onchainBatchId;
 
   const buildTx = deps.buildProposalTx ?? buildProposeObservationTx;
-  const submitTx = deps.submitTx ?? submitWithRecord;
 
   const existing = await deps.store.loadProposal(batchId);
   if (existing?.txHash) {
@@ -298,7 +302,7 @@ export async function runOraclePropose(
 
   let txHash: string;
   try {
-    const submitted = await submitTx(
+    const submitted = await submitWithChainIdempotency(
       {
         kind: "oracle-propose",
         idempotencyKey: oracleProposeKey(batchId),
@@ -313,9 +317,31 @@ export async function runOraclePropose(
         pollIntervalMs: deps.poll?.pollIntervalMs,
         confirmTimeoutMs: deps.poll?.confirmTimeoutMs,
       },
+      deps.chainStore,
+      { entityId: batchId, submitTx: deps.submitTx },
     );
-    txHash = submitted.hash;
+    if (submitted.skipped) {
+      if (submitted.status === "confirmed" && submitted.txHash) {
+        await deps.store.setProposalSubmitted(proposal.id, submitted.txHash, now);
+        await deps.store.setBatchStatus(batchId, "trigger_proposed");
+        return {
+          batchId,
+          proposed: true,
+          duplicate: true,
+          txHash: submitted.txHash,
+          payloadHash,
+          reason: null,
+        };
+      }
+      throw new Error(
+        `proposal transaction for batch ${batchId} is already ${submitted.status}.`,
+      );
+    }
+    txHash = submitted.txHash;
   } catch (error) {
+    if (error instanceof ProposeError) {
+      throw error;
+    }
     const detail = error instanceof Error ? error.message : String(error);
     throw new ProposeError("SUBMIT_FAILED", `proposal submit failed: ${detail}`, { cause: error });
   }

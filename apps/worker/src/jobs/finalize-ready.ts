@@ -8,7 +8,11 @@ import {
 } from "@shambashield/stellar";
 import type { Keypair, rpc } from "@stellar/stellar-sdk";
 import { idempotencyKey } from "../lib/jobs.ts";
-import { submitWithRecord, type ChainSubmitInput, type SubmitDeps } from "../chain/submit.ts";
+import type { ChainSubmitInput, SubmitDeps } from "../chain/submit.ts";
+import {
+  submitWithChainIdempotency,
+  type ChainTransactionStore,
+} from "../chain/idempotency.ts";
 import type { ProposalStore } from "../weather/store.ts";
 
 export function finalizeReadyKey(batchId: string): string {
@@ -27,7 +31,12 @@ export class FinalizeError extends Error {
   }
 }
 
-export type FinalizeSkipReason = "not-proposed" | "challenge-window-open" | "disputed" | "already-final";
+export type FinalizeSkipReason =
+  | "not-proposed"
+  | "challenge-window-open"
+  | "disputed"
+  | "already-final"
+  | "submission-in-flight";
 
 export interface FinalizeResult {
   batchId: string;
@@ -51,6 +60,7 @@ export interface FinalizeReadyDeps {
     server?: TxServer,
   ) => Promise<string>;
   submitTx?: (input: ChainSubmitInput, deps: SubmitDeps) => Promise<{ hash: string; ledger: number }>;
+  chainStore?: ChainTransactionStore;
   now?: () => Date;
   poll?: { pollIntervalMs?: number; confirmTimeoutMs?: number };
 }
@@ -112,7 +122,6 @@ export async function runFinalizeReady(
   }
 
   const buildTx = deps.buildFinalizeTx ?? buildFinalizeTx;
-  const submitTx = deps.submitTx ?? submitWithRecord;
   let unsignedXdr: string;
   try {
     unsignedXdr = await buildTx(
@@ -127,7 +136,7 @@ export async function runFinalizeReady(
 
   let txHash: string;
   try {
-    const submitted = await submitTx(
+    const submitted = await submitWithChainIdempotency(
       {
         kind: "finalize-batch",
         idempotencyKey: finalizeReadyKey(batchId),
@@ -137,15 +146,34 @@ export async function runFinalizeReady(
         server: deps.submitServer,
         networkPassphrase: deps.stellarConfig.networkPassphrase,
         keypair: deps.keeperKeypair,
-        // No finalize hash column exists: chain sync records the
-        // batch_finalized event. Reruns are safe because the on-chain
-        // precheck above returns already-final instead of resubmitting.
+        // The chain_transactions row is the finalize record; chain sync
+        // still mirrors the batch_finalized event into local tables.
         recordHash: async () => {},
         pollIntervalMs: deps.poll?.pollIntervalMs,
         confirmTimeoutMs: deps.poll?.confirmTimeoutMs,
       },
+      deps.chainStore,
+      { entityId: batchId, submitTx: deps.submitTx },
     );
-    txHash = submitted.hash;
+    if (submitted.skipped) {
+      if (submitted.status === "confirmed") {
+        return {
+          batchId,
+          finalized: true,
+          reason: null,
+          txHash: submitted.txHash,
+          status: null,
+        };
+      }
+      return {
+        batchId,
+        finalized: false,
+        reason: "submission-in-flight",
+        txHash: submitted.txHash,
+        status: onchain.status,
+      };
+    }
+    txHash = submitted.txHash;
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     throw new FinalizeError("SUBMIT_FAILED", `finalize submit failed: ${detail}`, { cause: error });

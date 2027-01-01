@@ -37,6 +37,9 @@ export default async function DashboardLayout({ children }: Readonly<{ children:
             ))}
           </nav>
           <div className="order-2 ml-auto flex items-center gap-3 sm:order-3">
+            {session.readOnly === true ? (
+              <span className="nb-stamp bg-yellow text-[10px] text-ink">Read-only demo</span>
+            ) : null}
             <span
               className="hidden max-w-48 truncate font-mono text-xs text-paper-light/70 sm:inline"
               title={session.email}

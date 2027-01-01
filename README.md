@@ -4,7 +4,7 @@ Satellite-triggered drought payouts for smallholder farmer cooperatives on Stell
 
 **Live demo:** https://shambashield.vercel.app
 
-The landing page explains the product and use case. It also has a visitor demo login: the sign-in page prefills the demo email, and one click opens the shared demo workspace. No invite code is needed for the demo. The live demo is wired to a fresh Testnet-only CoverPool contract `CBZER7Y6YFLV3LNDA44BJ376ET2TPUO3BLAQL46KJ7YASR3ZIRIMLTFW` with a new Testnet admin key, cooperative key, oracle signers, and test SHUSD asset. It has one active demo batch (5 farmers, 50 SHUSD liability). The original Phase 0 proof remains archived on its original contract. No Mainnet deployment or real funds are involved.
+The landing page explains the product and use case. It also has a visitor demo login: the sign-in page prefills the demo email, and one click opens the shared read-only demo workspace. No invite code is needed for the demo. The demo user can read the workspace, but every write route returns 403 `READ_ONLY_SESSION`. The live demo is wired to a fresh Testnet-only CoverPool contract `CBZER7Y6YFLV3LNDA44BJ376ET2TPUO3BLAQL46KJ7YASR3ZIRIMLTFW` with a new Testnet admin key, cooperative key, oracle signers, and test SHUSD asset. It has one active demo batch (5 farmers, 50 SHUSD liability). The original Phase 0 proof remains archived on its original contract. No Mainnet deployment or real funds are involved.
 
 ## Why ShambaShield
 
@@ -185,7 +185,7 @@ The batch stays in `draft` status. It is not submitted to Testnet, and every pay
 
 ### Run the worker
 
-The worker uses pg-boss on the same local PostgreSQL database. It supports `local` and `testnet` only and refuses to start on Mainnet. It uses the worker values from `.env.example`: `HORIZON_URL`, `WEATHER_SNAPSHOT_DIR`, and optional `KEEPER_SECRET`, `KEEPER_ADDRESS`, the three `ORACLE_SIGNER_n_URL` and `ORACLE_SIGNER_n_KEY` pairs, and the four `ANCHOR_*` values.
+The worker uses pg-boss on the same local PostgreSQL database. It supports `local` and `testnet` only and refuses to start on Mainnet. It uses the worker values from `.env.example`: `HORIZON_URL`, `WEATHER_SNAPSHOT_DIR`, `WEATHER_MODE` (`snapshot` by default, or `live` for ClimateSERV CHIRPS and NASA POWER), `WEATHER_HTTP_TIMEOUT_MS`, and optional `KEEPER_SECRET`, `KEEPER_ADDRESS`, the three `ORACLE_SIGNER_n_URL` and `ORACLE_SIGNER_n_KEY` pairs, and the four `ANCHOR_*` values. Live mode archives the exact raw provider response and SHA-256 under `WEATHER_SNAPSHOT_DIR/raw`.
 
 ```bash
 pnpm --filter @shambashield/worker dev
@@ -193,7 +193,7 @@ pnpm --filter @shambashield/worker dev
 
 The worker starts all nine job queues and schedules them: weather and oracle proposal every 5 minutes, chain sync every 10 seconds, finalize and claim keeper every minute, cash-out submit and poll every 5 minutes, reconcile at minute 0 each hour, and unresolved alerts at minute 15 each hour. Jobs that need keeper, signer, contract, or anchor settings fail with a clear error until those values are set. Cash-out jobs call the configured anchor partner over HTTP. Set `ANCHOR_PROVIDER`, `ANCHOR_BASE_URL`, `ANCHOR_API_KEY`, and `ANCHOR_WEBHOOK_SECRET` together. The adapter refuses Mainnet. It requires HTTPS, except plain HTTP on a loopback host for local use. It calls `POST {baseUrl}/cashouts` and `GET {baseUrl}/cashouts/{externalId}`, sends `Authorization: Bearer {apiKey}` and `Idempotency-Key: cashout:{claimId}`, and expects `{ externalId, status }`. Webhook checks use HMAC-SHA256 over `{timestamp}.{rawBody}` and reject timestamps older than 5 minutes or replayed signatures. See [docs/anchor-webhook.md](docs/anchor-webhook.md) for the partner webhook contract.
 
-When all four `ANCHOR_*` values are set, the worker also starts a small HTTP listener on `WORKER_HTTP_HOST:WORKER_HTTP_PORT` (default `127.0.0.1:3002`). It serves `POST /webhooks/anchor`. The partner sends the `x-anchor-signature` and `x-anchor-timestamp` headers and a JSON body `{ claimId, externalId, status }`. The worker checks the signature, matches the stored `externalId`, and updates the cash-out status to `pending`, `paid`, `failed`, or `reversed`. A terminal status cannot move back to an earlier status, and `paid` can only move to `reversed`. Unknown claims return 404, mismatched IDs and status conflicts return 409, bad signatures return 401, and bad payloads return 400. The listener refuses Mainnet.
+The worker starts a small HTTP listener on `WORKER_HTTP_HOST:WORKER_HTTP_PORT` (default `127.0.0.1:3002`) for `GET /health`. When all four `ANCHOR_*` values are set, it also serves `POST /webhooks/anchor`; otherwise that route returns 503. See [docs/runbooks/worker-hosting.md](docs/runbooks/worker-hosting.md) for container hosting and HTTPS ingress. The partner sends the `x-anchor-signature` and `x-anchor-timestamp` headers and a JSON body `{ claimId, externalId, status }`. The worker checks the signature, matches the stored `externalId`, and updates the cash-out status to `pending`, `paid`, `failed`, or `reversed`. A terminal status cannot move back to an earlier status, and `paid` can only move to `reversed`. Unknown claims return 404, mismatched IDs and status conflicts return 409, bad signatures return 401, and bad payloads return 400. The listener refuses Mainnet.
 
 ### Run the Phase 0 proof helpers
 
@@ -291,7 +291,7 @@ Copy `.env.example` to `.env` and fill the blank values. Never commit `.env`. Re
 - A live Testnet run of challenge, dispute, and admin-resolve paths, bad oracle signatures, or too-few signer failures. These paths have automated contract and worker tests, but the live proof ran only trigger and expiry batches.
 - Real farmer wallet onboarding and trustline setup. The live proof used funded Testnet accounts with SHUSD trustlines; failed claim retries have automated API tests.
 - Mainnet deployment. Mainnet stays undeployed until after the audit and pilot sign-off.
-- Production hosting configuration and remaining auth hardening, such as email magic links and read-only demo accounts.
+- Production hosting configuration and remaining auth hardening, such as email magic links. The read-only demo account is implemented and waits on deployment. See [docs/pilot/launch-gates.md](docs/pilot/launch-gates.md) for remaining launch gates.
 
 ## Build order
 

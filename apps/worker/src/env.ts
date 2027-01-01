@@ -17,6 +17,9 @@ const envSchema = z.object({
   USDC_SAC_ADDRESS: optionalString,
   /** Raw weather snapshots. Relative paths resolve from the repository root. */
   WEATHER_SNAPSHOT_DIR: z.string().min(1).default("snapshots/weather"),
+  /** Snapshot mode reads prepared files; live mode calls ClimateSERV and NASA POWER. */
+  WEATHER_MODE: z.enum(["snapshot", "live"]).default("snapshot"),
+  WEATHER_HTTP_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(120_000).default(30_000),
   /** Horizon endpoint for keeper balance alerts. */
   HORIZON_URL: optionalUrl,
   /** Keeper Stellar secret for finalize, claim, and oracle transaction jobs. */
@@ -35,7 +38,7 @@ const envSchema = z.object({
   ANCHOR_BASE_URL: optionalUrl,
   ANCHOR_API_KEY: optionalString,
   ANCHOR_WEBHOOK_SECRET: optionalString,
-  /** Anchor webhook listener. Binds loopback by default and starts only when anchor settings are set. */
+  /** Worker HTTP listener. Serves GET /health always and anchor webhooks when configured. */
   WORKER_HTTP_HOST: z.string().min(1).default("127.0.0.1"),
   WORKER_HTTP_PORT: z.coerce.number().int().min(1).max(65535).default(3002),
 });

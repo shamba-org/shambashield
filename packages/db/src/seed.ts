@@ -32,8 +32,12 @@ export async function seedFakeData(
         email: "demo-agent@shambashield.test",
         name: "Demo Cooperative Agent",
         status: "active",
+        readOnly: true,
       })
-      .onConflictDoNothing();
+      .onConflictDoUpdate({
+        target: users.id,
+        set: { readOnly: true },
+      });
     await db
       .insert(organizations)
       .values({

@@ -8,6 +8,7 @@ export const SESSION_MAX_AGE_SECS = 12 * 3_600;
 export interface WebSession {
   userId: string;
   email: string;
+  readOnly?: boolean;
 }
 
 /**

@@ -1,4 +1,5 @@
 import {
+  boolean,
   index,
   pgEnum,
   pgTable,
@@ -20,6 +21,8 @@ export const users = pgTable(
     email: text("email").notNull(),
     name: text("name"),
     status: userStatus("status").notNull().default("invited"),
+    /** Read-only sessions can call GET/HEAD routes only; mutations return 403. */
+    readOnly: boolean("read_only").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
       .notNull()
       .defaultNow(),
