@@ -11,6 +11,9 @@ coverage/
 *.tsbuildinfo
 next-env.d.ts
 
+# Generated Vercel API bundle, built by apps/api/vercel.json
+apps/api/src/server.mjs
+
 # Rust
 packages/contracts/target/
 **/test_snapshots/
