@@ -369,6 +369,20 @@ export default async function LandingPage() {
             <Link href="/sign-in" className="hover:text-yellow">
               Cooperative sign-in
             </Link>
+            <a
+              href="/brand/shambashield-icon.svg"
+              download="shambashield-icon.svg"
+              className="hover:text-yellow"
+            >
+              Download icon (SVG)
+            </a>
+            <a
+              href="/brand/shambashield-icon-512.png"
+              download="shambashield-icon-512.png"
+              className="hover:text-yellow"
+            >
+              Download icon (PNG)
+            </a>
           </div>
         </div>
       </footer>

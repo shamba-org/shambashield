@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ShambaShield shield and sprout icon">
+  <rect width="512" height="512" fill="#f6c445"/>
+  <path d="M256 54 L432 116 V236 C432 348 356 434 256 468 C156 434 80 348 80 236 V116 Z" fill="#111111"/>
+  <path d="M256 92 L398 142 V236 C398 328 338 400 256 430 C174 400 114 328 114 236 V142 Z" fill="#f6c445"/>
+  <path d="M256 132 C238 164 214 190 214 220 C214 244 233 262 256 262 C279 262 298 244 298 220 C298 190 274 164 256 132 Z" fill="#2457d6"/>
+  <path d="M256 390 V286" stroke="#1f9d5a" stroke-width="30" stroke-linecap="round"/>
+  <path d="M256 336 C198 336 154 298 142 242 C202 242 246 282 256 336 Z" fill="#1f9d5a"/>
+  <path d="M256 368 C314 368 358 330 370 274 C310 274 266 314 256 368 Z" fill="#1f9d5a"/>
+</svg>

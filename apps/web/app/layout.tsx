@@ -26,6 +26,14 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "ShambaShield",
   description: "Satellite-triggered drought payouts for smallholder farmer cooperatives.",
+  icons: {
+    icon: [
+      { url: "/brand/shambashield-icon.svg", type: "image/svg+xml" },
+      { url: "/brand/shambashield-icon-192.png", type: "image/png", sizes: "192x192" },
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+    ],
+    apple: [{ url: "/brand/shambashield-icon-180.png", type: "image/png", sizes: "180x180" }],
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
