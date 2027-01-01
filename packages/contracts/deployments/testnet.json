@@ -7,38 +7,49 @@
   "stellar_cli_version": "30.0.1",
   "soroban_sdk_version": "30.0.0",
   "status": "deployed",
-  "contract_id": "CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX",
+  "contract_id": "CBZER7Y6YFLV3LNDA44BJ376ET2TPUO3BLAQL46KJ7YASR3ZIRIMLTFW",
   "wasm_hash": "316bc1fc072790c6e562552ba9ff79011b724b5077033d2b3d3abe8250af77fb",
-  "usdc_sac_address": "CDUG22T5JHJWWHCQHEEQGQFQHL7QVC7S2FWAZUTANRTTY7NNTWWTFZFR",
-  "deploy_tx_hash": "74507f74efe1653d0f385682172a805c7a39d19b18bef1403f9cfbe14553853e",
-  "deployed_at": "2027-01-01T01:58:55Z",
-  "notes": "Testnet proof deployment. Initialize tx: e10ab3f8fcb60b885e0a63a3bce852a3e33c003218b78f8b744884aba71cf20a. Cooperative registration tx: 8b25bf61e029fbf7537dbfedae459af927c4c5ee1c0c2243698cd9260d496363. Admin account is a 2-of-3 Stellar multisig (thresholds low/med/high = 2/2/2; setup tx 88a967b1b39d12b815ac37ba37d15c2c2b44f8c32f474e8a297bc7d737353043). Proof outcomes: docs/phase-0-proof.md. No independent audit yet; test funds only.",
+  "usdc_sac_address": "CDJTW2K6LXY6437IMEXL4V2TUP44TAAWUWO4XI3XVIL4P5ZJ436FZ7RP",
+  "deploy_tx_hash": "f1069fc67e4c3cc08b83e63f57bd2ad62144a6b8925cd80e0c6a742389c42913",
+  "deployed_at": "2027-01-01T10:45:13.650Z",
+  "notes": "Current live demo replacement contract on Testnet. Fresh deployment with new admin, cooperative, oracle, and SHUSD test asset after the original Phase 0 cooperative signing key was lost. Init tx: fa9372af4319a094c2234fb499d355ef4da37baca4cab4963af559a89bc55084. Cooperative registration tx: 809b5600160bf4ac483a9df93d3f4434815049c38889ef72758306023b5e7946. Funding tx: 876e2100d9f5a9774204e1fa82c25dd3fef016fa29c1a392e7a25f38e8c67c7c. Admin is a single Testnet demo key (not multisig; test funds only, no independent audit). Original Phase 0 proof record remains in testnet-phase0-proof.json and docs/phase-0-proof.md. Mainnet is untouched and not deployed.",
   "roles": {
-    "admin": "GAY3DGGQCYSURL5IALOZ6W5AGZUXZDMO3QXP4L6V7L5Q4VN26QG4LR6W",
+    "admin": "GBQMQT25ZWFWX4B7LGG7O2KWHSSHWVSONE4KRDKX7IYG5SQ4GF6N6OXD",
     "admin_signers": [
-      "GAY3DGGQCYSURL5IALOZ6W5AGZUXZDMO3QXP4L6V7L5Q4VN26QG4LR6W",
-      "GAYCO6VV5INIQAZNVUPD4L3P75P6ANCCMDMN2BRMUIZ5NR3VYXKFFOO5",
-      "GC7UWD3HB5AHTEHZ2HKPQYM3VKUMW3ZJFRJWHF2JAP72BETWVY4ZPQWU"
+      "GBQMQT25ZWFWX4B7LGG7O2KWHSSHWVSONE4KRDKX7IYG5SQ4GF6N6OXD"
     ],
-    "capital_provider": "GBJWPMUIMPGXYBW3SNFXIGHXAUJAAW55EDS7K6JG3WHKBU5VYRATO4QL",
-    "pause_guardian": "GCI5QUWOSHYRT3GBJCTKQ6LULVCKGEW5IFDYE36DUV3AQLBXIGE6W4EA",
-    "risk_challenger": "GCHRNQLESHF7SEDAEHB2RFDBYBDI5MXCIIASFS5P6ENN5IIMWQUZVZT5",
+    "admin_multisig": false,
+    "capital_provider": "GBQMQT25ZWFWX4B7LGG7O2KWHSSHWVSONE4KRDKX7IYG5SQ4GF6N6OXD",
+    "pause_guardian": "GBQMQT25ZWFWX4B7LGG7O2KWHSSHWVSONE4KRDKX7IYG5SQ4GF6N6OXD",
+    "risk_challenger": "GBQMQT25ZWFWX4B7LGG7O2KWHSSHWVSONE4KRDKX7IYG5SQ4GF6N6OXD",
     "keeper": "GC2HPZD6UO7TH47UTAUEXMAPJNONFHOJFSGIVYWTRCX3JXRGGXOFKF4F",
+    "cooperative": "GAAWHJBW42UQ2PYRMAX3V3K3P3YSPWSEGSOSWGLV7Z7NBEURCKWSQ7M7",
     "oracle_signers": [
-      "109bc8d8231180b2c4f859941d63dd76b8fce72a9c039efa0b77ecaf9cf1731e",
-      "d526bde5198bdfe6c2ef11e7df82ee080231b3ea397937e7d24620d5805d68ca",
-      "a49301dca1e29fec98eab9add9d62e0dbf639a061040e8217a2fae90de3e9204"
+      "766eedd94991e9769744dd108c965e7e9b0f64a644e7b415e6d1215b28dc8af6",
+      "aebab4dd93ebb90f3c6060a3e388e7d1947d765b930fd4570791e5d3a81cf7fd",
+      "c8fe73c2d94046771db4cbed6dc172e7267fdb69cddbdb973d98d271c2225fcd"
     ]
   },
   "asset": {
     "code": "SHUSD",
-    "issuer": "GBJWPMUIMPGXYBW3SNFXIGHXAUJAAW55EDS7K6JG3WHKBU5VYRATO4QL"
+    "issuer": "GC2HPZD6UO7TH47UTAUEXMAPJNONFHOJFSGIVYWTRCX3JXRGGXOFKF4F"
   },
   "funding": {
     "amount_stroops": "5000000000000",
     "amount_units": "500000",
-    "tx_hash": "77b00ed4a08c50c85b876cedbd4916c408522beabecca7d6a4ae36b620490cc7",
-    "funded_at": "2027-01-01T01:59:39Z"
+    "tx_hash": "876e2100d9f5a9774204e1fa82c25dd3fef016fa29c1a392e7a25f38e8c67c7c",
+    "funded_at": "2027-01-01T10:46:18.281Z"
+  },
+  "first_batch": {
+    "onchain_batch_id": "1",
+    "batch_id": "01a2d0b4-65a2-731a-8024-71e092cbc88f",
+    "season_name": "2027 Long Rains Demo",
+    "grid_cell_id": "chirps-0.05:1830:4344",
+    "register_tx_hash": "4b62357ccc2fed585faa0e10dc75ed94625eaea382089a34b268d786707f1101",
+    "merkle_root": "e0cdef746d1d92e86a6e88d56c05534461eb1a34b1f94ce90fcb7a90462c2c43",
+    "enrollment_count": 5,
+    "payout_amount_stroops": "100000000",
+    "total_liability_stroops": "500000000"
   },
   "challenge_window_secs": 300
 }

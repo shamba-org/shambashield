@@ -73,10 +73,10 @@ export default async function LandingPage() {
 
       <main className="mx-auto max-w-6xl space-y-8 px-5 py-8 sm:px-6 sm:py-10">
         <section className="nb-panel overflow-hidden">
-          <div className="grid lg:grid-cols-[1.15fr_0.85fr]">
-            <div className="p-6 sm:p-10">
+          <div className="grid min-w-0 lg:grid-cols-[1.15fr_0.85fr]">
+            <div className="min-w-0 p-5 sm:p-10">
               <p className="font-mono text-sm text-blue">Drought cover on Stellar Testnet</p>
-              <h1 className="mt-3 font-display text-5xl leading-[0.9] sm:text-6xl lg:text-7xl">
+              <h1 className="mt-3 font-display text-4xl leading-[0.9] min-[380px]:text-5xl sm:text-6xl lg:text-7xl">
                 Rain falls short. The payout is automatic.
               </h1>
               <p className="mt-5 max-w-xl text-base text-muted">
@@ -100,7 +100,7 @@ export default async function LandingPage() {
               </p>
             </div>
 
-            <aside className="flex flex-col justify-between border-t-[3px] border-ink bg-yellow p-6 sm:p-8 lg:border-l-[3px] lg:border-t-0">
+            <aside className="flex min-w-0 flex-col justify-between border-t-[3px] border-ink bg-yellow p-5 sm:p-8 lg:border-l-[3px] lg:border-t-0">
               <div>
                 <p className="font-mono text-xs">Live on Testnet</p>
                 <h2 className="mt-2 font-display text-4xl leading-[0.95]">

@@ -79,6 +79,12 @@ export interface CreateBatchResponse {
   network: string;
 }
 
+export interface DiscardBatchResponse {
+  batchId: string;
+  discarded: true;
+  network: string;
+}
+
 export interface OpsHealthResponse {
   network: string;
   chain: {

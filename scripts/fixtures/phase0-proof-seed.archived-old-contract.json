@@ -1,0 +1,500 @@
+{
+  "organizations": [
+    {
+      "id": "018f0000-0000-7000-8000-000000000001",
+      "name": "Mtwapa Demo Cooperative",
+      "country": "Kenya",
+      "region": "Kilifi",
+      "settlement_address": "GB6SYT4ZZ5CZUYYI2RFKYBDQ2WV5LXFJD7LIZBBXGCN4EOWTJUSKZ4OI",
+      "status": "active",
+      "created_at": "2027-01-01T08:01:48.370Z",
+      "updated_at": "2027-01-01T08:01:48.370Z"
+    }
+  ],
+  "users": [
+    {
+      "id": "018f0000-0000-7000-8000-000000000002",
+      "email": "demo-agent@shambashield.test",
+      "name": "Demo Cooperative Agent",
+      "status": "active",
+      "created_at": "2027-01-01T08:01:48.368Z",
+      "updated_at": "2027-01-01T08:01:48.368Z"
+    }
+  ],
+  "org_members": [
+    {
+      "id": "018f0000-0000-7000-8000-000000000003",
+      "user_id": "018f0000-0000-7000-8000-000000000002",
+      "org_id": "018f0000-0000-7000-8000-000000000001",
+      "role": "org_admin",
+      "created_at": "2027-01-01T08:01:48.372Z"
+    }
+  ],
+  "farmers": [
+    {
+      "id": "684d6362-6f59-4957-b7d4-5adb352a9cca",
+      "org_id": "018f0000-0000-7000-8000-000000000001",
+      "external_ref": "PROOF-1",
+      "full_name_enc": "__GENERATED__",
+      "phone_enc": "__GENERATED__",
+      "phone_hash": "__GENERATED__",
+      "lat": "1.520000",
+      "lon": "37.240000",
+      "grid_cell_id": "chirps-0.05:1830:4344",
+      "status": "active",
+      "created_at": "2027-01-01T08:02:50.497Z",
+      "updated_at": "2027-01-01T08:02:50.497Z"
+    },
+    {
+      "id": "9c7fe57d-d945-480b-b507-827a299abe87",
+      "org_id": "018f0000-0000-7000-8000-000000000001",
+      "external_ref": "PROOF-2",
+      "full_name_enc": "__GENERATED__",
+      "phone_enc": "__GENERATED__",
+      "phone_hash": "__GENERATED__",
+      "lat": "1.520000",
+      "lon": "37.240000",
+      "grid_cell_id": "chirps-0.05:1830:4344",
+      "status": "active",
+      "created_at": "2027-01-01T08:02:50.500Z",
+      "updated_at": "2027-01-01T08:02:50.500Z"
+    },
+    {
+      "id": "ce05f5d3-4c48-49a7-902f-ab6318e3d9c8",
+      "org_id": "018f0000-0000-7000-8000-000000000001",
+      "external_ref": "PROOF-3",
+      "full_name_enc": "__GENERATED__",
+      "phone_enc": "__GENERATED__",
+      "phone_hash": "__GENERATED__",
+      "lat": "1.520000",
+      "lon": "37.240000",
+      "grid_cell_id": "chirps-0.05:1830:4344",
+      "status": "active",
+      "created_at": "2027-01-01T08:02:50.502Z",
+      "updated_at": "2027-01-01T08:02:50.502Z"
+    },
+    {
+      "id": "d626a813-3dc1-4828-856b-3017239c3509",
+      "org_id": "018f0000-0000-7000-8000-000000000001",
+      "external_ref": "PROOF-4",
+      "full_name_enc": "__GENERATED__",
+      "phone_enc": "__GENERATED__",
+      "phone_hash": "__GENERATED__",
+      "lat": "1.520000",
+      "lon": "37.240000",
+      "grid_cell_id": "chirps-0.05:1830:4344",
+      "status": "active",
+      "created_at": "2027-01-01T08:02:50.503Z",
+      "updated_at": "2027-01-01T08:02:50.503Z"
+    },
+    {
+      "id": "f0b1d84b-7e2a-44bf-b92b-04a673533a24",
+      "org_id": "018f0000-0000-7000-8000-000000000001",
+      "external_ref": "PROOF-5",
+      "full_name_enc": "__GENERATED__",
+      "phone_enc": "__GENERATED__",
+      "phone_hash": "__GENERATED__",
+      "lat": "1.520000",
+      "lon": "37.240000",
+      "grid_cell_id": "chirps-0.05:1830:4344",
+      "status": "active",
+      "created_at": "2027-01-01T08:02:50.505Z",
+      "updated_at": "2027-01-01T08:02:50.505Z"
+    },
+    {
+      "id": "ab444f15-b69d-43dd-8cfe-327c516ce387",
+      "org_id": "018f0000-0000-7000-8000-000000000001",
+      "external_ref": "PROOF-6",
+      "full_name_enc": "__GENERATED__",
+      "phone_enc": "__GENERATED__",
+      "phone_hash": "__GENERATED__",
+      "lat": "1.520000",
+      "lon": "37.240000",
+      "grid_cell_id": "chirps-0.05:1831:4344",
+      "status": "active",
+      "created_at": "2027-01-01T08:02:50.509Z",
+      "updated_at": "2027-01-01T08:02:50.509Z"
+    },
+    {
+      "id": "5776840f-eaed-4cb6-9243-200a1b20fbe8",
+      "org_id": "018f0000-0000-7000-8000-000000000001",
+      "external_ref": "PROOF-7",
+      "full_name_enc": "__GENERATED__",
+      "phone_enc": "__GENERATED__",
+      "phone_hash": "__GENERATED__",
+      "lat": "1.520000",
+      "lon": "37.240000",
+      "grid_cell_id": "chirps-0.05:1831:4344",
+      "status": "active",
+      "created_at": "2027-01-01T08:02:50.510Z",
+      "updated_at": "2027-01-01T08:02:50.510Z"
+    },
+    {
+      "id": "182588d9-0194-4b2b-9968-4f51bd82ceee",
+      "org_id": "018f0000-0000-7000-8000-000000000001",
+      "external_ref": "PROOF-8",
+      "full_name_enc": "__GENERATED__",
+      "phone_enc": "__GENERATED__",
+      "phone_hash": "__GENERATED__",
+      "lat": "1.520000",
+      "lon": "37.240000",
+      "grid_cell_id": "chirps-0.05:1831:4344",
+      "status": "active",
+      "created_at": "2027-01-01T08:02:50.512Z",
+      "updated_at": "2027-01-01T08:02:50.512Z"
+    },
+    {
+      "id": "569ac7eb-bd8d-40a6-8df2-48ac4eaa6dfa",
+      "org_id": "018f0000-0000-7000-8000-000000000001",
+      "external_ref": "PROOF-9",
+      "full_name_enc": "__GENERATED__",
+      "phone_enc": "__GENERATED__",
+      "phone_hash": "__GENERATED__",
+      "lat": "1.520000",
+      "lon": "37.240000",
+      "grid_cell_id": "chirps-0.05:1831:4344",
+      "status": "active",
+      "created_at": "2027-01-01T08:02:50.513Z",
+      "updated_at": "2027-01-01T08:02:50.513Z"
+    },
+    {
+      "id": "a31a3857-9076-4608-a0bc-afdc3c76f7af",
+      "org_id": "018f0000-0000-7000-8000-000000000001",
+      "external_ref": "PROOF-10",
+      "full_name_enc": "__GENERATED__",
+      "phone_enc": "__GENERATED__",
+      "phone_hash": "__GENERATED__",
+      "lat": "1.520000",
+      "lon": "37.240000",
+      "grid_cell_id": "chirps-0.05:1831:4344",
+      "status": "active",
+      "created_at": "2027-01-01T08:02:50.514Z",
+      "updated_at": "2027-01-01T08:02:50.514Z"
+    }
+  ],
+  "cover_batches": [
+    {
+      "id": "01a2cf01-f974-7adb-99b8-e2abd6c90b59",
+      "org_id": "018f0000-0000-7000-8000-000000000001",
+      "onchain_batch_id": "1",
+      "season_name": "Phase 0 drought",
+      "grid_cell_id": "chirps-0.05:1830:4344",
+      "timezone": "Africa/Nairobi",
+      "season_start_ts": "2027-01-01T02:14:00.000Z",
+      "season_end_ts": "2027-01-01T02:15:00.000Z",
+      "evaluation_ts": "2027-01-01T02:16:00.000Z",
+      "threshold_mm_x100": 8000,
+      "payout_amount_stroops": "100000000",
+      "premium_stroops": "0",
+      "total_liability_stroops": "500000000",
+      "merkle_root": "0cd1b3cc14a319681bb065d98c07df6f2034ee7d44ea2b2b0225c4e1e3e1241d",
+      "status": "triggered",
+      "tx_hash": "0b202f20adb7aad7d02a8bd4a452ea5a015303c0c2edebd55dac8adfc0642303",
+      "created_at": "2027-01-01T08:02:50.492Z",
+      "updated_at": "2027-01-01T08:02:52.321Z"
+    },
+    {
+      "id": "01a2cf02-1254-7648-a350-e3c6349a62ac",
+      "org_id": "018f0000-0000-7000-8000-000000000001",
+      "onchain_batch_id": "2",
+      "season_name": "Phase 0 normal",
+      "grid_cell_id": "chirps-0.05:1831:4344",
+      "timezone": "Africa/Nairobi",
+      "season_start_ts": "2027-01-01T02:14:00.000Z",
+      "season_end_ts": "2027-01-01T02:15:00.000Z",
+      "evaluation_ts": "2027-01-01T02:16:00.000Z",
+      "threshold_mm_x100": 8000,
+      "payout_amount_stroops": "100000000",
+      "premium_stroops": "0",
+      "total_liability_stroops": "500000000",
+      "merkle_root": "86025a2bd1ef8036a03485b3b05b454d9c094036e009a170bf139276b06e369d",
+      "status": "expired",
+      "tx_hash": "86aedbb9c518b03e4388a5f29f9ac325f468d51dcd0b2e0a9459df5980c8d6a2",
+      "created_at": "2027-01-01T08:02:50.507Z",
+      "updated_at": "2027-01-01T08:02:52.347Z"
+    }
+  ],
+  "enrollments": [
+    {
+      "id": "0478aade-42f7-4a76-a2cd-29a6835c84c2",
+      "batch_id": "01a2cf02-1254-7648-a350-e3c6349a62ac",
+      "farmer_id": "ab444f15-b69d-43dd-8cfe-327c516ce387",
+      "payout_address": "GCFIRY65OQE7DFP5KLNS2PF2LVZMUZYJX4OZIEQ36N2IQANUB5XVYOJR",
+      "leaf_hash": "36b43d331ae3565dc9a09ade5f13db13d3bd86bbe9a772454d2049502826c449",
+      "leaf_index": 0,
+      "merkle_proof": [
+        "b1659ff32f41456cbc3afa30c5ebab88cf13741cdf49c60e17c36c217d8cfca2",
+        "45b3be1d5f95c163041291c86c6966e3c2f3bdcf3dcef6d0027306140d757088",
+        "7e1ca12698f36905b2440bdcbf3213c4033e902f5afa712ad32e3932bb8d7bd6"
+      ],
+      "status": "enrolled",
+      "created_at": "2027-01-01T08:02:50.510Z"
+    },
+    {
+      "id": "bf7b7cb3-140b-47e1-aec8-e43149f08e96",
+      "batch_id": "01a2cf02-1254-7648-a350-e3c6349a62ac",
+      "farmer_id": "5776840f-eaed-4cb6-9243-200a1b20fbe8",
+      "payout_address": "GCATS5YOVB6ROX2WUNKGNQ2MP3GMXDMKSG2O4N5CLX3A6W4PZGZZI55U",
+      "leaf_hash": "b1659ff32f41456cbc3afa30c5ebab88cf13741cdf49c60e17c36c217d8cfca2",
+      "leaf_index": 1,
+      "merkle_proof": [
+        "36b43d331ae3565dc9a09ade5f13db13d3bd86bbe9a772454d2049502826c449",
+        "45b3be1d5f95c163041291c86c6966e3c2f3bdcf3dcef6d0027306140d757088",
+        "7e1ca12698f36905b2440bdcbf3213c4033e902f5afa712ad32e3932bb8d7bd6"
+      ],
+      "status": "enrolled",
+      "created_at": "2027-01-01T08:02:50.511Z"
+    },
+    {
+      "id": "37878a2a-ce2c-4032-ad57-4a144a48bad5",
+      "batch_id": "01a2cf02-1254-7648-a350-e3c6349a62ac",
+      "farmer_id": "182588d9-0194-4b2b-9968-4f51bd82ceee",
+      "payout_address": "GDWUSKGGFDI4FRXK5EBTRECZSVQSSWJHHJOGH6JWG3AUMFFMQ435DIAG",
+      "leaf_hash": "80f46e1a1d878e019b734bf80a5a81d7799b5985928017cac1043b2fdec35c9f",
+      "leaf_index": 2,
+      "merkle_proof": [
+        "5eaa025ac16b3e0a7ad5e85fdab3ca1ab19e9128abf4f91c0076f195a540b03c",
+        "413b298ee6c181a97a8fe3af5819216894d91ab0147c7fd5d70a2c35d2bbaf17",
+        "7e1ca12698f36905b2440bdcbf3213c4033e902f5afa712ad32e3932bb8d7bd6"
+      ],
+      "status": "enrolled",
+      "created_at": "2027-01-01T08:02:50.512Z"
+    },
+    {
+      "id": "a3d2bc10-d4f4-4e63-b241-a0de088e6741",
+      "batch_id": "01a2cf02-1254-7648-a350-e3c6349a62ac",
+      "farmer_id": "569ac7eb-bd8d-40a6-8df2-48ac4eaa6dfa",
+      "payout_address": "GDFJHLAXAUMHA4OWPOB4P7YO72AQR2HMIUYFOXLXE2DZGM633K7HZDQP",
+      "leaf_hash": "5eaa025ac16b3e0a7ad5e85fdab3ca1ab19e9128abf4f91c0076f195a540b03c",
+      "leaf_index": 3,
+      "merkle_proof": [
+        "80f46e1a1d878e019b734bf80a5a81d7799b5985928017cac1043b2fdec35c9f",
+        "413b298ee6c181a97a8fe3af5819216894d91ab0147c7fd5d70a2c35d2bbaf17",
+        "7e1ca12698f36905b2440bdcbf3213c4033e902f5afa712ad32e3932bb8d7bd6"
+      ],
+      "status": "enrolled",
+      "created_at": "2027-01-01T08:02:50.514Z"
+    },
+    {
+      "id": "dfdc36d8-9f90-4a82-8157-92e82d2ef5f2",
+      "batch_id": "01a2cf02-1254-7648-a350-e3c6349a62ac",
+      "farmer_id": "a31a3857-9076-4608-a0bc-afdc3c76f7af",
+      "payout_address": "GBXHUHG5FGYLPD6RHL2MKWMP572O6KUXCZXDZJXS4T57ZTMAKBN7DWXN",
+      "leaf_hash": "86d81b4adc0ffdce08b62f08ea3efc29928609157533318ee5da2e50ed144efc",
+      "leaf_index": 4,
+      "merkle_proof": [
+        "86d81b4adc0ffdce08b62f08ea3efc29928609157533318ee5da2e50ed144efc",
+        "9e32a8ab9eadc0a19dd8e2fd3b3d3fc2b5a679de25ff2d8eb368ea58eaadeddd",
+        "c4d98fade06ef3860f6f14d0cc3638722c7b3e9576bb8ede009bec2a82b823c8"
+      ],
+      "status": "enrolled",
+      "created_at": "2027-01-01T08:02:50.515Z"
+    },
+    {
+      "id": "0bfffa04-4c54-41ef-8f3b-96762e7ce764",
+      "batch_id": "01a2cf01-f974-7adb-99b8-e2abd6c90b59",
+      "farmer_id": "684d6362-6f59-4957-b7d4-5adb352a9cca",
+      "payout_address": "GC7F3EFYZNNY7HOJ5ONE66QAW6V2F2GXBEQMGOCBJHCCQ2BCT5AXCAW4",
+      "leaf_hash": "969771784e66730ac564c60da9ada91964e597ef7e9545689f8b436d82c4891e",
+      "leaf_index": 0,
+      "merkle_proof": [
+        "0bd9e75a1f64150dfc425f19bd6d0fa2c126c61b3452379ce1c3c6db602c38c5",
+        "f5dc79d04ad53bb54c1dcf4025679ebbaf8beb85d8eccc6b542911674880dda8",
+        "3a420a7b23f72e1872dc123592ea9f8452123d1d0701fcae3b3681e125e13f44"
+      ],
+      "status": "paid",
+      "created_at": "2027-01-01T08:02:50.499Z"
+    },
+    {
+      "id": "97b0df50-2f5f-4df1-b8ef-093d73594de0",
+      "batch_id": "01a2cf01-f974-7adb-99b8-e2abd6c90b59",
+      "farmer_id": "9c7fe57d-d945-480b-b507-827a299abe87",
+      "payout_address": "GBLICAKGQAAS5XBCQMCYGN7OL45TFH7CB3FMG32HEAZQPWJ7VP5SYIAJ",
+      "leaf_hash": "0bd9e75a1f64150dfc425f19bd6d0fa2c126c61b3452379ce1c3c6db602c38c5",
+      "leaf_index": 1,
+      "merkle_proof": [
+        "969771784e66730ac564c60da9ada91964e597ef7e9545689f8b436d82c4891e",
+        "f5dc79d04ad53bb54c1dcf4025679ebbaf8beb85d8eccc6b542911674880dda8",
+        "3a420a7b23f72e1872dc123592ea9f8452123d1d0701fcae3b3681e125e13f44"
+      ],
+      "status": "paid",
+      "created_at": "2027-01-01T08:02:50.501Z"
+    },
+    {
+      "id": "236e0dbf-b2be-4e7f-b462-0d988362764b",
+      "batch_id": "01a2cf01-f974-7adb-99b8-e2abd6c90b59",
+      "farmer_id": "ce05f5d3-4c48-49a7-902f-ab6318e3d9c8",
+      "payout_address": "GCUUXNNKCLIGRRYRCWWUCBGDXZPSLSJB7OTBV3F277DLMGSETF6G4D2C",
+      "leaf_hash": "50a00327c24ab293ac861a8451513e9df378b765a521ba2e9ed6781cc6497b1a",
+      "leaf_index": 2,
+      "merkle_proof": [
+        "18d4a0b1fe59a351313e2b20e79351109334031eb84ec1c8ae17a044d9a71baf",
+        "bb0d42fcffb03f00a87fe96d4aedf9aac2c37b60fcea49c69e9b7fb2a715ceef",
+        "3a420a7b23f72e1872dc123592ea9f8452123d1d0701fcae3b3681e125e13f44"
+      ],
+      "status": "paid",
+      "created_at": "2027-01-01T08:02:50.503Z"
+    },
+    {
+      "id": "a9fdd0b7-25e2-4586-948a-aa5ddf167b4a",
+      "batch_id": "01a2cf01-f974-7adb-99b8-e2abd6c90b59",
+      "farmer_id": "d626a813-3dc1-4828-856b-3017239c3509",
+      "payout_address": "GDIWEWSYDULF6TUA7GV7HEC2J5VDG2BVY2DGWKCVPWDIRMOKOGDMYD6T",
+      "leaf_hash": "18d4a0b1fe59a351313e2b20e79351109334031eb84ec1c8ae17a044d9a71baf",
+      "leaf_index": 3,
+      "merkle_proof": [
+        "50a00327c24ab293ac861a8451513e9df378b765a521ba2e9ed6781cc6497b1a",
+        "bb0d42fcffb03f00a87fe96d4aedf9aac2c37b60fcea49c69e9b7fb2a715ceef",
+        "3a420a7b23f72e1872dc123592ea9f8452123d1d0701fcae3b3681e125e13f44"
+      ],
+      "status": "paid",
+      "created_at": "2027-01-01T08:02:50.504Z"
+    },
+    {
+      "id": "9ac2052d-8f18-427d-997f-d95e62c3428a",
+      "batch_id": "01a2cf01-f974-7adb-99b8-e2abd6c90b59",
+      "farmer_id": "f0b1d84b-7e2a-44bf-b92b-04a673533a24",
+      "payout_address": "GBFAZUITO5C2SWTKGOY3MPBHPOQBYMDSHBIJSEY64TD5VF5MOIDDRAYG",
+      "leaf_hash": "9657a068a27081899264a4aed6e89b228b80537354af0d89b61a68553e013f46",
+      "leaf_index": 4,
+      "merkle_proof": [
+        "9657a068a27081899264a4aed6e89b228b80537354af0d89b61a68553e013f46",
+        "176f6b976684c120617ad4985d454063335d1c171c1837546f0864f6118ea895",
+        "3cb4c396cbc7fec0ed77bd395b08e44edfd224bac368565086a2ed4c6026a9e8"
+      ],
+      "status": "paid",
+      "created_at": "2027-01-01T08:02:50.506Z"
+    }
+  ],
+  "oracle_proposals": [
+    {
+      "id": "a63f2f0f-94ad-4969-af6f-f56e3f28eee9",
+      "batch_id": "01a2cf01-f974-7adb-99b8-e2abd6c90b59",
+      "rainfall_mm_x100": 4000,
+      "data_hash": "d571025b95167f70142e5a9135165dc16bdd9afc29731db7fcc17a0466631396",
+      "observed_at": "2027-01-01T02:19:13.000Z",
+      "signatures": [],
+      "tx_hash": "14ceea853c71a31e17edc60db8fcdb36a0c50116c10bbd95b063d444cffbde45",
+      "proposed_at": "2027-01-01T02:19:13.000Z",
+      "challenge_deadline": "2027-01-01T02:24:13.000Z",
+      "status": "finalized",
+      "created_at": "2027-01-01T08:02:50.495Z"
+    },
+    {
+      "id": "f450c3fa-9b0a-4e6f-a9bb-402d7101ab3e",
+      "batch_id": "01a2cf02-1254-7648-a350-e3c6349a62ac",
+      "rainfall_mm_x100": 12000,
+      "data_hash": "62eb7fae08f094f920bbab9568f8e55bfbe2e7e77f6093f68d73396ebc6784c5",
+      "observed_at": "2027-01-01T02:19:23.000Z",
+      "signatures": [],
+      "tx_hash": "8176f9f237c89e4ed1d636e5705c235e8e69695a54244b14d01a0a47a5a01ece",
+      "proposed_at": "2027-01-01T02:19:23.000Z",
+      "challenge_deadline": "2027-01-01T02:24:23.000Z",
+      "status": "finalized",
+      "created_at": "2027-01-01T08:02:50.508Z"
+    }
+  ],
+  "batch_resolutions": [
+    {
+      "id": "1048b72d-87c7-4d17-bc15-30c4399869b8",
+      "batch_id": "01a2cf01-f974-7adb-99b8-e2abd6c90b59",
+      "outcome": "triggered",
+      "method": "oracle_finalized",
+      "evidence_hash": "d571025b95167f70142e5a9135165dc16bdd9afc29731db7fcc17a0466631396",
+      "resolved_by": null,
+      "tx_hash": "5ae149d0b3f3378f1bf3e18758e35d0607ba6911865c5293531d12a41953cf84",
+      "created_at": "2027-01-01T02:24:53.000Z"
+    },
+    {
+      "id": "680cafbc-85e0-4a6c-a51e-a2abfe4d54c3",
+      "batch_id": "01a2cf02-1254-7648-a350-e3c6349a62ac",
+      "outcome": "expired",
+      "method": "oracle_finalized",
+      "evidence_hash": "62eb7fae08f094f920bbab9568f8e55bfbe2e7e77f6093f68d73396ebc6784c5",
+      "resolved_by": null,
+      "tx_hash": "383bf15575596418b61b942e10bcaa870b8b36e4172426a71fc1b02ad37ab232",
+      "created_at": "2027-01-01T02:25:03.000Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "4ced06f9-764b-4296-ab1f-8e4e0dae5689",
+      "batch_id": "01a2cf01-f974-7adb-99b8-e2abd6c90b59",
+      "enrollment_id": "0bfffa04-4c54-41ef-8f3b-96762e7ce764",
+      "wallet": "GC7F3EFYZNNY7HOJ5ONE66QAW6V2F2GXBEQMGOCBJHCCQ2BCT5AXCAW4",
+      "amount_stroops": "100000000",
+      "status": "confirmed",
+      "attempts": 0,
+      "tx_hash": "507a7d4d4fd5c1bb36a159b4b3a2af433cab6b7f1ec5fac1b619539ece34967c",
+      "paid_at": "2027-01-01T02:25:13.000Z",
+      "failure_code": null,
+      "created_at": "2027-01-01T08:02:52.353Z",
+      "updated_at": "2027-01-01T08:02:52.353Z"
+    },
+    {
+      "id": "1aa9acba-919e-4ba4-af2c-16bca3e3d794",
+      "batch_id": "01a2cf01-f974-7adb-99b8-e2abd6c90b59",
+      "enrollment_id": "97b0df50-2f5f-4df1-b8ef-093d73594de0",
+      "wallet": "GBLICAKGQAAS5XBCQMCYGN7OL45TFH7CB3FMG32HEAZQPWJ7VP5SYIAJ",
+      "amount_stroops": "100000000",
+      "status": "confirmed",
+      "attempts": 0,
+      "tx_hash": "e73926b005fa0c4b9709d53ffb38802a314c0ce9933f151ba49af38b9d626d03",
+      "paid_at": "2027-01-01T02:25:18.000Z",
+      "failure_code": null,
+      "created_at": "2027-01-01T08:02:52.366Z",
+      "updated_at": "2027-01-01T08:02:52.366Z"
+    },
+    {
+      "id": "8129f0c1-aea7-45d5-b091-f6d5399e8eda",
+      "batch_id": "01a2cf01-f974-7adb-99b8-e2abd6c90b59",
+      "enrollment_id": "236e0dbf-b2be-4e7f-b462-0d988362764b",
+      "wallet": "GCUUXNNKCLIGRRYRCWWUCBGDXZPSLSJB7OTBV3F277DLMGSETF6G4D2C",
+      "amount_stroops": "100000000",
+      "status": "confirmed",
+      "attempts": 0,
+      "tx_hash": "f2958111ee7d4f3ca8b4186cc6cfcdaccb1c819882c3af55984c2cecf7e101e8",
+      "paid_at": "2027-01-01T02:25:28.000Z",
+      "failure_code": null,
+      "created_at": "2027-01-01T08:02:52.369Z",
+      "updated_at": "2027-01-01T08:02:52.369Z"
+    },
+    {
+      "id": "fc53c3a3-af3b-4f18-9dfb-e12de135600d",
+      "batch_id": "01a2cf01-f974-7adb-99b8-e2abd6c90b59",
+      "enrollment_id": "a9fdd0b7-25e2-4586-948a-aa5ddf167b4a",
+      "wallet": "GDIWEWSYDULF6TUA7GV7HEC2J5VDG2BVY2DGWKCVPWDIRMOKOGDMYD6T",
+      "amount_stroops": "100000000",
+      "status": "confirmed",
+      "attempts": 0,
+      "tx_hash": "c9544f47bd7054b1a1c8f5cfcf53eb01db51662bf4e8515d688375eb83ecc926",
+      "paid_at": "2027-01-01T02:25:33.000Z",
+      "failure_code": null,
+      "created_at": "2027-01-01T08:02:52.372Z",
+      "updated_at": "2027-01-01T08:02:52.372Z"
+    },
+    {
+      "id": "6f78b065-6bb1-487f-8794-3c3b237aeed5",
+      "batch_id": "01a2cf01-f974-7adb-99b8-e2abd6c90b59",
+      "enrollment_id": "9ac2052d-8f18-427d-997f-d95e62c3428a",
+      "wallet": "GBFAZUITO5C2SWTKGOY3MPBHPOQBYMDSHBIJSEY64TD5VF5MOIDDRAYG",
+      "amount_stroops": "100000000",
+      "status": "confirmed",
+      "attempts": 0,
+      "tx_hash": "4fd6183458d140c399bb46b9c97c90bc24aa0cdc50059cf27b641851e78ef3d9",
+      "paid_at": "2027-01-01T02:25:38.000Z",
+      "failure_code": null,
+      "created_at": "2027-01-01T08:02:52.374Z",
+      "updated_at": "2027-01-01T08:02:52.374Z"
+    }
+  ],
+  "chain_cursor": [
+    {
+      "network": "testnet",
+      "contract_id": "CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX",
+      "last_ledger": "6553381",
+      "last_event_cursor": "0028146561368195071-4294967295",
+      "updated_at": "2027-01-01T08:02:52.376Z"
+    }
+  ]
+}

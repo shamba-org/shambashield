@@ -17,7 +17,8 @@ Satellite-triggered drought payouts for smallholder farmer cooperatives on Stell
 
 - Repository: https://github.com/shamba-org/shambashield
 - Proof record: https://github.com/shamba-org/shambashield/blob/main/docs/phase-0-proof.md
-- Pool contract (Testnet): https://stellar.expert/explorer/testnet/contract/CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX
+- Current live demo contract (Testnet): https://stellar.expert/explorer/testnet/contract/CBZER7Y6YFLV3LNDA44BJ376ET2TPUO3BLAQL46KJ7YASR3ZIRIMLTFW
+- Archived Phase 0 proof contract (Testnet): https://stellar.expert/explorer/testnet/contract/CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX
 - Deploy tx: https://stellar.expert/explorer/testnet/tx/74507f74efe1653d0f385682172a805c7a39d19b18bef1403f9cfbe14553853e
 - Drought batch finalize tx: https://stellar.expert/explorer/testnet/tx/5ae149d0b3f3378f1bf3e18758e35d0607ba6911865c5293531d12a41953cf84
 - Normal batch finalize tx: https://stellar.expert/explorer/testnet/tx/383bf15575596418b61b942e10bcaa870b8b36e4172426a71fc1b02ad37ab232
@@ -57,8 +58,13 @@ one peril (drought), and 100 to 500 farmers.
 - Worker jobs for weather snapshots, oracle signing, finalize, chain sync,
   claims, cash-out through an HTTP anchor adapter, reconciliation, and alerts.
 - Next.js web app for cooperatives, operations, and public batch records.
-- Completed Phase 0 proof on Stellar Testnet: contract
-  `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`.
+- Live demo on a fresh Testnet-only replacement contract
+  `CBZER7Y6YFLV3LNDA44BJ376ET2TPUO3BLAQL46KJ7YASR3ZIRIMLTFW`: new admin,
+  cooperative, oracle, and test SHUSD keys; 500,000 test SHUSD funded; one
+  active batch (`2027 Long Rains Demo`) registered through the live API with
+  5 farmers and 50 SHUSD liability.
+- Completed Phase 0 proof on Stellar Testnet (archived original contract
+  `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`):
   - Drought batch 1 triggered and paid 5 confirmed claims (10 test SHUSD each).
   - Normal batch 2 expired and paid 0.
   - 5 fake-anchor cash-outs reported paid; daily reconciliation matched with
@@ -74,9 +80,9 @@ pnpm install --frozen-lockfile
 pnpm verify:proof
 ```
 
-The script checks all 16 proof transactions on Testnet and reads the contract to
-confirm the pool balance, both batch outcomes, and the admin multisig. It needs
-no keys, no database, and no local services.
+The script checks all 16 archived Phase 0 proof transactions on Testnet and
+reads the original contract to confirm the pool balance, both batch outcomes,
+and the admin multisig. It needs no keys, no database, and no local services.
 
 ## Stellar integration
 

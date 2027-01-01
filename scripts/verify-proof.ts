@@ -1,6 +1,7 @@
 #!/usr/bin/env tsx
 /**
- * Read-only check of the completed Phase 0 Testnet proof.
+ * Read-only check of the completed Phase 0 Testnet proof on the
+ * archived original contract (testnet-phase0-proof.json).
  *
  * Verifies every proof transaction on Stellar Testnet, reads the pool
  * state and both proof batches from the CoverPool contract, and checks
@@ -145,7 +146,7 @@ async function getTransactionWithRetry(
 }
 
 const record = JSON.parse(
-  readFileSync(join(ROOT, "packages/contracts/deployments/testnet.json"), "utf8"),
+  readFileSync(join(ROOT, "packages/contracts/deployments/testnet-phase0-proof.json"), "utf8"),
 ) as DeploymentRecord;
 if (record.status !== "deployed") fail("deployment record is not marked deployed");
 

@@ -1,8 +1,11 @@
 #!/usr/bin/env tsx
 /**
- * Idempotent proof seed for the Phase 0 Testnet demo database.
+ * Idempotent demo seed for the current Testnet deployment.
  *
- * Loads the fixed fake proof rows from scripts/fixtures/phase0-proof-seed.json.
+ * Loads the fixed fake demo rows from scripts/fixtures/phase0-proof-seed.json.
+ * The fixture mirrors the current live Testnet demo contract. The archived
+ * Phase 0 proof seed for the old contract is in
+ * scripts/fixtures/phase0-proof-seed.archived-old-contract.json.
  * It replaces farmer PII with values encrypted under the current
  * PII_ENCRYPTION_KEY and PHONE_HASH_KEY, so the deployed API can decrypt or
  * match them. Use the same keys that the API project uses.
@@ -26,6 +29,8 @@ interface ProofSeedFixture {
   users: Row[];
   org_members: Row[];
   farmers: Row[];
+  consents: Row[];
+  farmer_payout_accounts: Row[];
   cover_batches: Row[];
   enrollments: Row[];
   oracle_proposals: Row[];
@@ -123,23 +128,41 @@ const proposalRows = fixture.oracle_proposals.map((row) => ({
 const LEGACY_BATCH_IDS = [
   "af591889-9dd4-4e86-b475-00ba689f1456",
   "fdf73493-b5ed-47c7-99a0-fb88ef6dab4b",
+  // Phase 0 proof batches on the archived old contract.
+  "01a2cf01-f974-7adb-99b8-e2abd6c90b59",
+  "01a2cf02-1254-7648-a350-e3c6349a62ac",
 ];
+const ARCHIVED_PROOF_CONTRACT_ID = "CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX";
 
 const handle = createDb(connectionString);
 const client = await handle.pool.connect();
 try {
   await client.query("BEGIN");
   for (const legacyId of LEGACY_BATCH_IDS) {
+    await client.query(
+      'DELETE FROM "cashout_requests" WHERE "claim_id" IN (SELECT "id" FROM "claims" WHERE "batch_id" = $1)',
+      [legacyId],
+    );
     for (const table of ["claims", "enrollments", "oracle_proposals", "batch_resolutions"]) {
       await client.query(`DELETE FROM "${table}" WHERE "batch_id" = $1`, [legacyId]);
     }
     await client.query('DELETE FROM "cover_batches" WHERE "id" = $1', [legacyId]);
   }
+  await client.query('DELETE FROM "chain_cursor" WHERE "contract_id" = $1', [
+    ARCHIVED_PROOF_CONTRACT_ID,
+  ]);
   const counts: Record<string, number> = {};
   counts.organizations = await upsert(client, "organizations", fixture.organizations, ["id"]);
   counts.users = await upsert(client, "users", fixture.users, ["id"]);
   counts.org_members = await upsert(client, "org_members", fixture.org_members, ["id"]);
   counts.farmers = await upsert(client, "farmers", farmerRows, ["id"]);
+  counts.consents = await upsert(client, "consents", fixture.consents ?? [], ["id"]);
+  counts.farmer_payout_accounts = await upsert(
+    client,
+    "farmer_payout_accounts",
+    fixture.farmer_payout_accounts ?? [],
+    ["id"],
+  );
   counts.cover_batches = await upsert(client, "cover_batches", fixture.cover_batches, ["id"]);
   counts.enrollments = await upsert(client, "enrollments", enrollmentRows, ["id"]);
   counts.oracle_proposals = await upsert(client, "oracle_proposals", proposalRows, ["id"]);

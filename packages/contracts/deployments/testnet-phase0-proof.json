@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "network": "testnet",
+  "protocol": "30 \"Bell\"",
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "contract_name": "cover_pool",
+  "stellar_cli_version": "30.0.1",
+  "soroban_sdk_version": "30.0.0",
+  "status": "deployed",
+  "contract_id": "CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX",
+  "wasm_hash": "316bc1fc072790c6e562552ba9ff79011b724b5077033d2b3d3abe8250af77fb",
+  "usdc_sac_address": "CDUG22T5JHJWWHCQHEEQGQFQHL7QVC7S2FWAZUTANRTTY7NNTWWTFZFR",
+  "deploy_tx_hash": "74507f74efe1653d0f385682172a805c7a39d19b18bef1403f9cfbe14553853e",
+  "deployed_at": "2027-01-01T01:58:55Z",
+  "notes": "Testnet proof deployment. Initialize tx: e10ab3f8fcb60b885e0a63a3bce852a3e33c003218b78f8b744884aba71cf20a. Cooperative registration tx: 8b25bf61e029fbf7537dbfedae459af927c4c5ee1c0c2243698cd9260d496363. Admin account is a 2-of-3 Stellar multisig (thresholds low/med/high = 2/2/2; setup tx 88a967b1b39d12b815ac37ba37d15c2c2b44f8c32f474e8a297bc7d737353043). Proof outcomes: docs/phase-0-proof.md. No independent audit yet; test funds only.",
+  "roles": {
+    "admin": "GAY3DGGQCYSURL5IALOZ6W5AGZUXZDMO3QXP4L6V7L5Q4VN26QG4LR6W",
+    "admin_signers": [
+      "GAY3DGGQCYSURL5IALOZ6W5AGZUXZDMO3QXP4L6V7L5Q4VN26QG4LR6W",
+      "GAYCO6VV5INIQAZNVUPD4L3P75P6ANCCMDMN2BRMUIZ5NR3VYXKFFOO5",
+      "GC7UWD3HB5AHTEHZ2HKPQYM3VKUMW3ZJFRJWHF2JAP72BETWVY4ZPQWU"
+    ],
+    "capital_provider": "GBJWPMUIMPGXYBW3SNFXIGHXAUJAAW55EDS7K6JG3WHKBU5VYRATO4QL",
+    "pause_guardian": "GCI5QUWOSHYRT3GBJCTKQ6LULVCKGEW5IFDYE36DUV3AQLBXIGE6W4EA",
+    "risk_challenger": "GCHRNQLESHF7SEDAEHB2RFDBYBDI5MXCIIASFS5P6ENN5IIMWQUZVZT5",
+    "keeper": "GC2HPZD6UO7TH47UTAUEXMAPJNONFHOJFSGIVYWTRCX3JXRGGXOFKF4F",
+    "oracle_signers": [
+      "109bc8d8231180b2c4f859941d63dd76b8fce72a9c039efa0b77ecaf9cf1731e",
+      "d526bde5198bdfe6c2ef11e7df82ee080231b3ea397937e7d24620d5805d68ca",
+      "a49301dca1e29fec98eab9add9d62e0dbf639a061040e8217a2fae90de3e9204"
+    ]
+  },
+  "asset": {
+    "code": "SHUSD",
+    "issuer": "GBJWPMUIMPGXYBW3SNFXIGHXAUJAAW55EDS7K6JG3WHKBU5VYRATO4QL"
+  },
+  "funding": {
+    "amount_stroops": "5000000000000",
+    "amount_units": "500000",
+    "tx_hash": "77b00ed4a08c50c85b876cedbd4916c408522beabecca7d6a4ae36b620490cc7",
+    "funded_at": "2027-01-01T01:59:39Z"
+  },
+  "challenge_window_secs": 300
+}

@@ -7,6 +7,7 @@ import { requireUser } from "../plugins/auth.ts";
 import {
   confirmBatch,
   createDraftBatch,
+  discardDraftBatch,
   getBatch,
   listBatches,
   prepareBatch,
@@ -36,6 +37,13 @@ export const batchRoutes: FastifyPluginAsync<ApiRouteOptions> = async (app, opti
     const user = requireUser(request);
     const { id } = parseInput(z.object({ id: uuidSchema }), request.params);
     return getBatch(db, id, options.network, user.userId);
+  });
+
+  app.delete("/batches/:id", { preHandler: app.authenticate }, async (request) => {
+    const db = requireDb(options.db);
+    const user = requireUser(request);
+    const { id } = parseInput(z.object({ id: uuidSchema }), request.params);
+    return discardDraftBatch(db, id, options.network, user.userId);
   });
 
   app.post("/batches/:id/prepare", { preHandler: app.authenticate }, async (request) => {

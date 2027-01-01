@@ -22,7 +22,7 @@ import {
 } from "@shambashield/shared";
 import type { StellarConfig, StellarNetwork, TxServer } from "@shambashield/stellar";
 import { rpc } from "@stellar/stellar-sdk";
-import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { ApiProblem } from "../lib/http.ts";
 import { newId } from "../lib/ids.ts";
 import { decryptPii } from "../lib/pii.ts";
@@ -392,6 +392,94 @@ export async function createDraftBatch(
   });
 }
 
+export interface DiscardBatchResult {
+  batchId: string;
+  discarded: true;
+  network: StellarNetwork;
+}
+
+/**
+ * Delete a local draft batch and its enrollments. Registered batches are
+ * immutable history and are always refused, even for an org admin.
+ */
+export async function discardDraftBatch(
+  db: Database,
+  batchId: string,
+  network: StellarNetwork,
+  actorUserId: string,
+): Promise<DiscardBatchResult> {
+  const initialRows = await db
+    .select({ orgId: coverBatches.orgId })
+    .from(coverBatches)
+    .where(eq(coverBatches.id, batchId))
+    .limit(1);
+  const initial = initialRows[0];
+  if (initial === undefined) {
+    throw new ApiProblem(404, "BATCH_NOT_FOUND", "Batch not found.");
+  }
+  await requireOrgRole(db, actorUserId, initial.orgId, "org_admin");
+
+  return db.transaction(async (tx) => {
+    const rows = await tx
+      .select()
+      .from(coverBatches)
+      .where(eq(coverBatches.id, batchId))
+      .limit(1)
+      .for("update");
+    const batch = rows[0];
+    if (batch === undefined) {
+      throw new ApiProblem(404, "BATCH_NOT_FOUND", "Batch not found.");
+    }
+    if (
+      batch.status !== "draft" ||
+      batch.onchainBatchId !== null ||
+      batch.txHash !== null
+    ) {
+      throw new ApiProblem(
+        409,
+        "BATCH_NOT_DRAFT",
+        "Only a local draft batch can be discarded. Registered batches stay on record.",
+        {
+          status: batch.status,
+          onchainBatchId: batch.onchainBatchId === null ? null : batch.onchainBatchId.toString(),
+          txHash: batch.txHash,
+        },
+      );
+    }
+    const enrollmentCount = await enrollmentCountFor(tx, batch.id);
+    await tx.delete(enrollments).where(eq(enrollments.batchId, batch.id));
+    const deleted = await tx
+      .delete(coverBatches)
+      .where(
+        and(
+          eq(coverBatches.id, batch.id),
+          eq(coverBatches.status, "draft"),
+          isNull(coverBatches.onchainBatchId),
+          isNull(coverBatches.txHash),
+        ),
+      )
+      .returning({ id: coverBatches.id });
+    if (deleted.length === 0) {
+      throw new ApiProblem(409, "BATCH_NOT_DRAFT", "The draft batch changed before it could be discarded.");
+    }
+    await writeAuditRecord(tx, {
+      actorType: "user",
+      actorId: actorUserId,
+      orgId: batch.orgId,
+      action: "batch.discarded",
+      entityType: "cover_batch",
+      entityId: batch.id,
+      metadata: {
+        seasonName: batch.seasonName,
+        gridCellId: batch.gridCellId,
+        enrollmentCount,
+        network,
+        chainStatus: "local_draft_only",
+      },
+    });
+    return { batchId: batch.id, discarded: true, network };
+  });
+}
 export async function getBatchPayouts(
   db: Database,
   batchId: string,

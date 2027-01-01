@@ -196,15 +196,19 @@ export default async function OpsExceptionsPage() {
                     <tbody>
                       {exceptions.enrollments.map((row) => (
                         <tr key={row.enrollmentId}>
-                          <td className="font-mono text-xs" title={row.enrollmentId}>
+                          <td
+                            data-label="Enrollment"
+                            className="font-mono text-xs"
+                            title={row.enrollmentId}
+                          >
                             {shortHash(row.enrollmentId)}
                           </td>
-                          <td>
+                          <td data-label="Batch">
                             <Link href={`/batches/${row.batchId}`} className="nb-link font-mono text-xs">
                               {shortHash(row.batchId)}
                             </Link>
                           </td>
-                          <td className="font-mono text-xs" title={row.wallet}>
+                          <td data-label="Wallet" className="font-mono text-xs" title={row.wallet}>
                             {shortHash(row.wallet)}
                           </td>
                         </tr>
@@ -231,16 +235,22 @@ export default async function OpsExceptionsPage() {
                     <tbody>
                       {exceptions.claims.map((row) => (
                         <tr key={row.claimId}>
-                          <td className="font-mono text-xs" title={row.claimId}>
+                          <td
+                            data-label="Claim"
+                            className="font-mono text-xs"
+                            title={row.claimId}
+                          >
                             {shortHash(row.claimId)}
                           </td>
-                          <td>
+                          <td data-label="Batch">
                             <Link href={`/batches/${row.batchId}`} className="nb-link font-mono text-xs">
                               {shortHash(row.batchId)}
                             </Link>
                           </td>
-                          <td className="font-mono text-xs">{row.failureCode ?? "-"}</td>
-                          <td>{row.attempts}</td>
+                          <td data-label="Failure" className="font-mono text-xs">
+                            {row.failureCode ?? "-"}
+                          </td>
+                          <td data-label="Attempts">{row.attempts}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -264,11 +274,17 @@ export default async function OpsExceptionsPage() {
                     <tbody>
                       {exceptions.cashouts.map((row, index) => (
                         <tr key={`${row.claimId}-${row.provider}-${index}`}>
-                          <td className="font-mono text-xs" title={row.claimId}>
+                          <td
+                            data-label="Claim"
+                            className="font-mono text-xs"
+                            title={row.claimId}
+                          >
                             {shortHash(row.claimId)}
                           </td>
-                          <td>{row.provider}</td>
-                          <td className="font-mono text-xs">{row.failureCode ?? "-"}</td>
+                          <td data-label="Provider">{row.provider}</td>
+                          <td data-label="Failure" className="font-mono text-xs">
+                            {row.failureCode ?? "-"}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

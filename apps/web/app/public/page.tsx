@@ -114,20 +114,24 @@ export default async function PublicPage() {
                 <tbody>
                   {batches.batches.map((batch) => (
                     <tr key={batch.id}>
-                      <td>
+                      <td data-label="Season">
                         <Link href={`/public/batches/${batch.id}`} className="nb-link">
                           {batch.seasonName}
                         </Link>
                       </td>
-                      <td>
+                      <td data-label="Status">
                         <span className={`nb-stamp ${STATUS_TONES[batch.status] ?? "bg-paper text-ink"}`}>
                           {batch.status}
                         </span>
                       </td>
-                      <td>{batch.enrollmentCount}</td>
-                      <td>{formatUsdcAmount(BigInt(batch.payoutAmountStroops))}</td>
-                      <td className="text-xs">{formatDateTime(batch.evaluationAt)}</td>
-                      <td className="font-mono text-xs">
+                      <td data-label="Farmers">{batch.enrollmentCount}</td>
+                      <td data-label="Payout each">
+                        {formatUsdcAmount(BigInt(batch.payoutAmountStroops))}
+                      </td>
+                      <td data-label="Evaluation" className="text-xs">
+                        {formatDateTime(batch.evaluationAt)}
+                      </td>
+                      <td data-label="On-chain" className="font-mono text-xs">
                         {batch.onchainBatchId === null ? "-" : `#${batch.onchainBatchId}`}
                       </td>
                     </tr>

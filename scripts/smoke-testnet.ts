@@ -80,26 +80,31 @@ check(
 const horizon = new Horizon.Server(HORIZON_URL);
 const adminAccount = await horizon.loadAccount(record.roles.admin);
 const adminSigners = adminAccount.signers.filter((signer) => signer.weight > 0);
+const expectedAdminSigners = record.roles.admin_signers ?? [record.roles.admin];
 check(
   "admin signers",
   adminSigners.map((signer) => signer.key).sort().join(","),
-  [...record.roles.admin_signers].sort().join(","),
+  [...expectedAdminSigners].sort().join(","),
 );
 check(
   "admin signer weight",
   adminSigners.reduce((sum, signer) => sum + signer.weight, 0),
-  record.roles.admin_signers.length,
+  expectedAdminSigners.length,
 );
-if (
-  adminAccount.thresholds.med_threshold < 2 ||
-  adminAccount.thresholds.low_threshold < 2 ||
-  adminAccount.thresholds.high_threshold < 2
-) {
-  fail("admin thresholds must require two signatures");
+if (expectedAdminSigners.length > 1) {
+  if (
+    adminAccount.thresholds.med_threshold < 2 ||
+    adminAccount.thresholds.low_threshold < 2 ||
+    adminAccount.thresholds.high_threshold < 2
+  ) {
+    fail("admin thresholds must require two signatures");
+  }
+  console.log(
+    `smoke: ok: admin thresholds = low ${adminAccount.thresholds.low_threshold} / med ${adminAccount.thresholds.med_threshold} / high ${adminAccount.thresholds.high_threshold}`,
+  );
+} else {
+  console.log("smoke: ok: single-key Testnet demo admin");
 }
-console.log(
-  `smoke: ok: admin thresholds = low ${adminAccount.thresholds.low_threshold} / med ${adminAccount.thresholds.med_threshold} / high ${adminAccount.thresholds.high_threshold}`,
-);
 if (state.nextBatchId < 1n) fail("next batch id must be at least 1");
 console.log(`smoke: ok: next batch id = ${state.nextBatchId}`);
 console.log(`smoke: ok: reserved liability = ${state.reservedLiability} stroops`);

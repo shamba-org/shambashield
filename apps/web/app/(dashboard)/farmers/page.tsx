@@ -121,14 +121,24 @@ export default async function FarmersPage() {
                   <tbody>
                     {farmers.map((farmer) => (
                       <tr key={farmer.id}>
-                        <td className="font-mono text-xs">{farmer.externalRef}</td>
-                        <td>{farmer.displayName}</td>
-                        <td className="font-mono text-xs">{farmer.maskedPhone}</td>
-                        <td className="font-mono text-xs">{farmer.gridCellId}</td>
-                        <td className="font-mono text-xs" title={farmer.payoutAddress}>
+                        <td data-label="Ref" className="font-mono text-xs">
+                          {farmer.externalRef}
+                        </td>
+                        <td data-label="Farmer">{farmer.displayName}</td>
+                        <td data-label="Phone" className="font-mono text-xs">
+                          {farmer.maskedPhone}
+                        </td>
+                        <td data-label="Grid cell" className="font-mono text-xs">
+                          {farmer.gridCellId}
+                        </td>
+                        <td
+                          data-label="Payout wallet"
+                          className="font-mono text-xs"
+                          title={farmer.payoutAddress}
+                        >
                           {shortHash(farmer.payoutAddress)}
                         </td>
-                        <td>
+                        <td data-label="Status">
                           <span className="nb-stamp bg-green text-paper-light">
                             {farmer.status}
                           </span>

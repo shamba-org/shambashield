@@ -4,7 +4,7 @@ Satellite-triggered drought payouts for smallholder farmer cooperatives on Stell
 
 **Live demo:** https://shambashield.vercel.app
 
-The landing page explains the product and use case. It also has a visitor demo login: the sign-in page prefills the demo email, and one click opens the shared demo workspace. No invite code is needed for the demo. The demo uses fake proof data on Testnet only.
+The landing page explains the product and use case. It also has a visitor demo login: the sign-in page prefills the demo email, and one click opens the shared demo workspace. No invite code is needed for the demo. The live demo is wired to a fresh Testnet-only CoverPool contract `CBZER7Y6YFLV3LNDA44BJ376ET2TPUO3BLAQL46KJ7YASR3ZIRIMLTFW` with a new Testnet admin key, cooperative key, oracle signers, and test SHUSD asset. It has one active demo batch (5 farmers, 50 SHUSD liability). The original Phase 0 proof remains archived on its original contract. No Mainnet deployment or real funds are involved.
 
 ## Why ShambaShield
 
@@ -17,9 +17,10 @@ The landing page explains the product and use case. It also has a visitor demo l
 
 ## Verify the proof in 1 minute
 
-The completed Phase 0 proof is on Stellar Testnet. You do not need keys or a local database.
+The completed Phase 0 proof is archived on the original Stellar Testnet contract. The live demo runs on the replacement contract below. You do not need keys or a local database.
 
-- Pool contract: [`CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`](https://stellar.expert/explorer/testnet/contract/CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX)
+- Current live demo contract: [`CBZER7Y6YFLV3LNDA44BJ376ET2TPUO3BLAQL46KJ7YASR3ZIRIMLTFW`](https://stellar.expert/explorer/testnet/contract/CBZER7Y6YFLV3LNDA44BJ376ET2TPUO3BLAQL46KJ7YASR3ZIRIMLTFW)
+- Archived Phase 0 proof contract: [`CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`](https://stellar.expert/explorer/testnet/contract/CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX)
 - Drought batch 1 (triggered): [proposal tx](https://stellar.expert/explorer/testnet/tx/14ceea853c71a31e17edc60db8fcdb36a0c50116c10bbd95b063d444cffbde45) and [finalize tx](https://stellar.expert/explorer/testnet/tx/5ae149d0b3f3378f1bf3e18758e35d0607ba6911865c5293531d12a41953cf84)
 - Normal batch 2 (expired): [proposal tx](https://stellar.expert/explorer/testnet/tx/8176f9f237c89e4ed1d636e5705c235e8e69695a54244b14d01a0a47a5a01ece) and [finalize tx](https://stellar.expert/explorer/testnet/tx/383bf15575596418b61b942e10bcaa870b8b36e4172426a71fc1b02ad37ab232)
 - Full record with all 16 transaction hashes: [docs/phase-0-proof.md](docs/phase-0-proof.md)
@@ -41,7 +42,7 @@ pnpm verify:proof
 
 These screenshots show the local web app with the same Phase 0 proof data that is seeded into the live demo at [shambashield.vercel.app](https://shambashield.vercel.app). The public pages were loaded with Testnet proof events replayed into the database by `scripts/chain-backfill.ts`. The UI labels the payout asset "USDC"; this Testnet proof uses test SHUSD. The live site adds a visitor demo login. Creating or submitting new batches on the live site has not been run yet.
 
-> **Status: first local cooperative slice with a completed Phase 0 Testnet proof.** The shared Merkle helpers, fixed Merkle vectors, and `CoverPool` contract methods are implemented and tested locally. The API and web app have a local fake-data flow for invite-code sign-in, farmer CSV import, local draft batch creation, a Merkle payout preview, and wallet-signed Testnet transaction preparation. Worker job code is implemented and tested. `CoverPool` is deployed and initialized on Testnet as the Phase 0 proof deployment with contract ID `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`. Two proof batches were registered through the API and resolved: one triggered with 5 confirmed Testnet claims, one expired. The fake-anchor cash-outs were marked paid and daily reconciliation matched; see `docs/phase-0-proof.md`. The contract is not audited. Mainnet is not deployed. No real-money payout has occurred.
+> **Status: first local cooperative slice with a completed Phase 0 Testnet proof and a replacement live demo contract.** The shared Merkle helpers, fixed Merkle vectors, and `CoverPool` contract methods are implemented and tested locally. The API and web app have a local fake-data flow for invite-code sign-in, farmer CSV import, local draft batch creation, a Merkle payout preview, and wallet-signed Testnet transaction preparation. Worker job code is implemented and tested. `CoverPool` is deployed and initialized on Testnet as the archived Phase 0 proof deployment with contract ID `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`. Two proof batches were registered through the API and resolved: one triggered with 5 confirmed Testnet claims, one expired. The fake-anchor cash-outs were marked paid and daily reconciliation matched; see `docs/phase-0-proof.md`. The live demo now uses a fresh Testnet replacement contract `CBZER7Y6YFLV3LNDA44BJ376ET2TPUO3BLAQL46KJ7YASR3ZIRIMLTFW` with new admin, cooperative, and oracle keys, a new test SHUSD asset, 500,000 test SHUSD funded, and one active demo batch registered through the live API. The contract is not audited. Mainnet is not deployed. No real-money payout has occurred.
 
 ## What it does
 
@@ -119,12 +120,22 @@ tests/        End-to-end tests and fixtures
 | API | Health endpoint, invite-code sign-in, session checks, org role checks, actor audit, farmer CSV import/edit, draft batch create/list/view, wallet-signed prepare/confirm for batch registration, challenge, and admin resolve, payout proof preview, public routes, and ops routes |
 | Worker | Weather snapshot evaluation, oracle proposal and signing, batch finalize, chain sync, claim keeper, cash-out submit/poll, reconciliation, and ops alert jobs implemented with tests. The entry point starts pg-boss, registers all nine queues and workers, and schedules recurring sweeps. It refuses Mainnet |
 | Web | Invite-code sign-in and session gate, farmer import, batches and batch detail with wallet panels, ops health/exceptions/reconciliation views, and public pages. No live web submission flow has run yet |
-| Contract deployment | Phase 0 Testnet proof deployment: deployed and initialized at `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`. Both proof batches resolved: one triggered, one expired; 5 Testnet claims confirmed; 5 fake-anchor cash-outs paid; reconciliation matched. Not audited. Mainnet is not deployed. The Testnet deploy script refuses Mainnet |
+| Contract deployment | Current live demo: fresh Testnet replacement contract `CBZER7Y6YFLV3LNDA44BJ376ET2TPUO3BLAQL46KJ7YASR3ZIRIMLTFW`, initialized with new admin/cooperative/oracle keys, funded with 500,000 test SHUSD, and one active batch registered through the live API. Archived Phase 0 proof deployment at `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`: both proof batches resolved (one triggered with 5 confirmed claims, one expired), fake-anchor cash-outs paid, reconciliation matched. Not audited. Mainnet is not deployed. The Testnet deploy script refuses Mainnet |
 | Pilot partners and legal sign-off | Not done |
 
 Nothing in this repository moves real money yet. The local demo flow creates drafts only. `CoverPool` is deployed on Testnet for the Phase 0 proof, and the live proof completed with test-only keys, synthetic weather snapshots, test SHUSD, and a fake anchor: one triggered batch paid 5 confirmed Testnet claims, one batch expired, all 5 fake-anchor cash-outs reported paid, and reconciliation matched. Mainnet is not deployed. Do not use it with real farmer data.
 
-### Testnet proof at a glance
+### Current live demo deployment (replacement contract)
+
+- Pool contract: `CBZER7Y6YFLV3LNDA44BJ376ET2TPUO3BLAQL46KJ7YASR3ZIRIMLTFW`
+- Test SHUSD SAC: `CDJTW2K6LXY6437IMEXL4V2TUP44TAAWUWO4XI3XVIL4P5ZJ436FZ7RP`
+- Deploy tx `f1069fc67e4c3cc08b83e63f57bd2ad62144a6b8925cd80e0c6a742389c42913`; init tx `fa9372af4319a094c2234fb499d355ef4da37baca4cab4963af559a89bc55084`; cooperative registration tx `809b5600160bf4ac483a9df93d3f4434815049c38889ef72758306023b5e7946`; funding tx `876e2100d9f5a9774204e1fa82c25dd3fef016fa29c1a392e7a25f38e8c67c7c`
+- Admin, capital provider, pause guardian, and risk challenger: `GBQMQT25ZWFWX4B7LGG7O2KWHSSHWVSONE4KRDKX7IYG5SQ4GF6N6OXD` (single Testnet demo key; not multisig)
+- Cooperative settlement wallet: `GAAWHJBW42UQ2PYRMAX3V3K3P3YSPWSEGSOSWGLV7Z7NBEURCKWSQ7M7`
+- Active batch 1 (`2027 Long Rains Demo`): register tx `4b62357ccc2fed585faa0e10dc75ed94625eaea382089a34b268d786707f1101`; 5 farmers, 10 SHUSD each, 50 SHUSD liability; Merkle root `e0cdef746d1d92e86a6e88d56c05534461eb1a34b1f94ce90fcb7a90462c2c43`
+- Full current record: `packages/contracts/deployments/testnet.json`. Original Phase 0 proof record: `packages/contracts/deployments/testnet-phase0-proof.json`.
+
+### Archived Phase 0 proof at a glance
 
 - Pool contract: `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`
 - Test SHUSD SAC: `CDUG22T5JHJWWHCQHEEQGQFQHL7QVC7S2FWAZUTANRTTY7NNTWWTFZFR`
@@ -200,20 +211,20 @@ These scripts support the Testnet proof and local testing. They are test tools o
   ANCHOR_FAKE_API_KEY=<test-key> PORT=4110 pnpm exec tsx scripts/anchor-fake.ts
   ```
 
-- `scripts/verify-proof.ts` is the one-command proof check. It reads the deployment record, checks all proof transactions on Testnet, and compares pool and batch state with `docs/phase-0-proof.md`. It needs no environment variables. Run it with `pnpm verify:proof`.
+- `scripts/verify-proof.ts` is the one-command archived proof check. It reads `packages/contracts/deployments/testnet-phase0-proof.json`, checks all 16 proof transactions on Testnet, and compares pool and batch state with `docs/phase-0-proof.md`. It needs no environment variables. Run it with `pnpm verify:proof`.
 
 - `scripts/smoke-testnet.ts` is a read-only check. It reads the pool configuration from Testnet and compares it with `packages/contracts/deployments/testnet.json`. It needs `COVER_POOL_CONTRACT_ID` and `USDC_SAC_ADDRESS`:
 
   ```bash
-  COVER_POOL_CONTRACT_ID=CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX \
-  USDC_SAC_ADDRESS=CDUG22T5JHJWWHCQHEEQGQFQHL7QVC7S2FWAZUTANRTTY7NNTWWTFZFR \
+  COVER_POOL_CONTRACT_ID=CBZER7Y6YFLV3LNDA44BJ376ET2TPUO3BLAQL46KJ7YASR3ZIRIMLTFW \
+  USDC_SAC_ADDRESS=CDJTW2K6LXY6437IMEXL4V2TUP44TAAWUWO4XI3XVIL4P5ZJ436FZ7RP \
   pnpm exec tsx scripts/smoke-testnet.ts
   ```
 
-- `scripts/chain-backfill.ts` replays contract events into a fresh local database. It needs `START_LEDGER` and reads `DATABASE_URL`, `STELLAR_RPC_URL`, and `COVER_POOL_CONTRACT_ID` from the environment or the repo-root `.env`. Start at or before the first contract event. For the current proof contract, `START_LEDGER=6549013` works:
+- `scripts/chain-backfill.ts` replays contract events into a fresh local database. It needs `START_LEDGER` and reads `DATABASE_URL`, `STELLAR_RPC_URL`, and `COVER_POOL_CONTRACT_ID` from the environment or the repo-root `.env`. Start at or before the first contract event. For the current live demo contract, `START_LEDGER=6555330` works; for the archived Phase 0 proof contract, use `6549013`:
 
   ```bash
-  START_LEDGER=6549013 pnpm exec tsx scripts/chain-backfill.ts
+  START_LEDGER=6555330 pnpm exec tsx scripts/chain-backfill.ts
   ```
 
 The proof record is in [docs/phase-0-proof.md](docs/phase-0-proof.md).
@@ -263,7 +274,7 @@ cargo test --manifest-path packages/contracts/Cargo.toml
 
 Regenerate the fixed Merkle vectors with `pnpm vectors:generate`. Do not edit `tests/fixtures/merkle-vectors.json` by hand.
 
-Deployment scripts are in `packages/contracts/scripts/`. `build.sh` builds the Wasm with Stellar CLI `30.0.1`, and `deploy-testnet.sh` deploys and initializes the contract on Testnet only. The deploy script refuses Mainnet. The contract is not audited. `packages/contracts/deployments/testnet.json` records the Phase 0 Testnet proof deployment with status `deployed` and contract ID `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`. Live proof transactions are listed in `docs/phase-0-proof.md`. `packages/contracts/deployments/mainnet-pilot.json` still shows status `not_deployed` with null IDs and hashes.
+Deployment scripts are in `packages/contracts/scripts/`. `build.sh` builds the Wasm with Stellar CLI `30.0.1`, and `deploy-testnet.sh` deploys and initializes the contract on Testnet only. The deploy script refuses Mainnet. The contract is not audited. `packages/contracts/deployments/testnet.json` records the current live demo Testnet deployment with status `deployed` and contract ID `CBZER7Y6YFLV3LNDA44BJ376ET2TPUO3BLAQL46KJ7YASR3ZIRIMLTFW`. The archived Phase 0 proof deployment with contract ID `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX` is in `packages/contracts/deployments/testnet-phase0-proof.json`. Proof transactions and live demo transactions are listed in `docs/phase-0-proof.md`. `packages/contracts/deployments/mainnet-pilot.json` still shows status `not_deployed` with null IDs and hashes.
 
 ### Environment variables
 
@@ -299,7 +310,7 @@ Copy `.env.example` to `.env` and fill the blank values. Never commit `.env`. Re
 - [project_structure.md](project_structure.md): folder layout and module boundaries.
 - [AGENTS.md](AGENTS.md): rules for coding agents.
 - [CLAUDE.md](CLAUDE.md): Claude-specific rules.
-- [docs/phase-0-proof.md](docs/phase-0-proof.md): Phase 0 Testnet proof record with deployment facts and live transactions.
+- [docs/phase-0-proof.md](docs/phase-0-proof.md): Phase 0 Testnet proof record, archived proof contract, and current live demo deployment facts.
 - [docs/dorahacks-submission.md](docs/dorahacks-submission.md): DoraHacks BUIDL submission draft for Stellar Hacks: Full Orbit.
 - [docs/anchor-webhook.md](docs/anchor-webhook.md): anchor partner webhook contract for local and Testnet.
 

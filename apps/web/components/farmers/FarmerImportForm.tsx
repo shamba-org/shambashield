@@ -61,7 +61,7 @@ export function FarmerImportForm({
     <div className="space-y-4">
       <form onSubmit={handleSubmit} className="space-y-3">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="nb-stamp bg-paper-light">
+          <span className="nb-stamp nb-stamp-wrap bg-paper-light">
             {fileName === null
               ? "Demo file loaded: farmers.csv (5 fake farmers)"
               : `Custom file loaded: ${fileName}`}

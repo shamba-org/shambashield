@@ -21,19 +21,22 @@ export default async function DashboardLayout({ children }: Readonly<{ children:
   return (
     <div className="min-h-screen">
       <header className="border-b-[3px] border-ink bg-ink text-paper-light">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-5 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 sm:px-6">
           <Link
             href="/batches"
-            className="border-2 border-paper-light bg-yellow px-3 py-1 font-display text-lg leading-none text-ink shadow-[3px_3px_0_0_#fffdf7]"
+            className="order-1 border-2 border-paper-light bg-yellow px-3 py-1 font-display text-lg leading-none text-ink shadow-[3px_3px_0_0_#fffdf7]"
           >
             ShambaShield
           </Link>
-          <nav className="flex flex-wrap gap-2" aria-label="Cooperative workspace">
+          <nav
+            className="order-3 flex w-full flex-wrap gap-1.5 sm:order-2 sm:w-auto sm:flex-1 sm:gap-2 sm:pl-2"
+            aria-label="Cooperative workspace"
+          >
             {navItems.map((item) => (
               <NavLink key={item.href} href={item.href} label={item.label} />
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="order-2 ml-auto flex items-center gap-3 sm:order-3">
             <span
               className="hidden max-w-48 truncate font-mono text-xs text-paper-light/70 sm:inline"
               title={session.email}

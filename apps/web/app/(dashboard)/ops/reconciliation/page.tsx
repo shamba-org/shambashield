@@ -108,13 +108,23 @@ export default async function OpsReconciliationPage() {
                   <tbody>
                     {data.snapshots.map((row) => (
                       <tr key={row.date}>
-                        <td className="font-mono text-xs">{row.date}</td>
-                        <td>{formatUsdcAmount(BigInt(row.chainBalance))}</td>
-                        <td>{formatUsdcAmount(BigInt(row.chainReserved))}</td>
-                        <td>{formatUsdcAmount(BigInt(row.dbPaid))}</td>
-                        <td>{formatUsdcAmount(BigInt(row.dbPending))}</td>
-                        <td className="font-mono text-xs">{row.difference}</td>
-                        <td>
+                        <td data-label="Date" className="font-mono text-xs">
+                          {row.date}
+                        </td>
+                        <td data-label="Chain balance">
+                          {formatUsdcAmount(BigInt(row.chainBalance))}
+                        </td>
+                        <td data-label="Chain reserved">
+                          {formatUsdcAmount(BigInt(row.chainReserved))}
+                        </td>
+                        <td data-label="DB paid">{formatUsdcAmount(BigInt(row.dbPaid))}</td>
+                        <td data-label="DB pending">
+                          {formatUsdcAmount(BigInt(row.dbPending))}
+                        </td>
+                        <td data-label="Difference" className="font-mono text-xs">
+                          {row.difference}
+                        </td>
+                        <td data-label="Status">
                           <span
                             className={`nb-stamp ${
                               row.status === "matched"
@@ -153,18 +163,26 @@ export default async function OpsReconciliationPage() {
                   <tbody>
                     {data.alerts.map((alert, index) => (
                       <tr key={`${alert.code}-${alert.sentAt}-${index}`}>
-                        <td className="font-mono text-xs">{alert.code}</td>
-                        <td>
+                        <td data-label="Code" className="font-mono text-xs">
+                          {alert.code}
+                        </td>
+                        <td data-label="Severity">
                           <span
                             className={`nb-stamp ${SEVERITY_TONES[alert.severity] ?? "bg-paper text-ink"}`}
                           >
                             {alert.severity}
                           </span>
                         </td>
-                        <td className="font-mono text-xs" title={alert.entityId ?? ""}>
+                        <td
+                          data-label="Entity"
+                          className="font-mono text-xs"
+                          title={alert.entityId ?? ""}
+                        >
                           {alert.entityId === null ? "-" : shortHash(alert.entityId)}
                         </td>
-                        <td className="text-xs">{formatDateTime(alert.sentAt)}</td>
+                        <td data-label="Sent at" className="text-xs">
+                          {formatDateTime(alert.sentAt)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

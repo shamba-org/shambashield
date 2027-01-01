@@ -10,6 +10,7 @@ import type {
 } from "@/lib/api-types";
 import { formatDateTime, formatUsdcAmount, shortHash } from "@/lib/format";
 import { ChallengePanel } from "@/components/batches/ChallengePanel";
+import { DiscardDraftButton } from "@/components/batches/DiscardDraftButton";
 import { RegisterBatchPanel } from "@/components/batches/RegisterBatchPanel";
 import { ResolvePanel } from "@/components/batches/ResolvePanel";
 import { RainGauge } from "@/components/ui/RainGauge";
@@ -185,11 +186,23 @@ export default async function BatchDetailPage({
       </div>
 
       {batch.status === "draft" && batch.onchainBatchId === null ? (
-        <RegisterBatchPanel
-          batchId={batch.id}
-          network={detail.network}
-          defaultSource={settlementAddress}
-        />
+        <>
+          <section className="nb-panel flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+            <div className="min-w-0">
+              <h2 className="font-display text-2xl leading-none">Discard local draft</h2>
+              <p className="mt-1 text-sm text-muted">
+                Remove this draft from the demo database. Nothing is sent to Testnet. This cannot be
+                undone.
+              </p>
+            </div>
+            <DiscardDraftButton batchId={batch.id} seasonName={batch.seasonName} />
+          </section>
+          <RegisterBatchPanel
+            batchId={batch.id}
+            network={detail.network}
+            defaultSource={settlementAddress}
+          />
+        </>
       ) : null}
 
       <section className="nb-panel p-5 sm:p-6">
@@ -365,15 +378,15 @@ export default async function BatchDetailPage({
             <tbody>
               {payouts.payouts.map((row) => (
                 <tr key={row.enrollmentId}>
-                  <td>
+                  <td data-label="Farmer">
                     <span className="font-mono text-xs">{row.externalRef}</span>
                     <p className="mt-1 text-xs text-muted">{row.displayName}</p>
                   </td>
-                  <td className="font-mono text-xs" title={row.wallet}>
+                  <td data-label="Wallet" className="font-mono text-xs" title={row.wallet}>
                     {shortHash(row.wallet)}
                   </td>
-                  <td>{formatUsdcAmount(BigInt(row.amountStroops))}</td>
-                  <td>
+                  <td data-label="Payout">{formatUsdcAmount(BigInt(row.amountStroops))}</td>
+                  <td data-label="Proof check">
                     <span
                       className={`nb-stamp ${
                         row.proofValid ? "bg-green text-paper-light" : "bg-red text-paper-light"
@@ -385,7 +398,7 @@ export default async function BatchDetailPage({
                       <PayoutProof row={row} />
                     </div>
                   </td>
-                  <td>
+                  <td data-label="Status">
                     <span className={`nb-stamp ${PAYOUT_STATUS_TONES[row.payoutStatus]}`}>
                       {row.payoutStatus}
                     </span>

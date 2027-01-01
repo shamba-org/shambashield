@@ -11,7 +11,7 @@ export function NavLink({ href, label }: { href: string; label: string }) {
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`border-2 px-3 py-1.5 text-sm font-semibold ${
+      className={`border-2 px-2 py-1 text-xs font-semibold sm:px-3 sm:py-1.5 sm:text-sm ${
         active
           ? "border-yellow bg-yellow text-ink"
           : "border-paper-light/40 text-paper-light hover:border-yellow hover:text-yellow"

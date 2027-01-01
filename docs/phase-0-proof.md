@@ -5,7 +5,58 @@ below is real and verifiable on the explorer. No real money: the pool holds
 a self-issued test asset (SHUSD), and payouts settle through a fake anchor
 partner. No Mainnet transaction is part of this proof.
 
-## Deployment
+> **Archive note.** The Phase 0 proof transactions below ran on the original
+> Testnet contract `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`.
+> That contract remains unchanged on Testnet and the read-only proof check
+> still verifies it. The live demo API now uses a fresh replacement Testnet
+> contract because the original cooperative signing key was lost. Mainnet
+> remains untouched and undeployed.
+
+## Current live demo deployment (replacement contract)
+
+Fresh Testnet-only CoverPool with new admin, cooperative, oracle, and SHUSD
+test asset keys. It is wired to the live API (`https://shambashield-api.vercel.app`)
+and web app (`https://shambashield.vercel.app`). All values are Testnet-only;
+the admin is a single demo key, not a multisig, and the contract is not audited.
+
+| Item | Value |
+|---|---|
+| Pool contract | `CBZER7Y6YFLV3LNDA44BJ376ET2TPUO3BLAQL46KJ7YASR3ZIRIMLTFW` |
+| Wasm SHA-256 | `316bc1fc072790c6e562552ba9ff79011b724b5077033d2b3d3abe8250af77fb` |
+| Deploy tx | `f1069fc67e4c3cc08b83e63f57bd2ad62144a6b8925cd80e0c6a742389c42913` (ledger 6555330) |
+| Init tx | `fa9372af4319a094c2234fb499d355ef4da37baca4cab4963af559a89bc55084` (ledger 6555337) |
+| Cooperative registration tx | `809b5600160bf4ac483a9df93d3f4434815049c38889ef72758306023b5e7946` (ledger 6555342) |
+| Funding tx | `876e2100d9f5a9774204e1fa82c25dd3fef016fa29c1a392e7a25f38e8c67c7c` (ledger 6555343) |
+| Pool funding | 500,000 SHUSD |
+| USDC (SHUSD test SAC) | `CDJTW2K6LXY6437IMEXL4V2TUP44TAAWUWO4XI3XVIL4P5ZJ436FZ7RP` |
+| SHUSD issuer | `GC2HPZD6UO7TH47UTAUEXMAPJNONFHOJFSGIVYWTRCX3JXRGGXOFKF4F` |
+| Admin / capital provider / pause guardian / risk challenger | `GBQMQT25ZWFWX4B7LGG7O2KWHSSHWVSONE4KRDKX7IYG5SQ4GF6N6OXD` (single Testnet demo key) |
+| Cooperative settlement wallet | `GAAWHJBW42UQ2PYRMAX3V3K3P3YSPWSEGSOSWGLV7Z7NBEURCKWSQ7M7` |
+| Keeper | `GC2HPZD6UO7TH47UTAUEXMAPJNONFHOJFSGIVYWTRCX3JXRGGXOFKF4F` |
+| Oracle threshold | 2-of-3 |
+| Oracle signers | `766eedd94991e9769744dd108c965e7e9b0f64a644e7b415e6d1215b28dc8af6`, `aebab4dd93ebb90f3c6060a3e388e7d1947d765b930fd4570791e5d3a81cf7fd`, `c8fe73c2d94046771db4cbed6dc172e7267fdb69cddbdb973d98d271c2225fcd` |
+| Challenge window | 300s (proof value; mainnet policy is 48h) |
+| Next batch ID | 1 (one active batch registered) |
+
+First live demo batch registered through the live API with the new cooperative
+key: `2027 Long Rains Demo` (off-chain ID
+`01a2d0b4-65a2-731a-8024-71e092cbc88f`, on-chain ID 1, grid cell
+`chirps-0.05:1830:4344`, 5 farmers, 10 SHUSD payout each, 50 SHUSD liability,
+season 2027-01-31 to 2027-05-31 UTC, evaluation 2027-06-15 23:59:59 UTC,
+threshold 80.00mm). Register tx:
+`4b62357ccc2fed585faa0e10dc75ed94625eaea382089a34b268d786707f1101`
+(ledger 6555397); Merkle root:
+`e0cdef746d1d92e86a6e88d56c05534461eb1a34b1f94ce90fcb7a90462c2c43`.
+The batch is active and has no claims yet. The old Phase 0 proof batches were
+removed from the live demo database so the fresh contract starts clean.
+
+The full current record lives in `packages/contracts/deployments/testnet.json`.
+The archived original proof record lives in
+`packages/contracts/deployments/testnet-phase0-proof.json`.
+
+## Phase 0 proof record (archived original contract)
+
+### Deployment
 
 | Item | Value |
 |---|---|
@@ -28,11 +79,10 @@ partner. No Mainnet transaction is part of this proof.
 | Challenge window | 300s (proof value; mainnet policy is 48h) |
 | Protocols and tools | Protocol 30 "Bell", Stellar CLI `30.0.1`, `soroban-sdk` `30.0.0` |
 
-The full record lives in `packages/contracts/deployments/testnet.json`.
-Secrets stay in the local Stellar identity store and hidden test seed files
-(`shamba-admin`, `shamba-capital`, `shamba-guardian`, `shamba-risk`,
-`shamba-keeper`, `shamba-coop`, three local oracle seeds, and the two extra
-admin signer seeds); only public keys are recorded here. All keys and assets
+The archived proof record lives in
+`packages/contracts/deployments/testnet-phase0-proof.json`. The original
+signing secrets are no longer retained; the on-chain proof stays verifiable
+read-only on Testnet. Only public keys are recorded here. All keys and assets
 are Testnet-only.
 
 ## Proof batches

@@ -135,7 +135,7 @@ export default async function BatchesPage() {
                 <tbody>
                   {batches.map((batch) => (
                     <tr key={batch.id}>
-                      <td>
+                      <td data-label="Season">
                         <Link href={`/batches/${batch.id}`} className="nb-link">
                           {batch.seasonName}
                         </Link>
@@ -143,10 +143,14 @@ export default async function BatchesPage() {
                           {batch.gridCellId} · below {formatMmX100(batch.thresholdMmX100)} mm
                         </p>
                       </td>
-                      <td>{batch.enrollmentCount}</td>
-                      <td>{formatUsdcFromStroops(BigInt(batch.payoutAmountStroops))} USDC</td>
-                      <td>{formatUsdcFromStroops(BigInt(batch.totalLiabilityStroops))} USDC</td>
-                      <td>
+                      <td data-label="Farmers">{batch.enrollmentCount}</td>
+                      <td data-label="Payout each">
+                        {formatUsdcFromStroops(BigInt(batch.payoutAmountStroops))} USDC
+                      </td>
+                      <td data-label="Total liability">
+                        {formatUsdcFromStroops(BigInt(batch.totalLiabilityStroops))} USDC
+                      </td>
+                      <td data-label="Status">
                         <span className={`nb-stamp ${STATUS_TONES[batch.status] ?? "bg-paper text-ink"}`}>
                           {batch.status}
                           {batch.onchainBatchId === null
@@ -154,7 +158,7 @@ export default async function BatchesPage() {
                             : ` / #${batch.onchainBatchId}`}
                         </span>
                       </td>
-                      <td className="text-xs text-muted">
+                      <td data-label="Created" className="text-xs text-muted">
                         {formatDateTime(batch.createdAt)}
                         <p className="mt-1 font-mono text-[11px]">
                           {batch.merkleRoot === null ? "no root" : shortHash(batch.merkleRoot)}

@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ApiError, apiFetch, SESSION_COOKIE } from "./api-client";
 import { apiFetchAuthed } from "./api-server";
-import type { CreateBatchResponse, FarmerImportResponse } from "./api-types";
+import type { CreateBatchResponse, DiscardBatchResponse, FarmerImportResponse } from "./api-types";
 import { SESSION_MAX_AGE_SECS } from "./session";
 
 export interface ActionOk<T> {
@@ -130,6 +130,24 @@ export async function createBatchAction(
       redirect("/sign-in");
     }
     return failure(error, "Could not create the batch.");
+  }
+}
+
+/** Discard a local draft batch as the signed-in org admin. */
+export async function discardBatchAction(
+  batchId: string,
+): Promise<ActionResult<DiscardBatchResponse>> {
+  try {
+    const data = await apiFetchAuthed<DiscardBatchResponse>(
+      `/api/batches/${encodeURIComponent(batchId)}`,
+      { method: "DELETE", cache: "no-store" },
+    );
+    return { ok: true, data };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      redirect("/sign-in");
+    }
+    return failure(error, "Could not discard the draft batch.");
   }
 }
 

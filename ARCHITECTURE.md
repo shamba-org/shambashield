@@ -1,6 +1,6 @@
 # ShambaShield Architecture
 
-**Status:** Draft v0.1. Design plus implemented repository slice. Shared Merkle helpers, fixed vectors, `CoverPool` contract logic, API, worker jobs, auth, wallet signing, and web screens are implemented and tested locally. `CoverPool` is deployed and initialized on Testnet as the Phase 0 proof deployment at `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`, with two proof batches registered and resolved. The Phase 0 proof completed with 5 confirmed Testnet claims, 5 fake-anchor cash-outs, and a matched reconciliation; see `docs/phase-0-proof.md`. The contract is not audited. Mainnet is not deployed. No real-money payout has occurred.
+**Status:** Draft v0.1. Design plus implemented repository slice. Shared Merkle helpers, fixed vectors, `CoverPool` contract logic, API, worker jobs, auth, wallet signing, and web screens are implemented and tested locally. `CoverPool` is deployed and initialized on Testnet as the archived Phase 0 proof deployment at `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`, with two proof batches registered and resolved. The Phase 0 proof completed with 5 confirmed Testnet claims, 5 fake-anchor cash-outs, and a matched reconciliation; see `docs/phase-0-proof.md`. The live demo now uses a fresh Testnet replacement contract `CBZER7Y6YFLV3LNDA44BJ376ET2TPUO3BLAQL46KJ7YASR3ZIRIMLTFW` with new admin, cooperative, and oracle keys and one active demo batch. The contract is not audited. Mainnet is not deployed. No real-money payout has occurred.
 **Last updated:** 2027-01-01.
 
 ## 1. Design principles
@@ -432,7 +432,7 @@ All endpoints return JSON. Money values are strings. Dates are ISO 8601 UTC.
 | Auth | Auth.js routes; session endpoint |
 | Organizations | `GET/POST /api/orgs`, `GET/PATCH /api/orgs/:id` |
 | Farmers | `GET/POST /api/farmers`, `POST /api/farmers/import`, `GET/PATCH /api/farmers/:id` |
-| Batches | `POST /api/batches`, `GET /api/batches`, `GET /api/batches/:id`, `POST /api/batches/:id/prepare`, `POST /api/batches/:id/confirm` |
+| Batches | `POST /api/batches`, `GET /api/batches`, `GET /api/batches/:id`, `DELETE /api/batches/:id` (local draft only), `POST /api/batches/:id/prepare`, `POST /api/batches/:id/confirm` |
 | Challenges | `POST /api/batches/:id/challenge/prepare`, `POST /api/batches/:id/challenge/confirm` |
 | Disputes and fallback | `POST /api/batches/:id/resolve/prepare`, `POST /api/batches/:id/resolve/confirm` |
 | Claims and cash-out | `GET /api/batches/:id/payouts`, `GET /api/claims/:id`, `POST /api/claims/:id/retry` |
