@@ -7,12 +7,12 @@
   "stellar_cli_version": "30.0.1",
   "soroban_sdk_version": "30.0.0",
   "status": "deployed",
-  "contract_id": "CBE6XQCO5YRXYM5BR3OMDVSDCXNHES5L7LWPJ6SFYZ763TZERNBDKXRU",
-  "wasm_hash": "598c551cd7add7f1e8a30e07d98423343d391bdda14846d38008dc7a90a594c1",
+  "contract_id": "CB5PUJRJ7SHLA3HU5UI6K3G2CRS62EY6HSRYYIFT4BUKYIG7PV2WJQ4Z",
+  "wasm_hash": "316bc1fc072790c6e562552ba9ff79011b724b5077033d2b3d3abe8250af77fb",
   "usdc_sac_address": "CB4KQJX2VR6CWE4AMW5DQGNW7SKHOLQN7ZP6S2RN5Y3QRPV3ITNSKQGJ",
   "deploy_tx_hash": null,
-  "deployed_at": "2026-12-31T13:05:39Z",
-  "notes": "Testnet proof deployment. Initialize tx: bd6c739c32583c6f12139b6e8a119f2ad8e317a3360c6078a803750e5292ab54. No independent audit yet; test funds only. Phase 0 proof window is 300s; mainnet must use the 48h policy value.",
+  "deployed_at": "2027-01-01T01:11:30Z",
+  "notes": "Testnet proof deployment. Initialize tx: 34ee447de886546a791d3a3fafada02ae496af7716151d3dc591df77820a3362. No independent audit yet; test funds only.",
   "roles": {
     "admin": "GB5Z2IZU5WMTRIX3YMD6HX656WHKRQY2KZDOKFPMNJ7LEE75PRFIDMLL",
     "capital_provider": "GBRQNP7DNOC7MCW6YGECCNEOXSC3O5RWZVXCXMIEUDXLOYJQO6FGHWXF",
@@ -32,8 +32,8 @@
   "funding": {
     "amount_stroops": "5000000000000",
     "amount_units": "500000",
-    "tx_hash": "24ac2db5cc18135639479a5d10d8e60fb060c188d0a8744bc52e109d16236622",
-    "funded_at": "2026-12-31T11:00:00Z"
+    "tx_hash": "5c889b7e3cd23a883b9834b134f79d9a180d3ecad3ff0a485b524c85903b8f56",
+    "funded_at": "2027-01-01T01:20:00Z"
   },
   "challenge_window_secs": 300
 }
