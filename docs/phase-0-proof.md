@@ -48,8 +48,8 @@ _Filled in as the live flow completes._
 
 - [x] Drought batch: oracle proposal tx `6a62c671c1864a6e7ea0d2e2906756dd0e4ad529d91fcbf54d4a8239e2ebfc0c` (rainfall 0.50mm), challenge deadline synced.
 - [x] Normal batch: oracle proposal tx `5facf1d34b4533fc5d3fb1c7d7bcbf3ce530db4137c7f6ed17a37241f7b449a4` (rainfall 95.00mm).
-- [ ] Drought batch: finalize tx, status triggered.
-- [ ] Normal batch: finalize tx, status expired.
+- [x] Drought batch: finalize tx `25ea79453df185c1f2b4f323797f3f4d22a4542366671308a05bce672656f93f`, status triggered.
+- [x] Normal batch: finalize tx `ecd9e1dedd2e7ddd51a676d7860bd3c6d062fc9dc57a053fb2ac64b4bf0b861a`, status expired.
 - [ ] Keeper claims: 5 claim txs on the drought batch.
 - [ ] Cash-outs: 5 fake-anchor cash-outs settled.
 - [ ] Reconcile: chain paid matches database paid.
