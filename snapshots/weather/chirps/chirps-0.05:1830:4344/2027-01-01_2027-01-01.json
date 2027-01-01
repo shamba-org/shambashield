@@ -1,1 +1,1 @@
-{"format": "shambashield-weather-snapshot/1", "source": "chirps", "datasetVersion": "CHIRPS-DAILY", "gridCellId": "chirps-0.05:1830:4344", "startDate": "2027-01-01", "endDate": "2027-01-01", "timezone": "Africa/Nairobi", "daily": [{"date": "2027-01-01", "mm": "40.0"}]}
+{"format": "shambashield-weather-snapshot/1", "source": "chirps", "datasetVersion": "CHIRPS-2.0", "gridCellId": "chirps-0.05:1830:4344", "startDate": "2027-01-01", "endDate": "2027-01-01", "timezone": "Africa/Nairobi", "daily": [{"date": "2027-01-01", "mm": "40.0"}]}
