@@ -1,8 +1,11 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import {
+  DEMO_ORG_ID,
   authCodes,
+  coverBatches,
   createDb,
+  farmers,
   loginAttempts,
   seedFakeData,
   users,
@@ -418,6 +421,72 @@ describe("API invite login flow", () => {
       });
       expect(invite.statusCode).toBe(403);
       expect(invite.json()).toMatchObject({ error: { code: "READ_ONLY_SESSION" } });
+
+      const batch = await configured.inject({
+        method: "POST",
+        url: "/api/batches",
+        headers: { authorization: `Bearer ${body.token}` },
+        payload: {
+          orgId: DEMO_ORG_ID,
+          seasonName: "Blocked demo batch",
+          gridCellId: "chirps-0.05:1830:4344",
+          timezone: "Africa/Nairobi",
+          seasonStart: "2027-01-31T00:00:00.000Z",
+          seasonEnd: "2027-05-31T23:59:59.000Z",
+          evaluationAt: "2027-06-15T23:59:59.000Z",
+          thresholdMmX100: 8000,
+          payoutAmountStroops: "100000000",
+          premiumStroops: "0",
+        },
+      });
+      expect(batch.statusCode).toBe(403);
+      expect(batch.json()).toMatchObject({ error: { code: "READ_ONLY_SESSION" } });
+
+      const importFarmers = await configured.inject({
+        method: "POST",
+        url: "/api/farmers/import",
+        headers: { authorization: `Bearer ${body.token}` },
+        payload: {
+          orgId: DEMO_ORG_ID,
+          csv: "external_ref,full_name,phone,lat,lon,grid_cell_id\n",
+        },
+      });
+      expect(importFarmers.statusCode).toBe(403);
+      expect(importFarmers.json()).toMatchObject({ error: { code: "READ_ONLY_SESSION" } });
+
+      expect(await db.select({ id: coverBatches.id }).from(coverBatches)).toHaveLength(0);
+      expect(await db.select({ id: farmers.id }).from(farmers)).toHaveLength(0);
+    } finally {
+      await configured.close();
+    }
+  });
+
+  it("disables demo login when the configured email is not a read-only account", async () => {
+    const db = testHandle?.db;
+    if (!db) {
+      throw new Error("The integration test database handle is not ready.");
+    }
+    const email = `writable-${randomUUID()}@shambashield.test`;
+    await db.insert(users).values({
+      id: randomUUID(),
+      email,
+      name: null,
+      status: "active",
+      readOnly: false,
+    });
+    const configured = buildApp({
+      logger: false,
+      db,
+      network: "testnet",
+      sessionSecret: SECRET,
+      verifier: createJwtVerifier(SECRET, db),
+      demoLoginEmail: email,
+    });
+    try {
+      await configured.ready();
+      const response = await configured.inject({ method: "POST", url: "/api/auth/demo" });
+      expect(response.statusCode).toBe(404);
+      expect(response.json()).toMatchObject({ error: { code: "DEMO_LOGIN_UNAVAILABLE" } });
     } finally {
       await configured.close();
     }
