@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import {
   claims,
   coverBatches,
@@ -122,6 +122,8 @@ export function drizzleClaimKeeperStore(db: Database): ClaimKeeperStore {
             attempts: sql`${claims.attempts} + 1`,
             updatedAt: new Date(),
           },
+          // A late keeper result must not overwrite a claim already confirmed on chain.
+          setWhere: ne(claims.status, "confirmed"),
         });
     },
 
@@ -152,6 +154,8 @@ export function drizzleClaimKeeperStore(db: Database): ClaimKeeperStore {
             attempts: sql`${claims.attempts} + 1`,
             updatedAt: new Date(),
           },
+          // A late failure from an overlapping keeper must not overwrite a confirmed claim.
+          setWhere: ne(claims.status, "confirmed"),
         })
         .returning({ attempts: claims.attempts });
       return rows[0]?.attempts ?? 0;
@@ -161,7 +165,9 @@ export function drizzleClaimKeeperStore(db: Database): ClaimKeeperStore {
       await db
         .update(enrollments)
         .set({ status: "exception" })
-        .where(eq(enrollments.id, enrollmentId));
+        .where(
+          and(eq(enrollments.id, enrollmentId), eq(enrollments.status, "enrolled")),
+        );
     },
 
     async healClaimPaid(row: {
