@@ -52,7 +52,7 @@
 
 ### Contract methods
 
-- `initialize(config)` by the configured admin (admin auth is required)
+- `__constructor(config)` atomically at deployment by the configured admin (admin auth is required)
 - `pause_enrollment(flag)` by pause guardian
 - `register_cooperative(address, org_ref, active)` by admin, for future batches
 - `rotate_oracle_signers(keys, threshold)` by admin, only when no batch is `Proposed`
@@ -79,7 +79,7 @@
 - Observation payload includes contract ID, batch ID, rainfall, data hash, and observed time. Invalid cryptographic signatures fail the transaction; structural signature errors return `InvalidOracleSignatures`.
 - Merkle leaf includes batch ID, wallet, and payout amount.
 - Merkle odd-node rule: duplicate the last node at each level. Fixed vectors live in `tests/fixtures/merkle-vectors.json` and are verified by TypeScript and Rust tests.
-- `initialize` stores reserved liability and the next batch ID; both counters are instance storage beside config.
+- `__constructor` stores reserved liability and the next batch ID; both counters are instance storage beside config.
 
 ## 4. Off-chain system
 

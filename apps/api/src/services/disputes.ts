@@ -1,5 +1,6 @@
 import {
   coverBatches,
+  drizzleChainTxStore,
   oracleProposals,
   organizations,
   type Database,
@@ -62,14 +63,17 @@ async function loadChallenger(db: Database, orgId: string): Promise<string> {
 }
 
 async function submitDisputeTx(
+  db: Database,
   signedXdr: string,
   stellar: StellarConfig,
+  idempotency: { kind: string; idempotencyKey: string; entityId: string },
   submitServer?: Pick<rpc.Server, "sendTransaction" | "getTransaction">,
 ) {
   const server = submitServer ?? new rpc.Server(stellar.rpcUrl);
   return submitSignedXdr(signedXdr, {
     server,
     networkPassphrase: stellar.networkPassphrase,
+    idempotency: { store: drizzleChainTxStore(db), ...idempotency },
   });
 }
 
@@ -143,7 +147,17 @@ export async function confirmChallenge(
 ): Promise<DisputeConfirmResult> {
   const batch = await loadOnchainBatch(db, batchId);
   await requireOrgRole(db, actorUserId, batch.orgId, "org_admin");
-  const submitted = await submitDisputeTx(signedXdr, stellar, submitServer);
+  const submitted = await submitDisputeTx(
+    db,
+    signedXdr,
+    stellar,
+    {
+      kind: "challenge-observation",
+      idempotencyKey: `challenge:${batch.id}`,
+      entityId: batch.id,
+    },
+    submitServer,
+  );
   await writeAuditRecord(db, {
     actorType: "user",
     actorId: actorUserId,
@@ -211,7 +225,17 @@ export async function confirmResolve(
 ): Promise<DisputeConfirmResult> {
   requireOpsAccess(actorEmail, opsAdminEmails);
   const batch = await loadOnchainBatch(db, batchId);
-  const submitted = await submitDisputeTx(signedXdr, stellar, submitServer);
+  const submitted = await submitDisputeTx(
+    db,
+    signedXdr,
+    stellar,
+    {
+      kind: "resolve-batch",
+      idempotencyKey: `resolve:${batch.id}`,
+      entityId: batch.id,
+    },
+    submitServer,
+  );
   await writeAuditRecord(db, {
     actorType: "user",
     actorId: actorUserId,

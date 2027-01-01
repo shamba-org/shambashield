@@ -3,6 +3,7 @@ import {
   claims,
   consents,
   coverBatches,
+  drizzleChainTxStore,
   enrollments,
   farmerPayoutAccounts,
   farmers,
@@ -706,6 +707,12 @@ export async function confirmBatch(
   const submitted = await submitSignedXdr(signedXdr, {
     server,
     networkPassphrase: stellar.networkPassphrase,
+    idempotency: {
+      store: drizzleChainTxStore(db),
+      kind: "batch-register",
+      idempotencyKey: `batch-register:${batch.id}`,
+      entityId: batch.id,
+    },
   });
   const updated = await db
     .update(coverBatches)

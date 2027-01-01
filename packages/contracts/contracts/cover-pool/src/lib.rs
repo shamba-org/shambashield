@@ -182,29 +182,36 @@ fn contract_id_bytes(env: &Env) -> Result<BytesN<32>, Error> {
     }
 }
 
+pub(crate) fn validate_config(env: &Env, config: &Config) -> Result<(), Error> {
+    validate_oracle_config(env, &config.oracle_signers, config.oracle_threshold)?;
+    if config.challenge_window_secs < MIN_CHALLENGE_WINDOW_SECS
+        || config.challenge_window_secs > MAX_CHALLENGE_WINDOW_SECS
+        || config.manual_grace_secs != MANUAL_FALLBACK_GRACE_SECS
+        || config.open_proposals != 0
+        || config.enrollment_paused
+    {
+        return Err(Error::InvalidConfig);
+    }
+    let decimals = TokenClient::new(env, &config.usdc).decimals();
+    if decimals != USDC_DECIMALS {
+        return Err(Error::InvalidUsdcDecimals);
+    }
+    Ok(())
+}
+
 #[contract]
 pub struct CoverPool;
 
 #[contractimpl]
 impl CoverPool {
-    pub fn initialize(env: Env, config: Config) -> Result<(), Error> {
+    /// Deployment and initialization are one atomic operation. The admin
+    /// must authorize the deploy transaction's constructor call.
+    pub fn __constructor(env: Env, config: Config) -> Result<(), Error> {
         if env.storage().instance().has(&DataKey::Config) {
             return Err(Error::AlreadyInitialized);
         }
         config.admin.require_auth();
-        validate_oracle_config(&env, &config.oracle_signers, config.oracle_threshold)?;
-        if config.challenge_window_secs < MIN_CHALLENGE_WINDOW_SECS
-            || config.challenge_window_secs > MAX_CHALLENGE_WINDOW_SECS
-            || config.manual_grace_secs != MANUAL_FALLBACK_GRACE_SECS
-            || config.open_proposals != 0
-            || config.enrollment_paused
-        {
-            return Err(Error::InvalidConfig);
-        }
-        let decimals = TokenClient::new(&env, &config.usdc).decimals();
-        if decimals != USDC_DECIMALS {
-            return Err(Error::InvalidUsdcDecimals);
-        }
+        validate_config(&env, &config)?;
         store_config(&env, &config);
         store_reserved(&env, 0);
         store_next_batch_id(&env, 1);

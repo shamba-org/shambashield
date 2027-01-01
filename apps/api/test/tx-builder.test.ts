@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { ChainTransactionRecord, ChainTransactionStore } from "@shambashield/db";
 import type { StellarConfig, TxServer } from "@shambashield/stellar";
 import {
   Account,
@@ -44,6 +45,54 @@ function signedPaymentXdr(): string {
     .build();
   tx.sign(source);
   return tx.toXDR();
+}
+
+function memoryStore(): ChainTransactionStore & { rows: ChainTransactionRecord[] } {
+  const rows: ChainTransactionRecord[] = [];
+  return {
+    rows,
+    async reserve(input) {
+      const existing = rows.find((row) => row.idempotencyKey === input.idempotencyKey);
+      if (!existing) {
+        const row: ChainTransactionRecord = {
+          id: `tx-${rows.length + 1}`,
+          kind: input.kind,
+          entityId: input.entityId ?? null,
+          idempotencyKey: input.idempotencyKey,
+          txHash: null,
+          status: "pending",
+        };
+        rows.push(row);
+        return { acquired: true, row };
+      }
+      if (existing.status === "failed") {
+        existing.status = "pending";
+        existing.txHash = null;
+        return { acquired: true, row: existing };
+      }
+      return { acquired: false, row: existing };
+    },
+    async markSubmitted(id, txHash) {
+      const row = rows.find((entry) => entry.id === id);
+      if (row) {
+        row.status = "submitted";
+        row.txHash = txHash;
+      }
+    },
+    async markConfirmed(id, txHash) {
+      const row = rows.find((entry) => entry.id === id);
+      if (row) {
+        row.status = "confirmed";
+        row.txHash = txHash;
+      }
+    },
+    async markFailed(id) {
+      const row = rows.find((entry) => entry.id === id);
+      if (row && row.status !== "confirmed") {
+        row.status = "failed";
+      }
+    },
+  };
 }
 
 function unsignedPaymentXdr(): string {
@@ -257,5 +306,143 @@ describe("submitSignedXdr", () => {
 
     expect(error).toBeInstanceOf(ApiProblem);
     expect((error as ApiProblem).code).toBe("CONFIRM_TIMEOUT");
+  });
+
+  it("uses a chain_transactions key to avoid a second send", async () => {
+    const store = memoryStore();
+    let sends = 0;
+    let lookups = 0;
+    const server = {
+      sendTransaction: async () => {
+        sends += 1;
+        return { status: "PENDING", hash: "e".repeat(64) } as never;
+      },
+      getTransaction: async (hash: string) => {
+        lookups += 1;
+        expect(hash).toBe("e".repeat(64));
+        return { status: "SUCCESS", ledger: 99 } as never;
+      },
+    };
+    const idempotency = {
+      store,
+      kind: "batch-register",
+      idempotencyKey: "batch-register:batch-1",
+      entityId: "batch-1",
+    };
+
+    const first = await submitSignedXdr(signedPaymentXdr(), {
+      server,
+      networkPassphrase: PASSPHRASE,
+      pollIntervalMs: 1,
+      idempotency,
+    });
+    const second = await submitSignedXdr(signedPaymentXdr(), {
+      server,
+      networkPassphrase: PASSPHRASE,
+      pollIntervalMs: 1,
+      idempotency,
+    });
+
+    expect(first).toStrictEqual({ hash: "e".repeat(64), ledger: 99 });
+    expect(second).toStrictEqual(first);
+    expect(sends).toBe(1);
+    expect(lookups).toBe(2);
+    expect(store.rows).toHaveLength(1);
+    expect(store.rows[0]).toMatchObject({
+      kind: "batch-register",
+      entityId: "batch-1",
+      status: "confirmed",
+      txHash: "e".repeat(64),
+    });
+  });
+
+  it("marks a rejected send failed and allows a retry", async () => {
+    const store = memoryStore();
+    let sends = 0;
+    const server = {
+      sendTransaction: async () => {
+        sends += 1;
+        if (sends === 1) {
+          throw new Error("rpc rejected");
+        }
+        return { status: "PENDING", hash: "e".repeat(64) } as never;
+      },
+      getTransaction: async () => ({ status: "SUCCESS", ledger: 99 }) as never,
+    };
+    const idempotency = {
+      store,
+      kind: "resolve-batch",
+      idempotencyKey: "resolve:batch-1",
+      entityId: "batch-1",
+    };
+
+    const error = await submitSignedXdr(signedPaymentXdr(), {
+      server,
+      networkPassphrase: PASSPHRASE,
+      pollIntervalMs: 1,
+      idempotency,
+    }).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiProblem);
+    expect((error as ApiProblem).code).toBe("SUBMIT_FAILED");
+    expect(store.rows[0]?.status).toBe("failed");
+
+    const retry = await submitSignedXdr(signedPaymentXdr(), {
+      server,
+      networkPassphrase: PASSPHRASE,
+      pollIntervalMs: 1,
+      idempotency,
+    });
+    expect(retry).toStrictEqual({ hash: "e".repeat(64), ledger: 99 });
+    expect(sends).toBe(2);
+    expect(store.rows[0]?.status).toBe("confirmed");
+  });
+
+  it("does not resend after a timeout once the hash is recorded", async () => {
+    const store = memoryStore();
+    let sends = 0;
+    let ready = false;
+    const server = {
+      sendTransaction: async () => {
+        sends += 1;
+        return { status: "PENDING", hash: "e".repeat(64) } as never;
+      },
+      getTransaction: async () => {
+        if (!ready) {
+          return { status: "NOT_FOUND" } as never;
+        }
+        return { status: "SUCCESS", ledger: 99 } as never;
+      },
+    };
+    const idempotency = {
+      store,
+      kind: "challenge-observation",
+      idempotencyKey: "challenge:batch-1",
+      entityId: "batch-1",
+    };
+
+    const error = await submitSignedXdr(signedPaymentXdr(), {
+      server,
+      networkPassphrase: PASSPHRASE,
+      pollIntervalMs: 1,
+      confirmTimeoutMs: 5,
+      idempotency,
+    }).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiProblem);
+    expect((error as ApiProblem).code).toBe("CONFIRM_TIMEOUT");
+    expect(store.rows[0]).toMatchObject({
+      status: "submitted",
+      txHash: "e".repeat(64),
+    });
+    ready = true;
+
+    const retry = await submitSignedXdr(signedPaymentXdr(), {
+      server,
+      networkPassphrase: PASSPHRASE,
+      pollIntervalMs: 1,
+      idempotency,
+    });
+    expect(retry).toStrictEqual({ hash: "e".repeat(64), ledger: 99 });
+    expect(sends).toBe(1);
+    expect(store.rows[0]?.status).toBe("confirmed");
   });
 });

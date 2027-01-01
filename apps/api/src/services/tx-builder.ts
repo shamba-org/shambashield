@@ -11,6 +11,7 @@ import {
   type StellarConfig,
   type TxServer,
 } from "@shambashield/stellar";
+import type { ChainTransactionStore } from "@shambashield/db";
 import {
   Transaction,
   TransactionBuilder,
@@ -35,6 +36,12 @@ export interface SubmitSignedXdrDeps {
   networkPassphrase: string;
   pollIntervalMs?: number;
   confirmTimeoutMs?: number;
+  idempotency?: {
+    store: ChainTransactionStore;
+    kind: string;
+    idempotencyKey: string;
+    entityId?: string | null;
+  };
 }
 
 export interface SubmittedTx {
@@ -99,17 +106,52 @@ export async function prepareUnsignedXdr(
   }
 }
 
+async function waitForConfirmation(
+  hash: string,
+  deps: Pick<SubmitSignedXdrDeps, "server" | "pollIntervalMs" | "confirmTimeoutMs">,
+): Promise<number> {
+  const pollIntervalMs = deps.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
+  const confirmTimeoutMs = deps.confirmTimeoutMs ?? DEFAULT_CONFIRM_TIMEOUT_MS;
+  const started = Date.now();
+  for (;;) {
+    let receipt;
+    try {
+      receipt = await deps.server.getTransaction(hash);
+    } catch (error) {
+      throw new ApiProblem(
+        502,
+        "CONFIRM_FAILED",
+        `Transaction confirmation lookup failed: ${detailOf(error)}`,
+      );
+    }
+    if (receipt.status === "SUCCESS") {
+      return receipt.ledger;
+    }
+    if (receipt.status === "FAILED") {
+      throw new ApiProblem(409, "TRANSACTION_FAILED", "The transaction failed on chain.");
+    }
+    if (Date.now() - started > confirmTimeoutMs) {
+      throw new ApiProblem(
+        504,
+        "CONFIRM_TIMEOUT",
+        "The transaction did not confirm in time. Check the hash before retrying.",
+      );
+    }
+    await sleep(pollIntervalMs);
+  }
+}
+
 /**
  * Submit a wallet-signed envelope once and wait for confirmation.
- * Unsigned envelopes are rejected: the API never signs.
+ * Unsigned envelopes are rejected: the API never signs. When an
+ * idempotency key is provided, the chain_transactions row reserves the
+ * key before send and a repeated call waits on the recorded hash instead
+ * of sending a second transaction.
  */
 export async function submitSignedXdr(
   signedXdr: string,
   deps: SubmitSignedXdrDeps,
 ): Promise<SubmittedTx> {
-  const pollIntervalMs = deps.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
-  const confirmTimeoutMs = deps.confirmTimeoutMs ?? DEFAULT_CONFIRM_TIMEOUT_MS;
-
   let transaction: Transaction;
   try {
     const parsed = TransactionBuilder.fromXDR(signedXdr, deps.networkPassphrase);
@@ -130,10 +172,54 @@ export async function submitSignedXdr(
     );
   }
 
+  const idem = deps.idempotency;
+  let reservationId: string | null = null;
+  if (idem) {
+    const reservation = await idem.store.reserve({
+      kind: idem.kind,
+      idempotencyKey: idem.idempotencyKey,
+      entityId: idem.entityId ?? null,
+    });
+    if (!reservation.acquired) {
+      const row = reservation.row;
+      if (row.txHash === null) {
+        throw new ApiProblem(
+          409,
+          "TRANSACTION_IN_PROGRESS",
+          "An earlier submission for this action is still pending. Try again shortly.",
+        );
+      }
+      try {
+        const ledger = await waitForConfirmation(row.txHash, deps);
+        if (row.status !== "confirmed") {
+          await idem.store.markConfirmed(row.id, row.txHash);
+        }
+        return { hash: row.txHash, ledger };
+      } catch (error) {
+        if (
+          row.status !== "confirmed" &&
+          error instanceof ApiProblem &&
+          error.code === "TRANSACTION_FAILED"
+        ) {
+          await idem.store.markFailed(row.id, error.message).catch(() => {});
+        }
+        throw error;
+      }
+    }
+    reservationId = reservation.row.id;
+  }
+
+  const failedBeforeHash = async (reason: string): Promise<void> => {
+    if (idem && reservationId !== null) {
+      await idem.store.markFailed(reservationId, reason).catch(() => {});
+    }
+  };
+
   let send;
   try {
     send = await deps.server.sendTransaction(transaction);
   } catch (error) {
+    await failedBeforeHash(detailOf(error));
     throw new ApiProblem(
       502,
       "SUBMIT_FAILED",
@@ -141,6 +227,7 @@ export async function submitSignedXdr(
     );
   }
   if (send.status !== "PENDING" && send.status !== "DUPLICATE") {
+    await failedBeforeHash(`submit status ${send.status}`);
     throw new ApiProblem(
       502,
       "SUBMIT_FAILED",
@@ -148,32 +235,34 @@ export async function submitSignedXdr(
     );
   }
 
-  const started = Date.now();
-  for (;;) {
-    let receipt;
+  if (idem && reservationId !== null) {
     try {
-      receipt = await deps.server.getTransaction(send.hash);
+      await idem.store.markSubmitted(reservationId, send.hash);
     } catch (error) {
       throw new ApiProblem(
         502,
-        "CONFIRM_FAILED",
-        `Transaction confirmation lookup failed: ${detailOf(error)}`,
+        "SUBMIT_FAILED",
+        `Transaction was sent but its hash could not be recorded: ${detailOf(error)}`,
       );
     }
-    if (receipt.status === "SUCCESS") {
-      return { hash: send.hash, ledger: receipt.ledger };
+  }
+
+  try {
+    const ledger = await waitForConfirmation(send.hash, deps);
+    if (idem && reservationId !== null) {
+      await idem.store.markConfirmed(reservationId, send.hash);
     }
-    if (receipt.status === "FAILED") {
-      throw new ApiProblem(409, "TRANSACTION_FAILED", "The transaction failed on chain.");
+    return { hash: send.hash, ledger };
+  } catch (error) {
+    if (
+      idem &&
+      reservationId !== null &&
+      error instanceof ApiProblem &&
+      error.code === "TRANSACTION_FAILED"
+    ) {
+      await idem.store.markFailed(reservationId, error.message).catch(() => {});
     }
-    if (Date.now() - started > confirmTimeoutMs) {
-      throw new ApiProblem(
-        504,
-        "CONFIRM_TIMEOUT",
-        "The transaction did not confirm in time. Check the hash before retrying.",
-      );
-    }
-    await sleep(pollIntervalMs);
+    throw error;
   }
 }
 

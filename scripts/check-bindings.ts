@@ -27,7 +27,7 @@ type FunctionKind = "builder" | "cli";
 
 const EXPECTED_FUNCTIONS: Record<string, FunctionKind> = {
   claim: "builder",
-  initialize: "cli",
+  __constructor: "cli",
   create_batch: "builder",
   resolve_batch: "builder",
   finalize_batch: "builder",
@@ -72,7 +72,7 @@ try {
 }
 
 const specFunctions = new Set<string>();
-for (const match of spec.matchAll(/^\s*fn\s+([a-z][a-z0-9_]*)\s*\(/gm)) {
+for (const match of spec.matchAll(/^\s*fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/gm)) {
   specFunctions.add(match[1] as string);
 }
 const specEvents = new Set<string>();

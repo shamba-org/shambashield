@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import {
   auditLog,
+  chainTransactions,
   coverBatches,
   createDb,
   enrollments,
@@ -304,6 +305,26 @@ describe("API batch prepare and confirm", () => {
       .from(coverBatches)
       .where(eq(coverBatches.id, batchId));
     expect(rows[0]).toStrictEqual({ status: "pending_chain", txHash: "f".repeat(64) });
+
+    const chainRows = await db
+      .select({
+        kind: chainTransactions.kind,
+        entityId: chainTransactions.entityId,
+        idempotencyKey: chainTransactions.idempotencyKey,
+        status: chainTransactions.status,
+        txHash: chainTransactions.txHash,
+      })
+      .from(chainTransactions)
+      .where(eq(chainTransactions.entityId, batchId));
+    expect(chainRows).toStrictEqual([
+      {
+        kind: "batch-register",
+        entityId: batchId,
+        idempotencyKey: `batch-register:${batchId}`,
+        status: "confirmed",
+        txHash: "f".repeat(64),
+      },
+    ]);
 
     const second = await server.inject({
       method: "POST",

@@ -213,7 +213,7 @@ Storage rules:
 
 | Method | Caller | Main checks | Result |
 | --- | --- | --- | --- |
-| `initialize(config)` | Admin (`config.admin` must authorize) | Auth; signer count is 3; threshold is 2; signers are distinct and nonzero; window is 48 hours; grace is 7 days; `open_proposals == 0`; not paused; USDC has 7 decimals | Stores config, sets reserved liability to 0, sets next batch ID to 1 |
+| `__constructor(config)` | Admin (`config.admin` must authorize) | Runs atomically at deployment; auth; signer count is 3; threshold is 2; signers are distinct and nonzero; window is 48 hours; grace is 7 days; `open_proposals == 0`; not paused; USDC has 7 decimals | Stores config, sets reserved liability to 0, sets next batch ID to 1; failed deploy leaves no partial contract |
 | `pause_enrollment(flag)` | Pause guardian | Auth | Blocks new batch creation only |
 | `register_cooperative(address, org_ref, active)` | Admin multisig | Auth; address is a Stellar account; `org_ref` is not zero | Adds or removes a cooperative for future batches |
 | `rotate_oracle_signers(new_keys, new_threshold)` | Admin multisig | Auth; `open_proposals == 0`; signer count is 3; threshold is 2; keys are distinct and nonzero | Updates signers for later batches |
@@ -236,7 +236,7 @@ Notes:
 - `claim` marks the leaf as claimed before the token transfer.
 - `claim` does not accept an amount from the caller. The amount comes from the batch.
 - No admin method can move funds to an arbitrary address. The only outbound paths are claims and free-capital withdrawal.
-- `initialize` requires `config.admin` auth to stop front-running at deployment.
+- `__constructor` requires `config.admin` auth to stop front-running at deployment; deployment and initialization are one transaction.
 - `challenge_observation` takes a `challenger` address because Soroban must authorize a real caller address. It must be the batch challenger or the risk challenger.
 - Stable error codes 1 through 24 keep their scaffold numbers. New errors: `InvalidAmount = 25`, `InvalidEvidence = 26`, `ChallengeWindowOpen = 27`, `LiabilityExceeded = 28`. `NotImplemented = 100` remains reserved.
 - An invalid cryptographic oracle signature makes `ed25519_verify` trap and fails the transaction; structural signature errors (too few, duplicate signer, unauthorized signer) return `InvalidOracleSignatures`.
@@ -594,7 +594,7 @@ Rules:
 
 ## 12. Testing strategy
 
-- **Contract unit tests (implemented for the first slice):** initialize validation and auth; deposit and free-capital withdrawal; reserved-liability accounting; premium funding; batch validation and pause behavior; strict threshold; challenge deadline boundaries; dispute and fallback resolution; duplicate finalize; duplicate claim; invalid proof; proof depth; contract-address wallet; oracle threshold, distinct signers, invalid signatures, and signer rotation; permissionless finalize and claim; total-paid cap. Tests run natively in Rust and are not a substitute for Wasm deployment checks or an audit.
+- **Contract unit tests (implemented for the first slice):** constructor validation and auth; deposit and free-capital withdrawal; reserved-liability accounting; premium funding; batch validation and pause behavior; strict threshold; challenge deadline boundaries; dispute and fallback resolution; duplicate finalize; duplicate claim; invalid proof; proof depth; contract-address wallet; oracle threshold, distinct signers, invalid signatures, and signer rotation; permissionless finalize and claim; total-paid cap. Tests run natively in Rust and are not a substitute for Wasm deployment checks or an audit.
 - **Property tests:** total paid never exceeds liability; free capital never goes negative; every valid leaf can claim once; invalid leaf cannot claim; proof depth bound. Some invariants are covered by focused unit tests, not a standalone fuzz suite.
 - **Cross-language vectors (implemented):** TypeScript and Rust Merkle leaves and proofs match the fixed vectors in `tests/fixtures/merkle-vectors.json`.
 - **Integration tests:** API with PostgreSQL; worker with test Stellar network; chain sync replay; job crash between submit and confirm.

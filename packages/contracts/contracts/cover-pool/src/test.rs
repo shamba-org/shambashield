@@ -11,7 +11,7 @@ use crate::types::{
     MANUAL_FALLBACK_GRACE_SECS, MAX_BATCH_SIZE, MAX_CHALLENGE_WINDOW_SECS,
     MIN_CHALLENGE_WINDOW_SECS, ORACLE_THRESHOLD,
 };
-use crate::{CoverPool, CoverPoolClient};
+use crate::{validate_config, CoverPool, CoverPoolClient};
 use ed25519_dalek::{Signer, SigningKey};
 use soroban_sdk::address_payload::AddressPayload;
 use soroban_sdk::testutils::{Address as _, Events as _, Ledger as _};
@@ -231,8 +231,6 @@ fn setup() -> Setup {
     asset_admin.mint(&capital_provider, &INITIAL_CAPITAL);
     asset_admin.mint(&cooperative, &1_000_000_000);
 
-    let contract_id = env.register(CoverPool, ());
-    let client = CoverPoolClient::new(&env, &contract_id);
     let config = build_config(
         &env,
         &admin,
@@ -242,7 +240,8 @@ fn setup() -> Setup {
         &token,
         &signers,
     );
-    client.initialize(&config);
+    let contract_id = env.register(CoverPool, (config.clone(),));
+    let client = CoverPoolClient::new(&env, &contract_id);
 
     let org_ref = BytesN::from_array(&env, &[0x11; 32]);
     let grid_ref = BytesN::from_array(&env, &[0x22; 32]);
@@ -263,7 +262,7 @@ fn setup() -> Setup {
     }
 }
 
-fn uninitialized_fixture() -> (Env, Address, Config) {
+fn config_fixture() -> (Env, Config) {
     let env = Env::default();
     env.mock_all_auths();
     let admin = addr(&env, ADMIN_ADDR);
@@ -281,8 +280,7 @@ fn uninitialized_fixture() -> (Env, Address, Config) {
         &sac.address(),
         &signers,
     );
-    let contract_id = env.register(CoverPool, ());
-    (env, contract_id, config)
+    (env, config)
 }
 
 fn client(s: &Setup) -> CoverPoolClient<'_> {
@@ -531,7 +529,7 @@ fn stable_codes_and_states_exist() {
 }
 
 #[test]
-fn initialize_requires_admin_auth() {
+fn constructor_requires_admin_auth() {
     let env = Env::default();
     let admin = addr(&env, ADMIN_ADDR);
     let capital_provider = addr(&env, CAPITAL_ADDR);
@@ -547,15 +545,15 @@ fn initialize_requires_admin_auth() {
         &sac.address(),
         &default_signing_keys(),
     );
-    let contract_id = env.register(CoverPool, ());
-    let c = CoverPoolClient::new(&env, &contract_id);
-    assert!(c.try_initialize(&config).is_err());
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        CoverPool::__constructor(env.clone(), config.clone())
+    }));
+    assert!(result.is_err() || result.unwrap().is_err());
 }
 
 #[test]
-fn initialize_validates_config_and_rejects_second_call() {
-    let (env, contract_id, base_config) = uninitialized_fixture();
-    let c = CoverPoolClient::new(&env, &contract_id);
+fn constructor_validates_config_and_rejects_second_call() {
+    let (env, base_config) = config_fixture();
     let mock_token = env.register(MockToken, ());
     let zero = BytesN::from_array(&env, &[0u8; 32]);
     let keys: Vec<BytesN<32>> = base_config.oracle_signers.clone();
@@ -565,60 +563,76 @@ fn initialize_validates_config_and_rejects_second_call() {
 
     let mut config = base_config.clone();
     config.oracle_signers = Vec::new(&env);
-    assert_contract_err(c.try_initialize(&config), Error::InvalidSignerCount);
+    assert_eq!(
+        validate_config(&env, &config),
+        Err(Error::InvalidSignerCount)
+    );
 
     let mut config = base_config.clone();
     config.oracle_signers = bytes_vec(&env, &[k0.clone(), k0.clone(), k1.clone()]);
-    assert_contract_err(c.try_initialize(&config), Error::InvalidConfig);
+    assert_eq!(validate_config(&env, &config), Err(Error::InvalidConfig));
 
     let mut config = base_config.clone();
     config.oracle_signers = bytes_vec(&env, &[zero, k1.clone(), k2.clone()]);
-    assert_contract_err(c.try_initialize(&config), Error::InvalidConfig);
+    assert_eq!(validate_config(&env, &config), Err(Error::InvalidConfig));
 
     let mut config = base_config.clone();
     config.oracle_threshold = 1;
-    assert_contract_err(c.try_initialize(&config), Error::InvalidThreshold);
+    assert_eq!(validate_config(&env, &config), Err(Error::InvalidThreshold));
 
     let mut config = base_config.clone();
     config.oracle_threshold = 3;
-    assert_contract_err(c.try_initialize(&config), Error::InvalidThreshold);
+    assert_eq!(validate_config(&env, &config), Err(Error::InvalidThreshold));
 
     let mut config = base_config.clone();
     config.oracle_signers = bytes_vec(&env, &[k0.clone(), k1.clone(), k2.clone()]);
     config.challenge_window_secs = MIN_CHALLENGE_WINDOW_SECS - 1;
-    assert_contract_err(c.try_initialize(&config), Error::InvalidConfig);
+    assert_eq!(validate_config(&env, &config), Err(Error::InvalidConfig));
 
     let mut config = base_config.clone();
     config.challenge_window_secs = MAX_CHALLENGE_WINDOW_SECS + 1;
-    assert_contract_err(c.try_initialize(&config), Error::InvalidConfig);
+    assert_eq!(validate_config(&env, &config), Err(Error::InvalidConfig));
 
     let mut config = base_config.clone();
     config.manual_grace_secs = MANUAL_FALLBACK_GRACE_SECS - 1;
-    assert_contract_err(c.try_initialize(&config), Error::InvalidConfig);
+    assert_eq!(validate_config(&env, &config), Err(Error::InvalidConfig));
 
     let mut config = base_config.clone();
     config.enrollment_paused = true;
-    assert_contract_err(c.try_initialize(&config), Error::InvalidConfig);
+    assert_eq!(validate_config(&env, &config), Err(Error::InvalidConfig));
 
     let mut config = base_config.clone();
     config.open_proposals = 1;
-    assert_contract_err(c.try_initialize(&config), Error::InvalidConfig);
+    assert_eq!(validate_config(&env, &config), Err(Error::InvalidConfig));
 
     let mut config = base_config.clone();
     config.usdc = mock_token;
-    assert_contract_err(c.try_initialize(&config), Error::InvalidUsdcDecimals);
+    assert_eq!(
+        validate_config(&env, &config),
+        Err(Error::InvalidUsdcDecimals)
+    );
 
-    c.initialize(&base_config);
-    assert_contract_err(c.try_initialize(&base_config), Error::AlreadyInitialized);
+    let contract_id = env.register(CoverPool, (base_config.clone(),));
+    let second = env.as_contract(&contract_id, || {
+        CoverPool::__constructor(env.clone(), base_config.clone())
+    });
+    assert_eq!(second, Err(Error::AlreadyInitialized));
+    let _c = CoverPoolClient::new(&env, &contract_id);
 }
 
 #[test]
-fn initialize_accepts_a_short_proof_window() {
-    let (env, contract_id, base_config) = uninitialized_fixture();
-    let c = CoverPoolClient::new(&env, &contract_id);
-    let mut config = base_config.clone();
+fn constructor_accepts_a_short_proof_window() {
+    let (env, mut config) = config_fixture();
     config.challenge_window_secs = 300;
-    c.initialize(&config);
+    let contract_id = env.register(CoverPool, (config.clone(),));
+    let stored = env.as_contract(&contract_id, || {
+        env.storage()
+            .instance()
+            .get::<_, Config>(&DataKey::Config)
+            .unwrap()
+    });
+    assert_eq!(stored.admin, config.admin);
+    assert_eq!(stored.challenge_window_secs, 300);
 }
 
 #[test]

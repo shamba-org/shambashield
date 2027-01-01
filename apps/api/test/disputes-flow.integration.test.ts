@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import {
   auditLog,
   batchResolutions,
+  chainTransactions,
   coverBatches,
   createDb,
   oracleProposals,
@@ -266,6 +267,24 @@ describe("API challenge flow", () => {
     if (!db) {
       throw new Error("The integration test database handle is not ready.");
     }
+    const chainRows = await db
+      .select({
+        kind: chainTransactions.kind,
+        idempotencyKey: chainTransactions.idempotencyKey,
+        status: chainTransactions.status,
+        txHash: chainTransactions.txHash,
+      })
+      .from(chainTransactions)
+      .where(eq(chainTransactions.entityId, openBatchId));
+    expect(chainRows).toStrictEqual([
+      {
+        kind: "challenge-observation",
+        idempotencyKey: `challenge:${openBatchId}`,
+        status: "confirmed",
+        txHash: "d".repeat(64),
+      },
+    ]);
+
     const audits = await db.select().from(auditLog).where(eq(auditLog.entityId, openBatchId));
     expect(audits.map((row) => row.action).sort()).toStrictEqual([
       "batch.challenge_prepare",
@@ -386,6 +405,28 @@ describe("API resolve flow", () => {
       txHash: "d".repeat(64),
       ledger: 102,
     });
+
+    const db = testHandle?.db;
+    if (!db) {
+      throw new Error("The integration test database handle is not ready.");
+    }
+    const chainRows = await db
+      .select({
+        kind: chainTransactions.kind,
+        idempotencyKey: chainTransactions.idempotencyKey,
+        status: chainTransactions.status,
+        txHash: chainTransactions.txHash,
+      })
+      .from(chainTransactions)
+      .where(eq(chainTransactions.entityId, closedBatchId));
+    expect(chainRows).toStrictEqual([
+      {
+        kind: "resolve-batch",
+        idempotencyKey: `resolve:${closedBatchId}`,
+        status: "confirmed",
+        txHash: "d".repeat(64),
+      },
+    ]);
   });
 
   it("gates resolve on ops access and rejects resolved batches", async () => {
