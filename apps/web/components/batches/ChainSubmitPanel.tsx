@@ -100,45 +100,40 @@ export function ChainSubmitPanel({
   }
 
   return (
-    <section className="rounded-xl border border-emerald-900/10 bg-white p-5 shadow-sm">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      <p className="mt-1 text-sm text-slate-600">{description}</p>
+    <section className="nb-panel p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h2 className="font-display text-2xl leading-none">{title}</h2>
+        <span className="nb-stamp bg-blue text-paper-light">{network}</span>
+      </div>
+      <p className="mt-2 text-sm text-muted">{description}</p>
 
       {step === "done" ? (
-        <div className="mt-4 space-y-3">
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950">
-            <p className="font-medium">Submitted to {network}.</p>
+        <div className="mt-5 space-y-4">
+          <div className="nb-alert nb-alert-success">
+            <p className="font-bold">Submitted to {network}.</p>
             <p className="mt-1 break-all font-mono text-xs">{txHash}</p>
           </div>
-          <button
-            type="button"
-            onClick={reset}
-            className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium hover:bg-slate-50"
-          >
+          <button type="button" onClick={reset} className="nb-button nb-button-light nb-button-sm">
             Start over
           </button>
         </div>
       ) : (
-        <form onSubmit={handlePrepare} className="mt-4 space-y-4">
+        <form onSubmit={handlePrepare} className="mt-5 space-y-4">
           {children}
-          <label className="block text-sm">
-            <span className="font-medium">Signing wallet</span>
+          <label className="block">
+            <span className="nb-label">Signing wallet</span>
             <input
               required
               value={source}
               onChange={(event) => setSource(event.target.value)}
               disabled={busy || step === "ready"}
               placeholder="G..."
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs disabled:opacity-60"
+              className="nb-input mt-2 font-mono text-xs"
             />
-            <span className="mt-1 block text-xs text-slate-500">{sourceHint}</span>
+            <span className="mt-2 block text-xs text-muted">{sourceHint}</span>
           </label>
           {step === "idle" || step === "preparing" ? (
-            <button
-              type="submit"
-              disabled={busy}
-              className="rounded-lg bg-emerald-800 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
-            >
+            <button type="submit" disabled={busy} className="nb-button">
               {step === "preparing" ? "Preparing..." : prepareLabel}
             </button>
           ) : null}
@@ -146,22 +141,17 @@ export function ChainSubmitPanel({
       )}
 
       {step !== "idle" && step !== "preparing" && step !== "done" ? (
-        <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+        <div className="mt-5 space-y-4 border-t-2 border-ink pt-5">
           <details className="text-xs">
-            <summary className="cursor-pointer text-emerald-800">
+            <summary className="cursor-pointer font-mono font-semibold text-blue underline decoration-2 underline-offset-2">
               Review the unsigned envelope
             </summary>
-            <p className="mt-2 break-all rounded-lg bg-slate-50 p-2 font-mono text-[11px] text-slate-600">
+            <p className="mt-2 break-all whitespace-pre-wrap border-2 border-ink bg-paper p-3 font-mono text-[11px] text-muted">
               {unsignedXdr}
             </p>
           </details>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={handleFreighterSign}
-              disabled={busy}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
+          <div className="flex flex-wrap gap-3">
+            <button type="button" onClick={handleFreighterSign} disabled={busy} className="nb-button">
               {step === "signing" || step === "confirming"
                 ? "Working..."
                 : "Sign in Freighter and submit"}
@@ -170,27 +160,27 @@ export function ChainSubmitPanel({
               type="button"
               onClick={reset}
               disabled={busy}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50 disabled:opacity-50"
+              className="nb-button nb-button-light"
             >
               Cancel
             </button>
           </div>
-          <form onSubmit={handleManualSubmit} className="space-y-2">
-            <label className="block text-sm">
-              <span className="font-medium">Or paste a signed envelope from any wallet</span>
+          <form onSubmit={handleManualSubmit} className="space-y-3">
+            <label className="block">
+              <span className="nb-label">Or paste a signed envelope from any wallet</span>
               <textarea
                 value={pastedXdr}
                 onChange={(event) => setPastedXdr(event.target.value)}
                 disabled={busy}
                 rows={3}
                 placeholder="Signed transaction XDR"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs disabled:opacity-60"
+                className="nb-input mt-2 font-mono text-xs"
               />
             </label>
             <button
               type="submit"
               disabled={busy || pastedXdr.trim().length === 0}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="nb-button nb-button-light"
             >
               {step === "confirming" ? "Submitting..." : "Submit pasted envelope"}
             </button>
@@ -199,7 +189,7 @@ export function ChainSubmitPanel({
       ) : null}
 
       {error !== null ? (
-        <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+        <div className="nb-alert nb-alert-danger mt-5" role="alert">
           {error}
         </div>
       ) : null}

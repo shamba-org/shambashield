@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignInForm } from "@/components/auth/SignInForm";
 import { getSession } from "@/lib/session";
@@ -11,23 +12,49 @@ export default async function SignInPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-12">
-      <div>
-        <p className="text-sm font-medium text-emerald-800">ShambaShield</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">
-          Sign in to the cooperative workspace
-        </h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Invite-only. Enter your work email and the single-use code from your operations
-          contact. Each code works once and expires after 24 hours.
-        </p>
-      </div>
-      <div className="mt-6 rounded-xl border border-emerald-900/10 bg-white p-5 shadow-sm">
-        <SignInForm />
-      </div>
-      <p className="mt-4 text-xs text-slate-500">
-        Sessions last 12 hours on this device. Public transparency pages need no sign-in.
-      </p>
+    <div className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
+      <aside className="flex flex-col justify-between border-b-[3px] border-ink bg-ink p-6 text-paper-light sm:p-10 lg:border-b-0 lg:border-r-[3px]">
+        <div>
+          <div className="inline-flex border-2 border-paper-light bg-yellow px-3 py-1 font-display text-xl leading-none text-ink shadow-[3px_3px_0_0_#fffdf7]">
+            ShambaShield
+          </div>
+          <p className="mt-14 font-mono text-sm text-yellow">Field ledger for drought cover</p>
+          <h1 className="mt-3 max-w-xl font-display text-5xl leading-[0.9] sm:text-7xl">
+            Rain falls below the line. The contract pays.
+          </h1>
+          <p className="mt-6 max-w-md text-paper-light/80">
+            Satellite rainfall decides each season. Enrolled farmers get paid without claim
+            forms. Every batch and payout is public on Stellar.
+          </p>
+        </div>
+        <div className="mt-12 hidden gap-6 border-t-2 border-paper-light/30 pt-5 font-mono text-xs text-paper-light/60 sm:flex">
+          <span>Testnet proof complete</span>
+          <span>No real funds</span>
+        </div>
+      </aside>
+
+      <main className="flex items-center justify-center px-5 py-10 sm:px-10">
+        <div className="w-full max-w-md">
+          <div className="nb-panel p-6 sm:p-8">
+            <h2 className="font-display text-3xl leading-none">
+              Sign in to the cooperative workspace
+            </h2>
+            <p className="mt-3 text-sm text-muted">
+              Invite-only. Enter your work email and the single-use code from your operations
+              contact. Each code works once and expires after 24 hours.
+            </p>
+            <div className="mt-6">
+              <SignInForm />
+            </div>
+          </div>
+          <p className="mt-5 text-xs text-muted">
+            Sessions last 12 hours on this device. The public transparency page needs no sign-in.{" "}
+            <Link href="/public" className="nb-link">
+              Open the public ledger
+            </Link>
+          </p>
+        </div>
+      </main>
     </div>
   );
 }

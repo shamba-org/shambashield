@@ -107,7 +107,7 @@ export function BatchCreateForm({
 
   if (gridCells.length === 0) {
     return (
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+      <div className="nb-alert nb-alert-warning">
         No active farmers are in this cooperative yet. Import the sample CSV on the Farmers
         screen, then come back to create a batch.
       </div>
@@ -115,23 +115,23 @@ export function BatchCreateForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block text-sm">
-          <span className="font-medium">Season name</span>
+        <label className="block">
+          <span className="nb-label">Season name</span>
           <input
             required
             value={seasonName}
             onChange={(event) => setSeasonName(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+            className="nb-input mt-2"
           />
         </label>
-        <label className="block text-sm">
-          <span className="font-medium">Grid cell</span>
+        <label className="block">
+          <span className="nb-label">Grid cell</span>
           <select
             value={gridCellId}
             onChange={(event) => setGridCellId(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+            className="nb-input mt-2"
           >
             {gridCells.map((cell) => (
               <option key={cell} value={cell}>
@@ -140,111 +140,105 @@ export function BatchCreateForm({
             ))}
           </select>
         </label>
-        <label className="block text-sm">
-          <span className="font-medium">Timezone</span>
+        <label className="block">
+          <span className="nb-label">Timezone</span>
           <input
             required
             value={timezone}
             onChange={(event) => setTimezone(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+            className="nb-input mt-2"
           />
         </label>
-        <label className="block text-sm">
-          <span className="font-medium">Rainfall threshold (mm)</span>
+        <label className="block">
+          <span className="nb-label">Rainfall threshold (mm)</span>
           <input
             required
             inputMode="decimal"
             value={thresholdMm}
             onChange={(event) => setThresholdMm(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+            className="nb-input mt-2"
           />
         </label>
-        <label className="block text-sm">
-          <span className="font-medium">Season start (UTC)</span>
+        <label className="block">
+          <span className="nb-label">Season start (UTC)</span>
           <input
             required
             type="date"
             value={seasonStart}
             onChange={(event) => setSeasonStart(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+            className="nb-input mt-2"
           />
         </label>
-        <label className="block text-sm">
-          <span className="font-medium">Season end (UTC)</span>
+        <label className="block">
+          <span className="nb-label">Season end (UTC)</span>
           <input
             required
             type="date"
             value={seasonEnd}
             onChange={(event) => setSeasonEnd(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+            className="nb-input mt-2"
           />
         </label>
-        <label className="block text-sm">
-          <span className="font-medium">Evaluation date (UTC)</span>
+        <label className="block">
+          <span className="nb-label">Evaluation date (UTC)</span>
           <input
             required
             type="date"
             value={evaluationAt}
             onChange={(event) => setEvaluationAt(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+            className="nb-input mt-2"
           />
         </label>
-        <label className="block text-sm">
-          <span className="font-medium">Payout per farmer (USDC)</span>
+        <label className="block">
+          <span className="nb-label">Payout per farmer (USDC)</span>
           <input
             required
             inputMode="decimal"
             value={payoutUsdc}
             onChange={(event) => setPayoutUsdc(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+            className="nb-input mt-2"
           />
         </label>
-        <label className="block text-sm">
-          <span className="font-medium">Premium (USDC, optional)</span>
+        <label className="block">
+          <span className="nb-label">Premium (USDC, optional)</span>
           <input
             inputMode="decimal"
             value={premiumUsdc}
             onChange={(event) => setPremiumUsdc(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+            className="nb-input mt-2"
           />
         </label>
       </div>
 
-      <div className="rounded-xl border border-emerald-900/10 bg-emerald-50/60 p-4 text-sm">
-        <p className="font-medium text-emerald-950">Preview before you create</p>
-        <dl className="mt-2 grid gap-2 sm:grid-cols-2">
+      <div className="nb-panel-flat bg-yellow p-4 text-sm">
+        <p className="font-bold">Preview before you create</p>
+        <dl className="mt-3 grid gap-4 sm:grid-cols-2">
           <div>
-            <dt className="text-xs uppercase tracking-wide text-emerald-800">Trigger rule</dt>
-            <dd>
-              Rainfall is strictly below {thresholdMm || "?"} mm
-            </dd>
+            <dt className="font-mono text-xs">Trigger rule</dt>
+            <dd className="mt-1 font-semibold">Rainfall is strictly below {thresholdMm || "?"} mm</dd>
           </div>
           <div>
-            <dt className="text-xs uppercase tracking-wide text-emerald-800">Enrolled farmers</dt>
-            <dd>{eligibleCount} active farmers in this grid cell</dd>
+            <dt className="font-mono text-xs">Enrolled farmers</dt>
+            <dd className="mt-1 font-semibold">{eligibleCount} active farmers in this grid cell</dd>
           </div>
           <div>
-            <dt className="text-xs uppercase tracking-wide text-emerald-800">Total liability</dt>
-            <dd>{previewLiability}</dd>
+            <dt className="font-mono text-xs">Total liability</dt>
+            <dd className="mt-1 font-semibold">{previewLiability}</dd>
           </div>
           <div>
-            <dt className="text-xs uppercase tracking-wide text-emerald-800">Chain status</dt>
-            <dd>Local draft only. Not submitted to Testnet.</dd>
+            <dt className="font-mono text-xs">Chain status</dt>
+            <dd className="mt-1 font-semibold">Local draft only. Not submitted to Testnet.</dd>
           </div>
         </dl>
       </div>
 
       {error !== null ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+        <div className="nb-alert nb-alert-danger" role="alert">
           {error}
         </div>
       ) : null}
 
-      <button
-        type="submit"
-        disabled={isSubmitting || eligibleCount === 0}
-        className="rounded-lg bg-emerald-800 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
-      >
+      <button type="submit" disabled={isSubmitting || eligibleCount === 0} className="nb-button">
         {isSubmitting ? "Creating local draft..." : "Create batch and build Merkle preview"}
       </button>
     </form>

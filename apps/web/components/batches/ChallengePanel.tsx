@@ -26,15 +26,15 @@ export function ChallengePanel({
       prepare={(source) => prepareChallengeAction(batchId, source, reason)}
       confirm={(signedXdr) => confirmChallengeAction(batchId, signedXdr)}
     >
-      <label className="block text-sm">
-        <span className="font-medium">Reason (stored as a hash on chain)</span>
+      <label className="block">
+        <span className="nb-label">Reason (stored as a hash on chain)</span>
         <textarea
           required
           value={reason}
           onChange={(event) => setReason(event.target.value)}
           rows={3}
           placeholder="Why is the observation wrong? Reference the evidence."
-          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+          className="nb-input mt-2"
         />
       </label>
     </ChainSubmitPanel>

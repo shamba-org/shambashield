@@ -36,12 +36,12 @@ async function loadData(): Promise<PageData> {
 function QueueCard({ label, value, alert }: { label: string; value: number; alert: boolean }) {
   return (
     <div
-      className={`rounded-xl border p-4 ${
-        alert ? "border-red-200 bg-red-50" : "border-emerald-900/10 bg-white"
+      className={`border-[3px] border-ink p-4 shadow-brutal-sm ${
+        alert ? "bg-red text-paper-light" : "bg-paper-light text-ink"
       }`}
     >
-      <p className="text-xs uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold">{value}</p>
+      <p className={`font-mono text-xs ${alert ? "text-paper-light/80" : "text-muted"}`}>{label}</p>
+      <p className="mt-2 font-display text-4xl leading-none">{value}</p>
     </div>
   );
 }
@@ -51,16 +51,16 @@ export default async function OpsExceptionsPage() {
 
   if (forbidden) {
     return (
-      <div className="mx-auto max-w-5xl space-y-4 px-6 py-8">
-        <h1 className="text-2xl font-semibold tracking-tight">Operations</h1>
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-          <p className="font-medium">Operations access required.</p>
+      <div className="mx-auto max-w-6xl space-y-5 px-5 py-8 sm:px-6 sm:py-10">
+        <h1 className="font-display text-4xl leading-none sm:text-5xl">Operations</h1>
+        <div className="nb-alert nb-alert-warning">
+          <p className="font-bold">Operations access required.</p>
           <p className="mt-1">
             This area is limited to allow-listed operations admins. Cooperative members use the
             batches and farmers workspaces instead.
           </p>
         </div>
-        <Link href="/batches" className="text-sm text-emerald-800 underline">
+        <Link href="/batches" className="nb-link text-sm">
           Back to batches
         </Link>
       </div>
@@ -69,9 +69,9 @@ export default async function OpsExceptionsPage() {
 
   if (health === null || exceptions === null) {
     return (
-      <div className="mx-auto max-w-5xl space-y-4 px-6 py-8">
-        <h1 className="text-2xl font-semibold tracking-tight">Operations</h1>
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+      <div className="mx-auto max-w-6xl space-y-5 px-5 py-8 sm:px-6 sm:py-10">
+        <h1 className="font-display text-4xl leading-none sm:text-5xl">Operations</h1>
+        <div className="nb-alert nb-alert-danger" role="alert">
           {error ?? "Could not load operations data."}
         </div>
       </div>
@@ -82,20 +82,17 @@ export default async function OpsExceptionsPage() {
     exceptions.enrollments.length + exceptions.claims.length + exceptions.cashouts.length;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-6 py-8">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Operations</h1>
-          <p className="mt-1 text-sm text-slate-600">
+    <div className="mx-auto max-w-6xl space-y-8 px-5 py-8 sm:px-6 sm:py-10">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b-[3px] border-ink pb-5">
+        <div className="max-w-2xl">
+          <h1 className="font-display text-4xl leading-none sm:text-5xl">Operations</h1>
+          <p className="mt-3 text-sm text-muted">
             Pool, sync, and payout queue health on {health.network}. IDs and codes only; no
             farmer PII on this page.
           </p>
         </div>
-        <Link
-          href="/ops/reconciliation"
-          className="rounded-lg border border-slate-300 px-3 py-1 text-sm hover:bg-slate-50"
-        >
-          Reconciliation →
+        <Link href="/ops/reconciliation" className="nb-button nb-button-light nb-button-sm">
+          Reconciliation
         </Link>
       </div>
 
@@ -119,106 +116,102 @@ export default async function OpsExceptionsPage() {
         <QueueCard label="Active batches" value={health.queues.openBatches} alert={false} />
       </section>
 
-      <section className="rounded-xl border border-emerald-900/10 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold">Pool and sync</h2>
+      <section className="nb-panel p-5 sm:p-6">
+        <h2 className="font-display text-2xl leading-none">Pool and sync</h2>
         {health.chain.configured ? (
-          <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-3">
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-slate-500">Pool balance</dt>
-              <dd className="mt-1">{formatUsdcAmount(BigInt(health.chain.poolBalance ?? "0"))}</dd>
+          <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-3">
+            <div className="nb-kv">
+              <dt>Pool balance</dt>
+              <dd>{formatUsdcAmount(BigInt(health.chain.poolBalance ?? "0"))}</dd>
             </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-slate-500">
-                Reserved liability
-              </dt>
-              <dd className="mt-1">
-                {formatUsdcAmount(BigInt(health.chain.reservedLiability ?? "0"))}
-              </dd>
+            <div className="nb-kv">
+              <dt>Reserved liability</dt>
+              <dd>{formatUsdcAmount(BigInt(health.chain.reservedLiability ?? "0"))}</dd>
             </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-slate-500">Free capital</dt>
-              <dd className="mt-1">{formatUsdcAmount(BigInt(health.chain.freeCapital ?? "0"))}</dd>
+            <div className="nb-kv">
+              <dt>Free capital</dt>
+              <dd>{formatUsdcAmount(BigInt(health.chain.freeCapital ?? "0"))}</dd>
             </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-slate-500">Next batch ID</dt>
-              <dd className="mt-1">{health.chain.nextBatchId ?? "—"}</dd>
+            <div className="nb-kv">
+              <dt>Next batch ID</dt>
+              <dd>{health.chain.nextBatchId ?? "-"}</dd>
             </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-slate-500">Open proposals</dt>
-              <dd className="mt-1">{health.chain.openProposals ?? "—"}</dd>
+            <div className="nb-kv">
+              <dt>Open proposals</dt>
+              <dd>{health.chain.openProposals ?? "-"}</dd>
             </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-slate-500">Flags</dt>
-              <dd className="mt-1 flex flex-wrap gap-2">
+            <div className="nb-kv">
+              <dt>Flags</dt>
+              <dd className="flex flex-wrap gap-2">
                 <span
-                  className={`rounded-full px-2 py-0.5 text-xs ${
+                  className={`nb-stamp ${
                     health.chain.usdcFrozen
-                      ? "bg-red-100 text-red-900"
-                      : "bg-emerald-100 text-emerald-900"
+                      ? "bg-red text-paper-light"
+                      : "bg-green text-paper-light"
                   }`}
                 >
                   USDC {health.chain.usdcFrozen ? "frozen" : "live"}
                 </span>
                 {health.chain.enrollmentPaused ? (
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">
-                    enrollment paused
-                  </span>
+                  <span className="nb-stamp bg-yellow text-ink">enrollment paused</span>
                 ) : null}
               </dd>
             </div>
           </dl>
         ) : (
-          <p className="mt-3 text-sm text-slate-600">
+          <p className="mt-3 text-sm text-muted">
             The pool contract is not deployed on this network yet, so chain figures are
             unavailable.
           </p>
         )}
-        <div className="mt-4 border-t border-slate-100 pt-4 text-sm">
-          <p className="text-xs uppercase tracking-wide text-slate-500">Chain sync cursor</p>
-          <p className="mt-1">
+        <div className="mt-5 border-t-2 border-ink pt-4 text-sm">
+          <p className="font-mono text-xs text-muted">Chain sync cursor</p>
+          <p className="mt-1 font-semibold">
             {health.sync === null
               ? "No sync has run yet."
-              : `Ledger ${health.sync.lastLedger} · updated ${health.sync.updatedAt === null ? "never" : formatDateTime(health.sync.updatedAt)}`}
+              : `Ledger ${health.sync.lastLedger}. Updated ${health.sync.updatedAt === null ? "never" : formatDateTime(health.sync.updatedAt)}.`}
           </p>
         </div>
       </section>
 
-      <section className="rounded-xl border border-emerald-900/10 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold">Open exceptions ({totalOpen})</h2>
+      <section className="nb-panel overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-ink bg-paper px-5 py-4">
+          <h2 className="font-display text-2xl leading-none">Open exceptions ({totalOpen})</h2>
+          <span className={`nb-stamp ${totalOpen > 0 ? "bg-red text-paper-light" : "bg-green text-paper-light"}`}>
+            {totalOpen === 0 ? "Clear" : "Needs review"}
+          </span>
+        </div>
         {totalOpen === 0 ? (
-          <p className="mt-3 text-sm text-slate-600">
+          <p className="p-5 text-sm text-muted">
             Nothing needs manual review. Failed claims, declined cash-outs, and exhausted
             enrollments land here.
           </p>
         ) : (
-          <div className="mt-4 space-y-6">
+          <div className="space-y-8 p-5">
             {exceptions.enrollments.length > 0 ? (
               <div>
-                <h3 className="text-sm font-medium">Enrollments needing review</h3>
-                <div className="mt-2 overflow-x-auto">
-                  <table className="min-w-full text-left text-sm">
-                    <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+                <h3 className="font-bold">Enrollments needing review</h3>
+                <div className="mt-3 overflow-x-auto border-2 border-ink">
+                  <table className="nb-table">
+                    <thead>
                       <tr>
-                        <th className="py-2 pr-4">Enrollment</th>
-                        <th className="py-2 pr-4">Batch</th>
-                        <th className="py-2">Wallet</th>
+                        <th>Enrollment</th>
+                        <th>Batch</th>
+                        <th>Wallet</th>
                       </tr>
                     </thead>
                     <tbody>
                       {exceptions.enrollments.map((row) => (
-                        <tr key={row.enrollmentId} className="border-b border-slate-100 last:border-0">
-                          <td className="py-2 pr-4 font-mono text-xs" title={row.enrollmentId}>
+                        <tr key={row.enrollmentId}>
+                          <td className="font-mono text-xs" title={row.enrollmentId}>
                             {shortHash(row.enrollmentId)}
                           </td>
-                          <td className="py-2 pr-4">
-                            <Link
-                              href={`/batches/${row.batchId}`}
-                              className="font-mono text-xs text-emerald-800 underline"
-                            >
+                          <td>
+                            <Link href={`/batches/${row.batchId}`} className="nb-link font-mono text-xs">
                               {shortHash(row.batchId)}
                             </Link>
                           </td>
-                          <td className="py-2 font-mono text-xs" title={row.wallet}>
+                          <td className="font-mono text-xs" title={row.wallet}>
                             {shortHash(row.wallet)}
                           </td>
                         </tr>
@@ -231,33 +224,30 @@ export default async function OpsExceptionsPage() {
 
             {exceptions.claims.length > 0 ? (
               <div>
-                <h3 className="text-sm font-medium">Failed claims</h3>
-                <div className="mt-2 overflow-x-auto">
-                  <table className="min-w-full text-left text-sm">
-                    <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+                <h3 className="font-bold">Failed claims</h3>
+                <div className="mt-3 overflow-x-auto border-2 border-ink">
+                  <table className="nb-table">
+                    <thead>
                       <tr>
-                        <th className="py-2 pr-4">Claim</th>
-                        <th className="py-2 pr-4">Batch</th>
-                        <th className="py-2 pr-4">Failure</th>
-                        <th className="py-2">Attempts</th>
+                        <th>Claim</th>
+                        <th>Batch</th>
+                        <th>Failure</th>
+                        <th>Attempts</th>
                       </tr>
                     </thead>
                     <tbody>
                       {exceptions.claims.map((row) => (
-                        <tr key={row.claimId} className="border-b border-slate-100 last:border-0">
-                          <td className="py-2 pr-4 font-mono text-xs" title={row.claimId}>
+                        <tr key={row.claimId}>
+                          <td className="font-mono text-xs" title={row.claimId}>
                             {shortHash(row.claimId)}
                           </td>
-                          <td className="py-2 pr-4">
-                            <Link
-                              href={`/batches/${row.batchId}`}
-                              className="font-mono text-xs text-emerald-800 underline"
-                            >
+                          <td>
+                            <Link href={`/batches/${row.batchId}`} className="nb-link font-mono text-xs">
                               {shortHash(row.batchId)}
                             </Link>
                           </td>
-                          <td className="py-2 font-mono text-xs">{row.failureCode ?? "—"}</td>
-                          <td className="py-2">{row.attempts}</td>
+                          <td className="font-mono text-xs">{row.failureCode ?? "-"}</td>
+                          <td>{row.attempts}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -268,27 +258,24 @@ export default async function OpsExceptionsPage() {
 
             {exceptions.cashouts.length > 0 ? (
               <div>
-                <h3 className="text-sm font-medium">Failed cash-outs</h3>
-                <div className="mt-2 overflow-x-auto">
-                  <table className="min-w-full text-left text-sm">
-                    <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+                <h3 className="font-bold">Failed cash-outs</h3>
+                <div className="mt-3 overflow-x-auto border-2 border-ink">
+                  <table className="nb-table">
+                    <thead>
                       <tr>
-                        <th className="py-2 pr-4">Claim</th>
-                        <th className="py-2 pr-4">Provider</th>
-                        <th className="py-2">Failure</th>
+                        <th>Claim</th>
+                        <th>Provider</th>
+                        <th>Failure</th>
                       </tr>
                     </thead>
                     <tbody>
                       {exceptions.cashouts.map((row, index) => (
-                        <tr
-                          key={`${row.claimId}-${row.provider}-${index}`}
-                          className="border-b border-slate-100 last:border-0"
-                        >
-                          <td className="py-2 pr-4 font-mono text-xs" title={row.claimId}>
+                        <tr key={`${row.claimId}-${row.provider}-${index}`}>
+                          <td className="font-mono text-xs" title={row.claimId}>
                             {shortHash(row.claimId)}
                           </td>
-                          <td className="py-2">{row.provider}</td>
-                          <td className="py-2 font-mono text-xs">{row.failureCode ?? "—"}</td>
+                          <td>{row.provider}</td>
+                          <td className="font-mono text-xs">{row.failureCode ?? "-"}</td>
                         </tr>
                       ))}
                     </tbody>

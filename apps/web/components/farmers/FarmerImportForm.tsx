@@ -49,31 +49,31 @@ export function FarmerImportForm({ orgId }: { orgId: string }) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <form onSubmit={handleSubmit} className="flex flex-wrap items-center gap-3">
         <input
           ref={fileInput}
           type="file"
           accept=".csv,text/csv"
           onChange={handleFileChange}
-          className="block text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-emerald-900 hover:file:bg-emerald-100"
+          className="block w-full max-w-md border-[3px] border-ink bg-paper-light p-1 text-sm file:mr-3 file:border-2 file:border-ink file:bg-yellow file:px-3 file:py-1.5 file:font-bold file:text-ink hover:file:bg-paper sm:w-auto"
         />
         <button
           type="submit"
           disabled={isSubmitting || file === null}
-          className="rounded-lg bg-emerald-800 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
+          className="nb-button"
         >
           {isSubmitting ? "Importing..." : "Import CSV"}
         </button>
       </form>
       {error !== null ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+        <div className="nb-alert nb-alert-danger" role="alert">
           {error}
         </div>
       ) : null}
       {result !== null ? (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950">
-          <p className="font-medium">Imported {result.importedCount} farmers.</p>
+        <div className="nb-alert nb-alert-success">
+          <p className="font-bold">Imported {result.importedCount} farmers.</p>
           {result.warnings.length > 0 ? (
             <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
               {result.warnings.map((warning) => (

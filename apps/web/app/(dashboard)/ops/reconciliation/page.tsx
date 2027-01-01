@@ -30,10 +30,10 @@ async function loadData(): Promise<PageData> {
   }
 }
 
-const SEVERITY_STYLES: Record<string, string> = {
-  info: "bg-sky-100 text-sky-900",
-  warning: "bg-amber-100 text-amber-900",
-  critical: "bg-red-100 text-red-900",
+const SEVERITY_TONES: Record<string, string> = {
+  info: "bg-blue text-paper-light",
+  warning: "bg-yellow text-ink",
+  critical: "bg-red text-paper-light",
 };
 
 export default async function OpsReconciliationPage() {
@@ -41,13 +41,13 @@ export default async function OpsReconciliationPage() {
 
   if (forbidden) {
     return (
-      <div className="mx-auto max-w-5xl space-y-4 px-6 py-8">
-        <h1 className="text-2xl font-semibold tracking-tight">Reconciliation</h1>
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-          <p className="font-medium">Operations access required.</p>
+      <div className="mx-auto max-w-6xl space-y-5 px-5 py-8 sm:px-6 sm:py-10">
+        <h1 className="font-display text-4xl leading-none sm:text-5xl">Reconciliation</h1>
+        <div className="nb-alert nb-alert-warning">
+          <p className="font-bold">Operations access required.</p>
           <p className="mt-1">This area is limited to allow-listed operations admins.</p>
         </div>
-        <Link href="/batches" className="text-sm text-emerald-800 underline">
+        <Link href="/batches" className="nb-link text-sm">
           Back to batches
         </Link>
       </div>
@@ -56,9 +56,9 @@ export default async function OpsReconciliationPage() {
 
   if (data === null) {
     return (
-      <div className="mx-auto max-w-5xl space-y-4 px-6 py-8">
-        <h1 className="text-2xl font-semibold tracking-tight">Reconciliation</h1>
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+      <div className="mx-auto max-w-6xl space-y-5 px-5 py-8 sm:px-6 sm:py-10">
+        <h1 className="font-display text-4xl leading-none sm:text-5xl">Reconciliation</h1>
+        <div className="nb-alert nb-alert-danger" role="alert">
           {error ?? "Could not load reconciliation data."}
         </div>
       </div>
@@ -66,59 +66,56 @@ export default async function OpsReconciliationPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-6 py-8">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Reconciliation</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Daily chain-vs-database snapshots with the recent alert trail. A non-zero
-            difference means the mirror drifted and needs an explanation.
+    <div className="mx-auto max-w-6xl space-y-8 px-5 py-8 sm:px-6 sm:py-10">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b-[3px] border-ink pb-5">
+        <div className="max-w-2xl">
+          <h1 className="font-display text-4xl leading-none sm:text-5xl">Reconciliation</h1>
+          <p className="mt-3 text-sm text-muted">
+            Daily chain-vs-database snapshots with the recent alert trail. A non-zero difference
+            means the mirror drifted and needs an explanation.
           </p>
         </div>
-        <Link
-          href="/ops/exceptions"
-          className="rounded-lg border border-slate-300 px-3 py-1 text-sm hover:bg-slate-50"
-        >
-          ← Exceptions
+        <Link href="/ops/exceptions" className="nb-button nb-button-light nb-button-sm">
+          Exceptions
         </Link>
       </div>
 
-      <section className="rounded-xl border border-emerald-900/10 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold">Snapshots</h2>
+      <section className="nb-panel overflow-hidden">
+        <div className="border-b-[3px] border-ink bg-paper px-5 py-4">
+          <h2 className="font-display text-2xl leading-none">Snapshots</h2>
+        </div>
         {data.snapshots.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-600">
-            No snapshots yet. The worker records one row per day.
-          </p>
+          <p className="p-5 text-sm text-muted">No snapshots yet. The worker records one row per day.</p>
         ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+          <div className="overflow-x-auto">
+            <table className="nb-table">
+              <thead>
                 <tr>
-                  <th className="py-2 pr-4">Date</th>
-                  <th className="py-2 pr-4">Chain balance</th>
-                  <th className="py-2 pr-4">Chain reserved</th>
-                  <th className="py-2 pr-4">DB paid</th>
-                  <th className="py-2 pr-4">DB pending</th>
-                  <th className="py-2 pr-4">Difference</th>
-                  <th className="py-2">Status</th>
+                  <th>Date</th>
+                  <th>Chain balance</th>
+                  <th>Chain reserved</th>
+                  <th>DB paid</th>
+                  <th>DB pending</th>
+                  <th>Difference</th>
+                  <th>Status</th>
                 </tr>
               </thead>
               <tbody>
                 {data.snapshots.map((row) => (
-                  <tr key={row.date} className="border-b border-slate-100 last:border-0">
-                    <td className="py-2 pr-4 font-mono text-xs">{row.date}</td>
-                    <td className="py-2 pr-4">{formatUsdcAmount(BigInt(row.chainBalance))}</td>
-                    <td className="py-2 pr-4">{formatUsdcAmount(BigInt(row.chainReserved))}</td>
-                    <td className="py-2 pr-4">{formatUsdcAmount(BigInt(row.dbPaid))}</td>
-                    <td className="py-2 pr-4">{formatUsdcAmount(BigInt(row.dbPending))}</td>
-                    <td className="py-2 pr-4 font-mono text-xs">{row.difference}</td>
-                    <td className="py-2">
+                  <tr key={row.date}>
+                    <td className="font-mono text-xs">{row.date}</td>
+                    <td>{formatUsdcAmount(BigInt(row.chainBalance))}</td>
+                    <td>{formatUsdcAmount(BigInt(row.chainReserved))}</td>
+                    <td>{formatUsdcAmount(BigInt(row.dbPaid))}</td>
+                    <td>{formatUsdcAmount(BigInt(row.dbPending))}</td>
+                    <td className="font-mono text-xs">{row.difference}</td>
+                    <td>
                       <span
-                        className={
+                        className={`nb-stamp ${
                           row.status === "matched"
-                            ? "rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-900"
-                            : "rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-900"
-                        }
+                            ? "bg-green text-paper-light"
+                            : "bg-red text-paper-light"
+                        }`}
                       >
                         {row.status}
                       </span>
@@ -131,42 +128,41 @@ export default async function OpsReconciliationPage() {
         )}
       </section>
 
-      <section className="rounded-xl border border-emerald-900/10 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold">Recent alerts</h2>
+      <section className="nb-panel overflow-hidden">
+        <div className="border-b-[3px] border-ink bg-paper px-5 py-4">
+          <h2 className="font-display text-2xl leading-none">Recent alerts</h2>
+        </div>
         {data.alerts.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-600">
-            No alerts sent. Stalled batches, low keeper balances, and reconcile differences
-            alert here first.
+          <p className="p-5 text-sm text-muted">
+            No alerts sent. Stalled batches, low keeper balances, and reconcile differences alert
+            here first.
           </p>
         ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+          <div className="overflow-x-auto">
+            <table className="nb-table">
+              <thead>
                 <tr>
-                  <th className="py-2 pr-4">Code</th>
-                  <th className="py-2 pr-4">Severity</th>
-                  <th className="py-2 pr-4">Entity</th>
-                  <th className="py-2">Sent at</th>
+                  <th>Code</th>
+                  <th>Severity</th>
+                  <th>Entity</th>
+                  <th>Sent at</th>
                 </tr>
               </thead>
               <tbody>
                 {data.alerts.map((alert, index) => (
-                  <tr
-                    key={`${alert.code}-${alert.sentAt}-${index}`}
-                    className="border-b border-slate-100 last:border-0"
-                  >
-                    <td className="py-2 pr-4 font-mono text-xs">{alert.code}</td>
-                    <td className="py-2 pr-4">
+                  <tr key={`${alert.code}-${alert.sentAt}-${index}`}>
+                    <td className="font-mono text-xs">{alert.code}</td>
+                    <td>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-xs ${SEVERITY_STYLES[alert.severity] ?? "bg-slate-100 text-slate-700"}`}
+                        className={`nb-stamp ${SEVERITY_TONES[alert.severity] ?? "bg-paper text-ink"}`}
                       >
                         {alert.severity}
                       </span>
                     </td>
-                    <td className="py-2 pr-4 font-mono text-xs" title={alert.entityId ?? ""}>
-                      {alert.entityId === null ? "—" : shortHash(alert.entityId)}
+                    <td className="font-mono text-xs" title={alert.entityId ?? ""}>
+                      {alert.entityId === null ? "-" : shortHash(alert.entityId)}
                     </td>
-                    <td className="py-2 text-xs">{formatDateTime(alert.sentAt)}</td>
+                    <td className="text-xs">{formatDateTime(alert.sentAt)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -28,35 +28,45 @@ export function ResolvePanel({
       confirm={(signedXdr) => confirmResolveAction(batchId, signedXdr)}
     >
       <div className="space-y-2 text-sm">
-        <span className="font-medium">Outcome</span>
-        <div className="flex gap-4">
-          <label className="flex items-center gap-2">
+        <span className="nb-label">Outcome</span>
+        <div className="flex flex-wrap gap-3">
+          <label
+            className={`flex cursor-pointer items-center gap-2 border-2 border-ink px-3 py-2 font-semibold ${
+              triggered ? "bg-yellow" : "bg-paper-light"
+            }`}
+          >
             <input
               type="radio"
               checked={triggered}
               onChange={() => setTriggered(true)}
+              className="accent-ink"
             />
             Triggered (payouts due)
           </label>
-          <label className="flex items-center gap-2">
+          <label
+            className={`flex cursor-pointer items-center gap-2 border-2 border-ink px-3 py-2 font-semibold ${
+              !triggered ? "bg-yellow" : "bg-paper-light"
+            }`}
+          >
             <input
               type="radio"
               checked={!triggered}
               onChange={() => setTriggered(false)}
+              className="accent-ink"
             />
             Expired (no payouts)
           </label>
         </div>
       </div>
-      <label className="block text-sm">
-        <span className="font-medium">Evidence (stored as a hash on chain)</span>
+      <label className="block">
+        <span className="nb-label">Evidence (stored as a hash on chain)</span>
         <textarea
           required
           value={evidence}
           onChange={(event) => setEvidence(event.target.value)}
           rows={3}
           placeholder="Reference the evidence behind this decision."
-          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+          className="nb-input mt-2"
         />
       </label>
     </ChainSubmitPanel>

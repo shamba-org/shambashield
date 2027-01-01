@@ -20,6 +20,17 @@ interface PageData {
   error: string | null;
 }
 
+const STATUS_TONES: Record<string, string> = {
+  draft: "bg-yellow text-ink",
+  pending_chain: "bg-blue text-paper-light",
+  active: "bg-blue text-paper-light",
+  trigger_proposed: "bg-yellow text-ink",
+  triggered: "bg-green text-paper-light",
+  expired: "bg-paper text-ink",
+  disputed: "bg-red text-paper-light",
+  chain_failed: "bg-red text-paper-light",
+};
+
 async function loadData(): Promise<PageData> {
   try {
     const orgs = await apiFetchAuthed<{ organizations: OrganizationSummary[] }>("/api/orgs", {
@@ -64,23 +75,26 @@ export default async function BatchesPage() {
   const gridCells = [...new Set(activeFarmers.map((farmer) => farmer.gridCellId))].sort();
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-6 py-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Cover batches</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Create a draft batch from active farmers in one grid cell. The batch gets a Merkle
-          payout preview; open it to register on Testnet with the cooperative wallet.
-        </p>
+    <div className="mx-auto max-w-6xl space-y-8 px-5 py-8 sm:px-6 sm:py-10">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b-[3px] border-ink pb-5">
+        <div className="max-w-2xl">
+          <h1 className="font-display text-4xl leading-none sm:text-5xl">Cover batches</h1>
+          <p className="mt-3 text-sm text-muted">
+            Create a draft batch from active farmers in one grid cell. The batch gets a Merkle
+            payout preview; open it to register on Testnet with the cooperative wallet.
+          </p>
+        </div>
+        <span className="nb-stamp bg-yellow">Network {network}</span>
       </div>
 
-      <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+      <div className="nb-alert nb-alert-warning">
         Network configured: <strong>{network}</strong>. A created batch stays in draft status
         until an org admin registers it on chain from the batch page.
       </div>
 
       {error !== null ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
-          <p className="font-medium">Could not load batches.</p>
+        <div className="nb-alert nb-alert-danger" role="alert">
+          <p className="font-bold">Could not load batches.</p>
           <p className="mt-1">{error}</p>
           <p className="mt-2">
             Check that PostgreSQL is running with the migration and seed, and that the API is on
@@ -90,17 +104,19 @@ export default async function BatchesPage() {
       ) : null}
 
       {error === null && org === null ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        <div className="nb-alert nb-alert-warning">
           No cooperative exists yet. Run{" "}
-          <code className="rounded bg-white px-1">pnpm --filter @shambashield/db db:seed</code>{" "}
+          <code className="border-2 border-ink bg-paper-light px-1 font-mono text-xs">
+            pnpm --filter @shambashield/db db:seed
+          </code>{" "}
           to create the local demo cooperative.
         </div>
       ) : null}
 
       {org !== null ? (
-        <section className="rounded-xl border border-emerald-900/10 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold">Create a batch for {org.name}</h2>
-          <p className="mt-1 text-sm text-slate-600">
+        <section className="nb-panel p-5 sm:p-6">
+          <h2 className="font-display text-2xl leading-none">Create a batch for {org.name}</h2>
+          <p className="mt-2 text-sm text-muted">
             Every active farmer in the selected grid cell enters the batch. The payout list is
             frozen when you create the draft.
           </p>
@@ -111,62 +127,55 @@ export default async function BatchesPage() {
       ) : null}
 
       {org !== null ? (
-        <section className="rounded-xl border border-emerald-900/10 bg-white p-5 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">Batches</h2>
-            <span className="text-sm text-slate-600">{batches.length} created</span>
+        <section className="nb-panel overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-ink bg-paper px-5 py-4">
+            <h2 className="font-display text-2xl leading-none">Batches</h2>
+            <span className="nb-stamp bg-paper-light">{batches.length} created</span>
           </div>
           {batches.length === 0 ? (
-            <p className="mt-3 text-sm text-slate-600">
+            <p className="p-5 text-sm text-muted">
               No batches yet. Import farmers, then create the first local draft batch.
             </p>
           ) : (
-            <div className="mt-4 overflow-x-auto">
-              <table className="min-w-full text-left text-sm">
-                <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+            <div className="overflow-x-auto">
+              <table className="nb-table">
+                <thead>
                   <tr>
-                    <th className="py-2 pr-4">Season</th>
-                    <th className="py-2 pr-4">Grid cell</th>
-                    <th className="py-2 pr-4">Farmers</th>
-                    <th className="py-2 pr-4">Payout</th>
-                    <th className="py-2 pr-4">Total liability</th>
-                    <th className="py-2 pr-4">Status</th>
-                    <th className="py-2">Created</th>
+                    <th>Season</th>
+                    <th>Grid cell</th>
+                    <th>Farmers</th>
+                    <th>Payout</th>
+                    <th>Total liability</th>
+                    <th>Status</th>
+                    <th>Created</th>
                   </tr>
                 </thead>
                 <tbody>
                   {batches.map((batch) => (
-                    <tr key={batch.id} className="border-b border-slate-100 last:border-0">
-                      <td className="py-3 pr-4">
-                        <Link
-                          href={`/batches/${batch.id}`}
-                          className="font-medium text-emerald-900 underline decoration-emerald-300 underline-offset-2"
-                        >
+                    <tr key={batch.id}>
+                      <td>
+                        <Link href={`/batches/${batch.id}`} className="nb-link">
                           {batch.seasonName}
                         </Link>
-                        <p className="font-mono text-xs text-slate-500">
+                        <p className="mt-1 font-mono text-xs text-muted">
                           threshold {formatMmX100(batch.thresholdMmX100)} mm
                         </p>
                       </td>
-                      <td className="py-3 pr-4 font-mono text-xs">{batch.gridCellId}</td>
-                      <td className="py-3 pr-4">{batch.enrollmentCount}</td>
-                      <td className="py-3 pr-4">
-                        {formatUsdcFromStroops(BigInt(batch.payoutAmountStroops))} USDC
-                      </td>
-                      <td className="py-3 pr-4">
-                        {formatUsdcFromStroops(BigInt(batch.totalLiabilityStroops))} USDC
-                      </td>
-                      <td className="py-3 pr-4">
-                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">
+                      <td className="font-mono text-xs">{batch.gridCellId}</td>
+                      <td>{batch.enrollmentCount}</td>
+                      <td>{formatUsdcFromStroops(BigInt(batch.payoutAmountStroops))} USDC</td>
+                      <td>{formatUsdcFromStroops(BigInt(batch.totalLiabilityStroops))} USDC</td>
+                      <td>
+                        <span className={`nb-stamp ${STATUS_TONES[batch.status] ?? "bg-paper text-ink"}`}>
                           {batch.status}
                           {batch.onchainBatchId === null
-                            ? " · local"
-                            : ` · #${batch.onchainBatchId}`}
+                            ? " / local"
+                            : ` / #${batch.onchainBatchId}`}
                         </span>
                       </td>
-                      <td className="py-3 text-xs text-slate-600">
+                      <td className="text-xs text-muted">
                         {formatDateTime(batch.createdAt)}
-                        <p className="font-mono text-[11px] text-slate-400">
+                        <p className="mt-1 font-mono text-[11px] text-muted">
                           {batch.merkleRoot === null ? "no root" : shortHash(batch.merkleRoot)}
                         </p>
                       </td>

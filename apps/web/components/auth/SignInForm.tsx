@@ -26,39 +26,35 @@ export function SignInForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <label className="block text-sm">
-        <span className="font-medium">Work email</span>
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <label className="block">
+        <span className="nb-label">Work email</span>
         <input
           required
           type="email"
           autoComplete="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+          className="nb-input mt-2"
         />
       </label>
-      <label className="block text-sm">
-        <span className="font-medium">Invite code</span>
+      <label className="block">
+        <span className="nb-label">Invite code</span>
         <input
           required
           autoComplete="one-time-code"
           value={code}
           onChange={(event) => setCode(event.target.value)}
           placeholder="Ask your operations contact for a code"
-          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono tracking-widest"
+          className="nb-input mt-2 font-mono tracking-widest"
         />
       </label>
       {error !== null ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+        <div className="nb-alert nb-alert-danger" role="alert">
           {error}
         </div>
       ) : null}
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="w-full rounded-lg bg-emerald-800 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
-      >
+      <button type="submit" disabled={isSubmitting} className="nb-button w-full">
         {isSubmitting ? "Signing in..." : "Sign in"}
       </button>
     </form>
