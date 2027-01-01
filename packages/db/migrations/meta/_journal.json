@@ -22,6 +22,13 @@
       "when": 1798679598511,
       "tag": "0002_equal_gravity",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798804068952,
+      "tag": "0003_security_hardening",
+      "breakpoints": true
     }
   ]
 }

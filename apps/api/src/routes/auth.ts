@@ -5,7 +5,7 @@ import type { ApiRouteOptions } from "../lib/route-options.ts";
 import { requireUser } from "../plugins/auth.ts";
 import { requireOpsAccess } from "../services/permissions.ts";
 import {
-  createLoginThrottle,
+  createDbLoginThrottle,
   issueInviteCode,
   loginAsDemoUser,
   loginWithCode,
@@ -21,8 +21,6 @@ const inviteBodySchema = z.object({
 });
 
 export const authRoutes: FastifyPluginAsync<ApiRouteOptions> = async (app, options) => {
-  const throttle = createLoginThrottle();
-
   app.post("/auth/login", async (request, reply) => {
     const db = requireDb(options.db);
     const secret = options.sessionSecret;
@@ -34,7 +32,8 @@ export const authRoutes: FastifyPluginAsync<ApiRouteOptions> = async (app, optio
       );
     }
     const body = parseInput(loginBodySchema, request.body);
-    const result = await loginWithCode(db, body.email, body.code, secret, throttle);
+    const throttle = createDbLoginThrottle(db);
+    const result = await loginWithCode(db, body.email, body.code, secret, throttle, request.ip);
     return reply.code(200).send(result);
   });
 
@@ -46,7 +45,7 @@ export const authRoutes: FastifyPluginAsync<ApiRouteOptions> = async (app, optio
     );
   });
 
-  app.post("/auth/demo", async (_request, reply) => {
+  app.post("/auth/demo", async (request, reply) => {
     const db = requireDb(options.db);
     const secret = options.sessionSecret;
     if (!secret) {
@@ -59,6 +58,10 @@ export const authRoutes: FastifyPluginAsync<ApiRouteOptions> = async (app, optio
     if (!options.demoLoginEmail) {
       throw new ApiProblem(404, "DEMO_LOGIN_DISABLED", "Demo login is not enabled.");
     }
+    const throttle = createDbLoginThrottle(db, 30);
+    const throttleKey = `demo:${request.ip}`;
+    await throttle.check(throttleKey);
+    await throttle.recordFailure(throttleKey);
     const result = await loginAsDemoUser(db, options.demoLoginEmail, secret);
     return reply.code(200).send(result);
   });

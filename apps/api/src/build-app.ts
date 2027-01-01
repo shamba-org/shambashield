@@ -60,14 +60,17 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   });
   app.options("/*", async (_request, reply) => reply.code(204).send());
 
+  const demoLoginEmail = options.demoLoginEmail?.trim().toLowerCase() || undefined;
   const routeOptions = {
     db: options.db,
     network,
     stellar: options.stellar,
     sessionSecret: options.sessionSecret,
     chainServers: options.chainServers,
-    opsAdminEmails: options.opsAdminEmails ?? [],
-    demoLoginEmail: options.demoLoginEmail?.trim().toLowerCase() || undefined,
+    opsAdminEmails: (options.opsAdminEmails ?? []).filter(
+      (email) => email.trim().toLowerCase() !== demoLoginEmail,
+    ),
+    demoLoginEmail,
   };
   app.register(healthRoutes);
   app.register(authRoutes, { prefix: "/api", ...routeOptions });

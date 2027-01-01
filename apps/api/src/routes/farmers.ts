@@ -6,7 +6,7 @@ import { ApiProblem, notImplementedHandler, parseInput, requireDb } from "../lib
 import type { ApiRouteOptions } from "../lib/route-options.ts";
 import { requireUser } from "../plugins/auth.ts";
 import { createFarmer, importFarmers, listFarmers } from "../services/farmers.ts";
-import { requireOrgMember } from "../services/permissions.ts";
+import { requireOrgMember, requireOrgRole } from "../services/permissions.ts";
 
 const importBodySchema = z.object({
   orgId: uuidSchema,
@@ -18,15 +18,15 @@ export const farmerRoutes: FastifyPluginAsync<ApiRouteOptions> = async (app, opt
     const db = requireDb(options.db);
     const user = requireUser(request);
     const { orgId } = parseInput(z.object({ orgId: uuidSchema }), request.query);
-    await requireOrgMember(db, user.userId, orgId);
-    return { farmers: await listFarmers(db, orgId, user.userId) };
+    const role = await requireOrgMember(db, user.userId, orgId);
+    return { farmers: await listFarmers(db, orgId, user.userId, role !== "org_admin") };
   });
 
   app.post("/farmers/import", { preHandler: app.authenticate }, async (request, reply) => {
     const db = requireDb(options.db);
     const user = requireUser(request);
     const input = parseInput(importBodySchema, request.body);
-    await requireOrgMember(db, user.userId, input.orgId);
+    await requireOrgRole(db, user.userId, input.orgId, "org_admin");
     try {
       const result = await importFarmers(db, input.orgId, input.csv, user.userId);
       return reply.code(201).send(result);
@@ -45,7 +45,7 @@ export const farmerRoutes: FastifyPluginAsync<ApiRouteOptions> = async (app, opt
       farmerInputSchema.extend({ orgId: uuidSchema }),
       request.body,
     );
-    await requireOrgMember(db, user.userId, input.orgId);
+    await requireOrgRole(db, user.userId, input.orgId, "org_admin");
     const { orgId, ...farmerInput } = input;
     const result = await createFarmer(db, orgId, farmerInput, user.userId);
     return reply.code(201).send(result);

@@ -25,12 +25,14 @@ const EXPECTED_TABLES = [
   "enrollments",
   "farmer_payout_accounts",
   "farmers",
+  "login_attempts",
   "oracle_proposals",
   "ops_alerts",
   "org_members",
   "organizations",
   "users",
   "weather_observations",
+  "webhook_events",
 ];
 
 function parseLocalDatabaseUrl(value: string): URL {

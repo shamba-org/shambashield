@@ -1,12 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   cashoutRequests,
   claims,
   enrollments,
   farmers,
+  webhookEvents,
   type Database,
 } from "@shambashield/db";
+import { allowedPreviousStatuses } from "./status.ts";
 
 export interface CashoutClaim {
   claimId: string;
@@ -42,8 +44,13 @@ export interface CashoutStore {
     claimId: string;
     externalId: string;
     status: "pending" | "paid" | "failed";
-  }): Promise<void>;
+  }): Promise<boolean>;
   recordCashoutReversal(claimId: string): Promise<boolean>;
+  recordWebhookSignature(
+    provider: string,
+    signatureHash: string,
+    expiresAt: Date,
+  ): Promise<boolean>;
 }
 
 export function drizzleCashoutStore(db: Database): CashoutStore {
@@ -100,7 +107,12 @@ export function drizzleCashoutStore(db: Database): CashoutStore {
           failureCode: row.failureCode ?? null,
           updatedAt: new Date(),
         })
-        .where(eq(cashoutRequests.claimId, row.claimId));
+        .where(
+          and(
+            eq(cashoutRequests.claimId, row.claimId),
+            inArray(cashoutRequests.status, ["pending", "failed"]),
+          ),
+        );
     },
 
     async loadPendingCashouts(batchId: string, limit: number): Promise<PendingCashout[]> {
@@ -122,21 +134,44 @@ export function drizzleCashoutStore(db: Database): CashoutStore {
       claimId: string;
       externalId: string;
       status: "pending" | "paid" | "failed";
-    }): Promise<void> {
-      await db
+    }): Promise<boolean> {
+      const rows = await db
         .update(cashoutRequests)
         .set({ externalId: row.externalId, status: row.status, updatedAt: new Date() })
-        .where(eq(cashoutRequests.claimId, row.claimId));
+        .where(
+          and(
+            eq(cashoutRequests.claimId, row.claimId),
+            eq(cashoutRequests.externalId, row.externalId),
+            inArray(cashoutRequests.status, allowedPreviousStatuses(row.status)),
+          ),
+        )
+        .returning({ claimId: cashoutRequests.claimId });
+      return rows.length > 0;
     },
 
     async recordCashoutReversal(claimId: string): Promise<boolean> {
       const rows = await db
         .update(cashoutRequests)
         .set({ status: "reversed", updatedAt: new Date() })
-        .where(eq(cashoutRequests.claimId, claimId))
+        .where(and(eq(cashoutRequests.claimId, claimId), eq(cashoutRequests.status, "paid")))
         .returning({ claimId: cashoutRequests.claimId });
       // The claim row is untouched on purpose: a reversed cash-out
       // never reopens the on-chain claim for a second cash-out.
+      return rows.length > 0;
+    },
+
+    async recordWebhookSignature(
+      provider: string,
+      signatureHash: string,
+      expiresAt: Date,
+    ): Promise<boolean> {
+      const rows = await db
+        .insert(webhookEvents)
+        .values({ id: randomUUID(), provider, signatureHash, expiresAt })
+        .onConflictDoNothing({
+          target: [webhookEvents.provider, webhookEvents.signatureHash],
+        })
+        .returning({ id: webhookEvents.id });
       return rows.length > 0;
     },
   };

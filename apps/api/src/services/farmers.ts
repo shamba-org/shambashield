@@ -15,7 +15,7 @@ import { parseFarmerCsv } from "../lib/csv.ts";
 import { gridCellForCoordinates } from "../lib/grid.ts";
 import { ApiProblem } from "../lib/http.ts";
 import { newId } from "../lib/ids.ts";
-import { decryptPii, encryptPii, hashPhone, maskPhone } from "../lib/pii.ts";
+import { decryptPii, encryptPii, hashPhone, maskName, maskPhone } from "../lib/pii.ts";
 import { writeAuditRecord } from "./audit.ts";
 import { assertFarmerEligible } from "./eligibility.ts";
 
@@ -80,6 +80,7 @@ export async function listFarmers(
   db: Database,
   orgId: string,
   actorUserId: string,
+  maskFullName = false,
 ): Promise<FarmerMasked[]> {
   const rows = await db
     .select({
@@ -109,7 +110,9 @@ export async function listFarmers(
       id: row.id,
       orgId: row.orgId,
       externalRef: row.externalRef,
-      displayName: decryptPii(row.fullNameEnc),
+      displayName: maskFullName
+        ? maskName(decryptPii(row.fullNameEnc))
+        : decryptPii(row.fullNameEnc),
       maskedPhone: maskPhone(decryptPii(row.phoneEnc)),
       gridCellId: row.gridCellId,
       payoutAddress: row.payoutAddress,

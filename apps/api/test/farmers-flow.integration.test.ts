@@ -148,7 +148,7 @@ describe("API single farmer create", () => {
     const response = await server.inject({
       method: "POST",
       url: "/api/farmers",
-      headers: agentAuth(),
+      headers: auth(),
       payload: farmerPayload(orgId),
     });
 
@@ -168,7 +168,25 @@ describe("API single farmer create", () => {
 
     const audits = await db.select().from(auditLog).where(eq(auditLog.action, "farmers.created"));
     expect(audits).toHaveLength(1);
-    expect(audits[0]).toMatchObject({ actorType: "user", actorId: agentId, orgId });
+    expect(audits[0]).toMatchObject({ actorType: "user", actorId: userId, orgId });
+  });
+
+  it("rejects farmer writes from an org_agent", async () => {
+    const server = requireApp();
+    const create = await server.inject({
+      method: "POST",
+      url: "/api/farmers",
+      headers: agentAuth(),
+      payload: farmerPayload(orgId, { externalRef: "FARM-AGENT" }),
+    });
+    expect(create.statusCode).toBe(403);
+    const bulk = await server.inject({
+      method: "POST",
+      url: "/api/farmers/import",
+      headers: agentAuth(),
+      payload: { orgId, csv: "external_ref,full_name,phone,lat,lon,payout_address,payout_provider\nFARM-CSV,Agent Farmer,+254700000199,1.52,37.24,GCATS5YOVB6ROX2WUNKGNQ2MP3GMXDMKSG2O4N5CLX3A6W4PZGZZI55U,demo-wallet" },
+    });
+    expect(bulk.statusCode).toBe(403);
   });
 
   it("rejects duplicate refs and wallets, warns on shared phones", async () => {

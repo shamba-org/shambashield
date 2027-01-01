@@ -282,7 +282,7 @@ Copy `.env.example` to `.env` and fill the blank values. Never commit `.env`. Re
 
 - `AUTH_SESSION_SECRET` signs session tokens. Use a random string of at least 32 characters. If it is blank, the API starts without a session verifier: sign-in returns 503 and protected routes return 401.
 - `OPS_ADMIN_EMAILS` is a comma-separated list of emails that can use operations routes. The example value allows the demo agent.
-- `PII_ENCRYPTION_KEY` and `PHONE_HASH_KEY` protect farmer data at rest. In development, blank values use fixed fake-data fallback keys. Set both values in production.
+- `PII_ENCRYPTION_KEY` and `PHONE_HASH_KEY` protect farmer data at rest. In development, blank values use fixed fake-data fallback keys. Set both values outside local development. For key rotation, use `PII_ENCRYPTION_KEYS` (JSON version map) and `PII_ENCRYPTION_KEY_VERSION`; old versions stay readable.
 
 ## What is not built yet
 
@@ -291,7 +291,7 @@ Copy `.env.example` to `.env` and fill the blank values. Never commit `.env`. Re
 - A live Testnet run of challenge, dispute, and admin-resolve paths, bad oracle signatures, or too-few signer failures. These paths have automated contract and worker tests, but the live proof ran only trigger and expiry batches.
 - Real farmer wallet onboarding and trustline setup. The live proof used funded Testnet accounts with SHUSD trustlines; failed claim retries have automated API tests.
 - Mainnet deployment. Mainnet stays undeployed until after the audit and pilot sign-off.
-- Production hosting configuration and production auth hardening, such as email magic links and a shared login throttle.
+- Production hosting configuration and remaining auth hardening, such as email magic links and read-only demo accounts.
 
 ## Build order
 

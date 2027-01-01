@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   createServer,
   type IncomingMessage,
@@ -13,7 +14,7 @@ import {
   createHttpAnchorAdapter,
   parseAnchorBaseUrl,
 } from "../payouts/http-anchor-adapter.ts";
-import { mapAnchorStatus } from "../payouts/status.ts";
+import { canApplyStatus, mapAnchorStatus } from "../payouts/status.ts";
 import type { WorkerEnv } from "../env.ts";
 
 export const ANCHOR_WEBHOOK_PATH = "/webhooks/anchor";
@@ -31,7 +32,10 @@ type StoredCashoutStatus = ReturnType<typeof mapAnchorStatus>;
 
 export type AnchorWebhookStore = Pick<
   CashoutStore,
-  "loadCashoutByClaim" | "updateCashoutStatus" | "recordCashoutReversal"
+  | "loadCashoutByClaim"
+  | "updateCashoutStatus"
+  | "recordCashoutReversal"
+  | "recordWebhookSignature"
 >;
 
 export interface AnchorWebhookHandlerOptions {
@@ -111,26 +115,6 @@ function readRawBody(
   });
 }
 
-/**
- * A terminal cash-out never moves back to pending, and paid only moves to
- * reversed. Same-status redelivery is allowed so partner retries are safe.
- */
-function canApplyStatus(
-  current: string,
-  next: StoredCashoutStatus,
-): boolean {
-  if (current === next) {
-    return true;
-  }
-  if (current === "pending") {
-    return true;
-  }
-  if (current === "paid") {
-    return next === "reversed";
-  }
-  return false;
-}
-
 /** Build the request handler for signed anchor cash-out webhooks. */
 export function createAnchorWebhookHandler(
   options: AnchorWebhookHandlerOptions,
@@ -180,6 +164,19 @@ export function createAnchorWebhookHandler(
         sendJson(response, 401, { error: "INVALID_SIGNATURE" });
         return;
       }
+      const signatureHash = createHash("sha256")
+        .update(signature.trim().replace(/^sha256=/i, "").toLowerCase())
+        .digest("hex");
+      const nowMs = options.now?.() ?? Date.now();
+      const fresh = await options.store.recordWebhookSignature(
+        adapter.provider,
+        signatureHash,
+        new Date(nowMs + 10 * 60_000),
+      );
+      if (!fresh) {
+        sendJson(response, 401, { error: "REPLAYED_SIGNATURE" });
+        return;
+      }
 
       let json: unknown;
       try {
@@ -219,17 +216,23 @@ export function createAnchorWebhookHandler(
       }
 
       if (status === "reversed") {
-        const moved = await options.store.recordCashoutReversal(payload.claimId);
-        if (!moved) {
-          sendJson(response, 404, { error: "CASHOUT_NOT_FOUND" });
-          return;
+        if (existing.status !== "reversed") {
+          const moved = await options.store.recordCashoutReversal(payload.claimId);
+          if (!moved) {
+            sendJson(response, 409, { error: "STATUS_CONFLICT" });
+            return;
+          }
         }
       } else {
-        await options.store.updateCashoutStatus({
+        const changed = await options.store.updateCashoutStatus({
           claimId: payload.claimId,
           externalId: payload.externalId,
           status,
         });
+        if (!changed) {
+          sendJson(response, 409, { error: "STATUS_CONFLICT" });
+          return;
+        }
       }
 
       logger({

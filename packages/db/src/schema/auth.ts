@@ -1,5 +1,6 @@
 import {
   index,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -31,3 +32,10 @@ export const authCodes = pgTable(
     index("auth_codes_hash_idx").on(table.codeHash),
   ],
 );
+
+/** Shared login throttling state. One row per caller key. */
+export const loginAttempts = pgTable("login_attempts", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  resetAt: timestamp("reset_at", { withTimezone: true, mode: "date" }).notNull(),
+});

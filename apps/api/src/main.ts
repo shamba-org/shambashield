@@ -47,7 +47,7 @@ const app = buildApp({
   network: env.STELLAR_NETWORK,
   stellar,
   sessionSecret,
-  verifier: sessionSecret ? createJwtVerifier(sessionSecret) : undefined,
+  verifier: sessionSecret ? createJwtVerifier(sessionSecret, dbHandle.db) : undefined,
   opsAdminEmails,
   demoLoginEmail,
 });

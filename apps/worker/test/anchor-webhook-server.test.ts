@@ -26,14 +26,17 @@ function fakeStore() {
   const rows = new Map<string, CashoutRow>();
   const updates: Array<{ claimId: string; externalId: string; status: string }> = [];
   const reversals: string[] = [];
+  const signatures = new Set<string>();
   const store: AnchorWebhookStore = {
     loadCashoutByClaim: async (claimId) => rows.get(claimId) ?? null,
     updateCashoutStatus: async (row) => {
       updates.push(row);
       const previous = rows.get(row.claimId);
-      if (previous) {
-        rows.set(row.claimId, { ...previous, externalId: row.externalId, status: row.status });
+      if (!previous) {
+        return false;
       }
+      rows.set(row.claimId, { ...previous, externalId: row.externalId, status: row.status });
+      return true;
     },
     recordCashoutReversal: async (claimId) => {
       reversals.push(claimId);
@@ -44,8 +47,16 @@ function fakeStore() {
       rows.set(claimId, { ...previous, status: "reversed" });
       return true;
     },
+    recordWebhookSignature: async (provider, signatureHash) => {
+      const key = `${provider}:${signatureHash}`;
+      if (signatures.has(key)) {
+        return false;
+      }
+      signatures.add(key);
+      return true;
+    },
   };
-  return { rows, updates, reversals, store };
+  return { rows, updates, reversals, signatures, store };
 }
 
 let server: StartedAnchorWebhookServer;
@@ -71,6 +82,7 @@ beforeEach(() => {
   fixture.rows.clear();
   fixture.updates.length = 0;
   fixture.reversals.length = 0;
+  fixture.signatures.clear();
 });
 
 function seed(status: string): { claimId: string; externalId: string } {

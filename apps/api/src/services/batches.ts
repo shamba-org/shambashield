@@ -495,7 +495,7 @@ export async function getBatchPayouts(
   if (batch === undefined) {
     throw new ApiProblem(404, "BATCH_NOT_FOUND", "Batch not found.");
   }
-  await requireOrgMember(db, actorUserId, batch.orgId);
+  await requireOrgRole(db, actorUserId, batch.orgId, "org_admin");
 
   const rows = await db
     .select({

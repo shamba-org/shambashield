@@ -56,16 +56,19 @@ export async function runCashoutPoll(deps: CashoutPollDeps): Promise<CashoutPoll
       continue;
     }
     if (status.status === "reversed") {
-      await deps.store.recordCashoutReversal(row.claimId);
-      updated += 1;
+      if (await deps.store.recordCashoutReversal(row.claimId)) {
+        updated += 1;
+      }
       continue;
     }
-    await deps.store.updateCashoutStatus({
+    const changed = await deps.store.updateCashoutStatus({
       claimId: row.claimId,
       externalId: status.externalId,
       status: status.status,
     });
-    updated += 1;
+    if (changed) {
+      updated += 1;
+    }
   }
   return { action: "polled", checked, updated, skipped, errors };
 }

@@ -32,6 +32,7 @@ function fakeStore(rows: PendingCashout[] = []) {
     loadPendingCashouts: async () => [...self.rows],
     updateCashoutStatus: async (row: { claimId: string; externalId: string; status: string }) => {
       self.updates.push(row);
+      return true;
     },
     recordCashoutReversal: async (claimId: string) => {
       self.reversals.push(claimId);

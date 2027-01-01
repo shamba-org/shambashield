@@ -11,9 +11,11 @@
  * match them. Use the same keys that the API project uses.
  *
  * Required environment:
- *   DATABASE_URL, PII_ENCRYPTION_KEY (64 hex), PHONE_HASH_KEY (64 hex)
+ *   STELLAR_NETWORK=testnet or local, DATABASE_URL, PII_ENCRYPTION_KEY (64 hex),
+ *   PHONE_HASH_KEY (64 hex)
  * Optional:
  *   DATABASE_URL_UNPOOLED (used first if present, for direct Neon access)
+ *   ALLOW_LEGACY_DELETE=true (explicit opt-in to delete archived proof rows)
  *
  * Never run this against a Mainnet database or with real farmer data.
  */
@@ -95,8 +97,9 @@ if (!connectionString) {
   console.error("DATABASE_URL is required.");
   process.exit(1);
 }
-if (process.env["STELLAR_NETWORK"] === "mainnet") {
-  console.error("Refusing to seed while STELLAR_NETWORK=mainnet.");
+const seedNetwork = (process.env["STELLAR_NETWORK"] ?? "").trim().toLowerCase();
+if (seedNetwork !== "testnet" && seedNetwork !== "local") {
+  console.error("Refusing to seed: set STELLAR_NETWORK to testnet or local.");
   process.exit(1);
 }
 
@@ -138,19 +141,21 @@ const handle = createDb(connectionString);
 const client = await handle.pool.connect();
 try {
   await client.query("BEGIN");
-  for (const legacyId of LEGACY_BATCH_IDS) {
-    await client.query(
-      'DELETE FROM "cashout_requests" WHERE "claim_id" IN (SELECT "id" FROM "claims" WHERE "batch_id" = $1)',
-      [legacyId],
-    );
-    for (const table of ["claims", "enrollments", "oracle_proposals", "batch_resolutions"]) {
-      await client.query(`DELETE FROM "${table}" WHERE "batch_id" = $1`, [legacyId]);
+  if (process.env["ALLOW_LEGACY_DELETE"] === "true") {
+    for (const legacyId of LEGACY_BATCH_IDS) {
+      await client.query(
+        'DELETE FROM "cashout_requests" WHERE "claim_id" IN (SELECT "id" FROM "claims" WHERE "batch_id" = $1)',
+        [legacyId],
+      );
+      for (const table of ["claims", "enrollments", "oracle_proposals", "batch_resolutions"]) {
+        await client.query(`DELETE FROM "${table}" WHERE "batch_id" = $1`, [legacyId]);
+      }
+      await client.query('DELETE FROM "cover_batches" WHERE "id" = $1', [legacyId]);
     }
-    await client.query('DELETE FROM "cover_batches" WHERE "id" = $1', [legacyId]);
+    await client.query('DELETE FROM "chain_cursor" WHERE "contract_id" = $1', [
+      ARCHIVED_PROOF_CONTRACT_ID,
+    ]);
   }
-  await client.query('DELETE FROM "chain_cursor" WHERE "contract_id" = $1', [
-    ARCHIVED_PROOF_CONTRACT_ID,
-  ]);
   const counts: Record<string, number> = {};
   counts.organizations = await upsert(client, "organizations", fixture.organizations, ["id"]);
   counts.users = await upsert(client, "users", fixture.users, ["id"]);
@@ -187,7 +192,6 @@ try {
 
   await client.query("COMMIT");
   console.log(JSON.stringify({ seeded: true, counts }));
-  console.log(`Demo sign-in: ${String(demoUser["email"] ?? "demo-agent@shambashield.test")} / ${demoCode}`);
 } catch (error) {
   await client.query("ROLLBACK");
   throw error;

@@ -28,34 +28,50 @@ describe("invite codes", () => {
   });
 });
 
-describe("login throttle", () => {
-  it("allows under the cap and blocks past it", () => {
-    let now = 1_000_000;
-    const throttle = createLoginThrottle(3, 60_000, () => now);
+function memoryThrottleStore() {
+  const entries = new Map<string, { count: number; resetAt: Date }>();
+  return {
+    async get(key: string) {
+      return entries.get(key) ?? null;
+    },
+    async increment(key: string, now: Date, resetAt: Date) {
+      const current = entries.get(key);
+      if (!current || current.resetAt.getTime() <= now.getTime()) {
+        entries.set(key, { count: 1, resetAt });
+      } else {
+        entries.set(key, { count: current.count + 1, resetAt: current.resetAt });
+      }
+    },
+    async clear(key: string) {
+      entries.delete(key);
+    },
+  };
+}
 
-    throttle.recordFailure("a@test.dev");
-    throttle.recordFailure("a@test.dev");
-    expect(() => throttle.check("a@test.dev")).not.toThrow();
-    throttle.recordFailure("a@test.dev");
-    expect(() => throttle.check("a@test.dev")).toThrow(ApiProblem);
-    try {
-      throttle.check("a@test.dev");
-      expect.unreachable();
-    } catch (error) {
-      expect((error as ApiProblem).code).toBe("RATE_LIMITED");
-    }
+describe("login throttle", () => {
+  it("allows under the cap and blocks past it", async () => {
+    let now = 1_000_000;
+    const throttle = createLoginThrottle(memoryThrottleStore(), 3, 60_000, () => now);
+
+    await throttle.recordFailure("a@test.dev");
+    await throttle.recordFailure("a@test.dev");
+    await expect(throttle.check("a@test.dev")).resolves.toBeUndefined();
+    await throttle.recordFailure("a@test.dev");
+    await expect(throttle.check("a@test.dev")).rejects.toMatchObject({
+      code: "RATE_LIMITED",
+    });
 
     now += 61_000;
-    expect(() => throttle.check("a@test.dev")).not.toThrow();
+    await expect(throttle.check("a@test.dev")).resolves.toBeUndefined();
   });
 
-  it("clears on success and isolates emails", () => {
-    const throttle = createLoginThrottle(1, 60_000);
-    throttle.recordFailure("a@test.dev");
-    expect(() => throttle.check("a@test.dev")).toThrow(ApiProblem);
-    expect(() => throttle.check("b@test.dev")).not.toThrow();
-    throttle.recordSuccess("a@test.dev");
-    expect(() => throttle.check("a@test.dev")).not.toThrow();
+  it("clears on success and isolates emails", async () => {
+    const throttle = createLoginThrottle(memoryThrottleStore(), 1, 60_000);
+    await throttle.recordFailure("a@test.dev");
+    await expect(throttle.check("a@test.dev")).rejects.toBeInstanceOf(ApiProblem);
+    await expect(throttle.check("b@test.dev")).resolves.toBeUndefined();
+    await throttle.recordSuccess("a@test.dev");
+    await expect(throttle.check("a@test.dev")).resolves.toBeUndefined();
   });
 });
 

@@ -162,6 +162,28 @@ describe("API invite login flow", () => {
     expect(rows[0]?.status).toBe("active");
   });
 
+  it("rejects a valid token after the user is disabled", async () => {
+    const server = requireApp();
+    const db = testHandle?.db;
+    if (!db) {
+      throw new Error("The integration test database handle is not ready.");
+    }
+    const email = "disable-token@shambashield.test";
+    const code = await issueCode(email);
+    const login = await server.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email, code },
+    });
+    expect(login.statusCode).toBe(200);
+    const body = login.json() as { token: string; user: { userId: string } };
+    const verifier = createJwtVerifier(SECRET, db);
+    await expect(verifier.verify(body.token)).resolves.toMatchObject({ email });
+
+    await db.update(users).set({ status: "disabled" }).where(eq(users.id, body.user.userId));
+    await expect(verifier.verify(body.token)).resolves.toBeNull();
+  });
+
   it("rejects wrong codes, expired codes, and unknown emails", async () => {
     const server = requireApp();
     const db = testHandle?.db;

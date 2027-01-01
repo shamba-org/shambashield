@@ -53,8 +53,9 @@ function fakeStore() {
       });
     },
     loadPendingCashouts: async () => [],
-    updateCashoutStatus: async () => {},
+    updateCashoutStatus: async () => true,
     recordCashoutReversal: async () => false,
+    recordWebhookSignature: async () => true,
   };
   return self as unknown as CashoutStore & {
     claimRow: CashoutClaim | null;

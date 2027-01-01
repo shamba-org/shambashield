@@ -1,7 +1,7 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
-import { authCodes, users, type Database } from "@shambashield/db";
+import { authCodes, loginAttempts, users, type Database } from "@shambashield/db";
 import { SignJWT, jwtVerify } from "jose";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { ApiProblem } from "../lib/http.ts";
 import { newId } from "../lib/ids.ts";
 import type { SessionUser, SessionVerifier } from "../plugins/auth.ts";
@@ -32,23 +32,29 @@ function codesEqual(a: string, b: string): boolean {
 }
 
 export interface LoginThrottle {
-  check(email: string): void;
-  recordFailure(email: string): void;
-  recordSuccess(email: string): void;
+  check(key: string): Promise<void>;
+  recordFailure(key: string): Promise<void>;
+  recordSuccess(key: string): Promise<void>;
 }
 
-/** In-memory login throttle. A Redis throttle replaces this past the pilot. */
+export interface LoginThrottleStore {
+  get(key: string): Promise<{ count: number; resetAt: Date } | null>;
+  increment(key: string, now: Date, resetAt: Date): Promise<void>;
+  clear(key: string): Promise<void>;
+}
+
+/** Login throttle logic over a shared store. */
 export function createLoginThrottle(
+  store: LoginThrottleStore,
   maxAttempts = 10,
   windowMs = 10 * 60_000,
   now: () => number = Date.now,
 ): LoginThrottle {
-  const attempts = new Map<string, { count: number; resetAt: number }>();
-  const keyFor = (email: string) => email.trim().toLowerCase();
+  const keyFor = (key: string) => key.trim().toLowerCase();
   return {
-    check(email: string): void {
-      const entry = attempts.get(keyFor(email));
-      if (entry && entry.resetAt > now() && entry.count >= maxAttempts) {
+    async check(key: string): Promise<void> {
+      const entry = await store.get(keyFor(key));
+      if (entry && entry.resetAt.getTime() > now() && entry.count >= maxAttempts) {
         throw new ApiProblem(
           429,
           "RATE_LIMITED",
@@ -56,19 +62,53 @@ export function createLoginThrottle(
         );
       }
     },
-    recordFailure(email: string): void {
-      const key = keyFor(email);
-      const entry = attempts.get(key);
-      if (!entry || entry.resetAt <= now()) {
-        attempts.set(key, { count: 1, resetAt: now() + windowMs });
-        return;
-      }
-      entry.count += 1;
+    async recordFailure(key: string): Promise<void> {
+      const at = new Date(now());
+      await store.increment(keyFor(key), at, new Date(now() + windowMs));
     },
-    recordSuccess(email: string): void {
-      attempts.delete(keyFor(email));
+    async recordSuccess(key: string): Promise<void> {
+      await store.clear(keyFor(key));
     },
   };
+}
+
+/** PostgreSQL login throttle shared by all API instances. */
+export function createDbLoginThrottle(
+  db: Database,
+  maxAttempts = 10,
+  windowMs = 10 * 60_000,
+  now: () => number = Date.now,
+): LoginThrottle {
+  return createLoginThrottle(
+    {
+      async get(key) {
+        const rows = await db
+          .select({ count: loginAttempts.count, resetAt: loginAttempts.resetAt })
+          .from(loginAttempts)
+          .where(eq(loginAttempts.key, key))
+          .limit(1);
+        return rows[0] ?? null;
+      },
+      async increment(key, at, resetAt) {
+        await db
+          .insert(loginAttempts)
+          .values({ key, count: 1, resetAt })
+          .onConflictDoUpdate({
+            target: loginAttempts.key,
+            set: {
+              count: sql`CASE WHEN ${loginAttempts.resetAt} <= ${at} THEN 1 ELSE ${loginAttempts.count} + 1 END`,
+              resetAt: sql`CASE WHEN ${loginAttempts.resetAt} <= ${at} THEN ${resetAt} ELSE ${loginAttempts.resetAt} END`,
+            },
+          });
+      },
+      async clear(key) {
+        await db.delete(loginAttempts).where(eq(loginAttempts.key, key));
+      },
+    },
+    maxAttempts,
+    windowMs,
+    now,
+  );
 }
 
 export interface IssuedInvite {
@@ -141,9 +181,11 @@ export async function loginWithCode(
   code: string,
   secret: string,
   throttle: LoginThrottle,
+  clientKey?: string,
 ): Promise<LoginResult> {
   const normalized = email.trim().toLowerCase();
-  throttle.check(normalized);
+  const throttleKey = clientKey ? `${normalized}:${clientKey}` : normalized;
+  await throttle.check(throttleKey);
 
   const userRows = await db
     .select({ id: users.id, email: users.email, status: users.status })
@@ -152,11 +194,11 @@ export async function loginWithCode(
     .limit(1);
   const user = userRows[0];
   if (user === undefined) {
-    throttle.recordFailure(normalized);
+    await throttle.recordFailure(throttleKey);
     throw new ApiProblem(401, "INVALID_CREDENTIALS", "Email or code is wrong.");
   }
   if (user.status === "disabled") {
-    throttle.recordFailure(normalized);
+    await throttle.recordFailure(throttleKey);
     throw new ApiProblem(403, "ACCOUNT_DISABLED", "This account is disabled.");
   }
 
@@ -166,15 +208,20 @@ export async function loginWithCode(
     .where(and(eq(authCodes.userId, user.id), isNull(authCodes.usedAt)));
   const match = codeRows.find((row) => codesEqual(row.codeHash, hashInviteCode(code)));
   if (match === undefined || match.expiresAt.getTime() <= Date.now()) {
-    throttle.recordFailure(normalized);
+    await throttle.recordFailure(throttleKey);
     throw new ApiProblem(401, "INVALID_CREDENTIALS", "Email or code is wrong.");
   }
 
-  await db
+  const claimed = await db
     .update(authCodes)
     .set({ usedAt: new Date() })
-    .where(and(eq(authCodes.id, match.id), isNull(authCodes.usedAt)));
-  throttle.recordSuccess(normalized);
+    .where(and(eq(authCodes.id, match.id), isNull(authCodes.usedAt)))
+    .returning({ id: authCodes.id });
+  if (claimed.length === 0) {
+    await throttle.recordFailure(throttleKey);
+    throw new ApiProblem(401, "INVALID_CREDENTIALS", "Email or code is wrong.");
+  }
+  await throttle.recordSuccess(throttleKey);
 
   if (user.status === "invited") {
     await db.update(users).set({ status: "active" }).where(eq(users.id, user.id));
@@ -243,18 +290,34 @@ export async function signSessionToken(secret: string, user: SessionUser): Promi
     .sign(new TextEncoder().encode(secret));
 }
 
-/** Verify API-issued session tokens for the authenticate hook. */
-export function createJwtVerifier(secret: string): SessionVerifier {
+/** Verify API-issued session tokens and check the current user state. */
+export function createJwtVerifier(secret: string, db?: Database): SessionVerifier {
+  if (!db && process.env["NODE_ENV"] === "production") {
+    throw new Error("createJwtVerifier requires a database in production.");
+  }
   return {
     async verify(token: string): Promise<SessionUser | null> {
       try {
         const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), {
           issuer: TOKEN_ISSUER,
         });
-        if (typeof payload["sub"] !== "string" || typeof payload["email"] !== "string") {
+        const userId = payload["sub"];
+        if (typeof userId !== "string" || typeof payload["email"] !== "string") {
           return null;
         }
-        return { userId: payload["sub"], email: payload["email"] };
+        if (!db) {
+          return { userId, email: payload["email"] };
+        }
+        const rows = await db
+          .select({ id: users.id, email: users.email, status: users.status })
+          .from(users)
+          .where(eq(users.id, userId))
+          .limit(1);
+        const row = rows[0];
+        if (!row || row.status !== "active") {
+          return null;
+        }
+        return { userId: row.id, email: row.email };
       } catch {
         return null;
       }
