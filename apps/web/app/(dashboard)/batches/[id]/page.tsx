@@ -235,16 +235,6 @@ export default async function BatchDetailPage({
             <p className="text-xs uppercase tracking-wide text-slate-500">Merkle root</p>
             <p className="mt-1 break-all font-mono text-xs">{batch.merkleRoot ?? "None"}</p>
           </div>
-          <div>
-            <p className="text-xs uppercase tracking-wide text-slate-500">
-              Preview leaf batch ID
-            </p>
-            <p className="mt-1 font-mono text-xs">{detail.previewLeafBatchId}</p>
-            <p className="mt-1 text-xs text-slate-500">
-              Temporary local value derived from the off-chain batch ID. Rebuild proofs after
-              Testnet registration assigns the real on-chain batch ID.
-            </p>
-          </div>
         </div>
       </section>
 

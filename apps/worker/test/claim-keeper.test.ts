@@ -42,6 +42,7 @@ function onchainBatch(status: OnChainBatch["status"]): OnChainBatch {
     orgRef: "11".repeat(32),
     gridRef: "22".repeat(32),
     challenger: WALLET,
+    batchUuid: "0c".repeat(32),
     seasonStartTs: 1_700_000_000n,
     seasonEndTs: 1_750_000_000n,
     evaluationTs: 1_760_000_000n,

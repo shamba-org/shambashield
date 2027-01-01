@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "status": "generated",
   "generated_by": "scripts/generate-test-vectors.ts",
   "leaf_domain": "SHAMBA_LEAF_V1",
@@ -10,63 +10,63 @@
   "vectors": [
     {
       "name": "single_leaf",
-      "batch_id": "7",
+      "batch_uuid": "77777777-7777-4777-8777-777777777777",
       "payout_amount_stroops": "100000000",
-      "merkle_root": "ba4f8fcca7c486b623e9f24ca19855cad6aa35ea0bbe15d828e6df8414f50a6e",
+      "merkle_root": "c0bbcff734206d2fd74fdc1e4b391b679fcad50aba75c8f8fa4f55f799783505",
       "leaves": [
         {
           "wallet": "GCFIRY65OQE7DFP5KLNS2PF2LVZMUZYJX4OZIEQ36N2IQANUB5XVYOJR",
           "wallet_bytes_hex": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
-          "leaf_hash": "ba4f8fcca7c486b623e9f24ca19855cad6aa35ea0bbe15d828e6df8414f50a6e",
+          "leaf_hash": "c0bbcff734206d2fd74fdc1e4b391b679fcad50aba75c8f8fa4f55f799783505",
           "proof": []
         }
       ]
     },
     {
       "name": "single_leaf_large_payout",
-      "batch_id": "123456789",
+      "batch_uuid": "12345678-9abc-4def-8123-456789abcdef",
       "payout_amount_stroops": "123456789012345678",
-      "merkle_root": "89bc3719c652dc704861a46275cace048411ade131abbdaad04e6d3578fd0677",
+      "merkle_root": "5b19883fa5c7cc78e29f95401ec891f443c20527f1a844d8babaf9446305759d",
       "leaves": [
         {
           "wallet": "GCATS5YOVB6ROX2WUNKGNQ2MP3GMXDMKSG2O4N5CLX3A6W4PZGZZI55U",
           "wallet_bytes_hex": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
-          "leaf_hash": "89bc3719c652dc704861a46275cace048411ade131abbdaad04e6d3578fd0677",
+          "leaf_hash": "5b19883fa5c7cc78e29f95401ec891f443c20527f1a844d8babaf9446305759d",
           "proof": []
         }
       ]
     },
     {
       "name": "three_leaves_duplicate_last",
-      "batch_id": "1",
+      "batch_uuid": "11111111-1111-4111-8111-111111111111",
       "payout_amount_stroops": "250000000",
-      "merkle_root": "9361228c1e7f645298d631c6ab5182eb947cc50eaaaafaa27e1726a97b786dc4",
+      "merkle_root": "754f031f0598ccc24a0ddbe28d7f8740edb42e38ff9493a65f93cc5ec89d867b",
       "leaves": [
         {
           "wallet": "GCFIRY65OQE7DFP5KLNS2PF2LVZMUZYJX4OZIEQ36N2IQANUB5XVYOJR",
           "wallet_bytes_hex": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
-          "leaf_hash": "b92efd11607f107553c4b0d17420b10a0f3757e44639cd52aca15dd01ee36734",
+          "leaf_hash": "e820f9f086c84fd34bf4ee71d2d694ab375406eb22c6915d7ea4b14c7bda864f",
           "proof": [
-            "a5290d861a0f6fc895445ccecb0e39b2681667a7e545c59a04cbbe542dad994e",
-            "ea684171363718079546bae74cc67622d0023d031270c755eab3ea400df76ea1"
+            "d7b77a22408dc61342c6b02362f37421be23454b756c6968d67d1ceb48c660e7",
+            "72827dc8eca3fe908640160b6f388147b7333c5ab4193e5bc4192ea25751e408"
           ]
         },
         {
           "wallet": "GCATS5YOVB6ROX2WUNKGNQ2MP3GMXDMKSG2O4N5CLX3A6W4PZGZZI55U",
           "wallet_bytes_hex": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
-          "leaf_hash": "a5290d861a0f6fc895445ccecb0e39b2681667a7e545c59a04cbbe542dad994e",
+          "leaf_hash": "d7b77a22408dc61342c6b02362f37421be23454b756c6968d67d1ceb48c660e7",
           "proof": [
-            "b92efd11607f107553c4b0d17420b10a0f3757e44639cd52aca15dd01ee36734",
-            "ea684171363718079546bae74cc67622d0023d031270c755eab3ea400df76ea1"
+            "e820f9f086c84fd34bf4ee71d2d694ab375406eb22c6915d7ea4b14c7bda864f",
+            "72827dc8eca3fe908640160b6f388147b7333c5ab4193e5bc4192ea25751e408"
           ]
         },
         {
           "wallet": "GDWUSKGGFDI4FRXK5EBTRECZSVQSSWJHHJOGH6JWG3AUMFFMQ435DIAG",
           "wallet_bytes_hex": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1",
-          "leaf_hash": "449135eeda1e8464dd369523f6c587c81fe738a2b7402b60c4df292f3da5e472",
+          "leaf_hash": "63c9e8747920007dd1fa200b3f9f9b88cdd68553cbd21d73eade8c31fd964902",
           "proof": [
-            "449135eeda1e8464dd369523f6c587c81fe738a2b7402b60c4df292f3da5e472",
-            "8d58a1736fe0a3fd4bc763d095bffba6a2e8883821b1ed44043d6140c67fa63d"
+            "63c9e8747920007dd1fa200b3f9f9b88cdd68553cbd21d73eade8c31fd964902",
+            "1c6172c219b024e63a676c68489f227cf0b66c19071550d8e88948243a065889"
           ]
         }
       ]

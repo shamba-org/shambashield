@@ -33,5 +33,6 @@ pub enum Error {
     InvalidEvidence = 26,
     ChallengeWindowOpen = 27,
     LiabilityExceeded = 28,
+    InvalidBatchUuid = 29,
     NotImplemented = 100,
 }

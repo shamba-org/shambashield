@@ -3,6 +3,7 @@ import {
   hashLeaf,
   isHex32,
   MAX_BATCH_SIZE,
+  uuidToLeafBytes,
   verifyMerkleProof,
   type Hex32,
 } from "@shambashield/shared";
@@ -21,25 +22,14 @@ export interface PayoutTree {
 }
 
 /**
- * Local preview leaf batch ID. A real payout leaf must use the on-chain batch ID.
- * Before Testnet registration exists, derive a deterministic temporary u64 from
- * the off-chain batch UUID so local proofs can be checked.
- */
-export function localPreviewBatchId(batchId: string): bigint {
-  const hex = batchId.replaceAll("-", "").slice(0, 16);
-  if (!/^[0-9a-fA-F]{16}$/.test(hex)) {
-    throw new RangeError("Batch ID must start with 16 hexadecimal characters.");
-  }
-  const value = BigInt(`0x${hex}`);
-  return value === 0n ? 1n : value;
-}
-
-/**
  * Build the payout list and Merkle tree inside one database transaction.
  * Reject duplicate wallets and keep the batch payout list frozen after submit.
+ *
+ * Leaves bind the off-chain batch UUID, which the contract stores at
+ * registration and reuses at claim time.
  */
 export interface PayoutProofCheck {
-  batchId: bigint;
+  batchId: string;
   wallet: string;
   payoutAmountStroops: bigint;
   leafHash: string;
@@ -66,7 +56,7 @@ export async function verifyPayoutProof(input: PayoutProofCheck): Promise<boolea
   }
   try {
     const expectedLeaf = await hashLeaf({
-      batchId: input.batchId,
+      batchUuid: uuidToLeafBytes(input.batchId),
       walletBytes: accountAddressToBytes(input.wallet),
       payoutAmountStroops: input.payoutAmountStroops,
     });
@@ -80,7 +70,7 @@ export async function verifyPayoutProof(input: PayoutProofCheck): Promise<boolea
 }
 
 export async function buildPayoutTree(
-  batchId: bigint,
+  batchId: string,
   entries: readonly PayoutEntry[],
 ): Promise<PayoutTree> {
   if (entries.length === 0) {
@@ -106,8 +96,9 @@ export async function buildPayoutTree(
     wallets.add(entry.wallet);
   }
 
+  const batchUuid = uuidToLeafBytes(batchId);
   const inputs = entries.map((entry) => ({
-    batchId,
+    batchUuid,
     walletBytes: accountAddressToBytes(entry.wallet),
     payoutAmountStroops: entry.payoutAmountStroops,
   }));

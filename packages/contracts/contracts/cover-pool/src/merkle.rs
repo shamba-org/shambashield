@@ -1,9 +1,14 @@
 //! Merkle leaf and proof helpers.
 //!
 //! Format must match `packages/shared/src/merkle.ts`:
-//! - Leaf preimage: 0x00 || "SHAMBA_LEAF_V1" || batch_id_be_u64 || wallet_32_bytes || payout_be_i128
+//! - Leaf preimage: 0x00 || "SHAMBA_LEAF_V1" || batch_uuid_32_bytes || wallet_32_bytes || payout_be_i128
+//! - batch_uuid_32_bytes: the 16 UUID bytes followed by 16 zero bytes
 //! - Leaf hash: SHA-256(leaf preimage)
 //! - Node hash: SHA-256(0x01 || min(left, right) || max(left, right))
+//!
+//! Leaves bind the off-chain batch UUID, which both sides know before
+//! registration. The on-chain batch ID is assigned at registration, so it
+//! cannot be part of the leaf.
 //!
 //! V1 accepts Stellar account addresses only. Contract addresses are rejected.
 
@@ -27,7 +32,7 @@ pub fn wallet_bytes(wallet: &Address) -> Result<BytesN<32>, Error> {
 
 pub fn hash_leaf(
     env: &Env,
-    batch_id: u64,
+    batch_uuid: &BytesN<32>,
     wallet: &Address,
     payout_amount: i128,
 ) -> Result<BytesN<32>, Error> {
@@ -35,7 +40,7 @@ pub fn hash_leaf(
     let mut preimage = Bytes::new(env);
     preimage.push_back(LEAF_PREFIX);
     preimage.extend_from_slice(LEAF_DOMAIN);
-    preimage.extend_from_slice(&batch_id.to_be_bytes());
+    preimage.extend_from_slice(&batch_uuid.to_array());
     preimage.extend_from_slice(&wallet_key.to_array());
     preimage.extend_from_slice(&payout_amount.to_be_bytes());
     Ok(env.crypto().sha256(&preimage).to_bytes())
@@ -56,7 +61,7 @@ pub fn hash_node(env: &Env, left: &BytesN<32>, right: &BytesN<32>) -> Result<Byt
 
 pub fn verify_proof(
     env: &Env,
-    batch_id: u64,
+    batch_uuid: &BytesN<32>,
     wallet: &Address,
     payout_amount: i128,
     proof: &Vec<BytesN<32>>,
@@ -65,7 +70,7 @@ pub fn verify_proof(
     if proof.len() > MAX_PROOF_DEPTH {
         return Err(Error::InvalidMerkleProof);
     }
-    let mut current = hash_leaf(env, batch_id, wallet, payout_amount)?;
+    let mut current = hash_leaf(env, batch_uuid, wallet, payout_amount)?;
     for sibling in proof.iter() {
         current = hash_node(env, &current, &sibling)?;
     }

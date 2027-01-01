@@ -103,6 +103,7 @@ function onchainBatch(status: OnChainBatchStatus): OnChainBatch {
     orgRef: "11".repeat(32),
     gridRef: "22".repeat(32),
     challenger: KEEPER,
+    batchUuid: "0c".repeat(32),
     seasonStartTs: 1n,
     seasonEndTs: 2n,
     evaluationTs: 3n,

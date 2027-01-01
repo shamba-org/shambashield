@@ -6,6 +6,8 @@ export interface CreateBatchTxInput {
   orgRef: string;
   gridRef: string;
   challenger: string;
+  /** Off-chain batch UUID (dashes stripped) stored for leaf verification. */
+  batchUuid: string;
   seasonStartTs: bigint;
   seasonEndTs: bigint;
   evaluationTs: bigint;
@@ -31,6 +33,7 @@ export async function buildCreateBatchTx(
         argBytes32(input.orgRef, "orgRef"),
         argBytes32(input.gridRef, "gridRef"),
         argAddress(input.challenger, "challenger"),
+        argBytes32(input.batchUuid, "batchUuid"),
         argU64(input.seasonStartTs, "seasonStartTs"),
         argU64(input.seasonEndTs, "seasonEndTs"),
         argU64(input.evaluationTs, "evaluationTs"),

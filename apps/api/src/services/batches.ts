@@ -16,6 +16,7 @@ import {
   gridRefFor,
   orgRefFor,
   toUnixSeconds,
+  uuidToLeafHex,
   type BatchInput,
   type CoverBatch,
 } from "@shambashield/shared";
@@ -30,7 +31,6 @@ import { requireOrgMember, requireOrgRole } from "./permissions.ts";
 import { prepareUnsignedXdr, submitSignedXdr } from "./tx-builder.ts";
 import {
   buildPayoutTree,
-  localPreviewBatchId,
   verifyPayoutProof,
   type PayoutEntry,
 } from "./batch-builder.ts";
@@ -41,7 +41,6 @@ export interface BatchView extends CoverBatch {
 
 export interface CreateBatchResult {
   batch: BatchView;
-  previewLeafBatchId: string;
   network: StellarNetwork;
 }
 
@@ -70,7 +69,6 @@ export interface BatchResolutionView {
 
 export interface BatchDetailResult {
   batch: BatchView;
-  previewLeafBatchId: string;
   network: StellarNetwork;
   proposal: BatchProposalView | null;
   resolution: BatchResolutionView | null;
@@ -97,7 +95,6 @@ export interface BatchPayoutsResult {
   batchStatus: CoverBatch["status"];
   onchainBatchId: string | null;
   merkleRoot: string | null;
-  previewLeafBatchId: string;
   payoutStatus: PayoutStatus;
   note: string;
   network: StellarNetwork;
@@ -196,7 +193,6 @@ export async function getBatch(
   const resolution = resolutionRows[0];
   return {
     batch: serializeBatch(row, await enrollmentCountFor(db, batchId)),
-    previewLeafBatchId: localPreviewBatchId(row.id).toString(),
     network,
     proposal: proposal
       ? {
@@ -247,7 +243,6 @@ export async function createDraftBatch(
   const payoutStroops = BigInt(input.payoutAmountStroops);
   const premiumStroops = BigInt(input.premiumStroops);
   const batchId = newId();
-  const previewLeafBatchId = localPreviewBatchId(batchId);
 
   return db.transaction(async (tx) => {
     const orgRows = await tx
@@ -315,7 +310,7 @@ export async function createDraftBatch(
     }));
     let tree;
     try {
-      tree = await buildPayoutTree(previewLeafBatchId, entries);
+      tree = await buildPayoutTree(batchId, entries);
     } catch (error) {
       throw new ApiProblem(
         400,
@@ -385,7 +380,6 @@ export async function createDraftBatch(
         gridCellId: input.gridCellId,
         totalLiabilityStroops: liability.toString(),
         merkleRoot: tree.root,
-        previewLeafBatchId: previewLeafBatchId.toString(),
         network,
         chainStatus: "local_draft_only",
       },
@@ -393,7 +387,6 @@ export async function createDraftBatch(
 
     return {
       batch: serializeBatch(inserted, entries.length),
-      previewLeafBatchId: previewLeafBatchId.toString(),
       network,
     };
   });
@@ -434,13 +427,12 @@ export async function getBatchPayouts(
     .where(eq(enrollments.batchId, batchId))
     .orderBy(asc(enrollments.leafIndex));
 
-  const previewBatchId = localPreviewBatchId(batch.id);
   const payouts: PayoutRow[] = [];
   for (const row of rows) {
     const proofValid =
       batch.merkleRoot !== null &&
       (await verifyPayoutProof({
-        batchId: previewBatchId,
+        batchId: batch.id,
         wallet: row.wallet,
         payoutAmountStroops: batch.payoutAmountStroops,
         leafHash: row.leafHash,
@@ -486,7 +478,6 @@ export async function getBatchPayouts(
     batchStatus: batch.status,
     onchainBatchId: batch.onchainBatchId === null ? null : batch.onchainBatchId.toString(),
     merkleRoot: batch.merkleRoot,
-    previewLeafBatchId: previewBatchId.toString(),
     payoutStatus,
     note:
       batch.onchainBatchId === null
@@ -582,6 +573,7 @@ export async function prepareBatch(
         orgRef,
         gridRef,
         challenger,
+        batchUuid: uuidToLeafHex(batch.id),
         seasonStartTs: BigInt(toUnixSeconds(batch.seasonStartTs)),
         seasonEndTs: BigInt(toUnixSeconds(batch.seasonEndTs)),
         evaluationTs: BigInt(toUnixSeconds(batch.evaluationTs)),

@@ -319,6 +319,16 @@ fn read_reserved(s: &Setup) -> i128 {
     })
 }
 
+fn uuid_for_batch(env: &Env, batch_id: u64) -> BytesN<32> {
+    let mut bytes = [0x42u8; 32];
+    bytes[24..32].copy_from_slice(&batch_id.to_be_bytes());
+    BytesN::from_array(env, &bytes)
+}
+
+fn test_uuid(env: &Env) -> BytesN<32> {
+    BytesN::from_array(env, &[0x77; 32])
+}
+
 fn next_batch_id(s: &Setup) -> u64 {
     s.env.as_contract(&s.contract_id, || {
         s.env
@@ -330,9 +340,10 @@ fn next_batch_id(s: &Setup) -> u64 {
 }
 
 fn three_leaf_tree(s: &Setup, batch_id: u64, payout: i128) -> ThreeLeafTree {
-    let leaf_a = hash_leaf(&s.env, batch_id, &s.wallets[0], payout).unwrap();
-    let leaf_b = hash_leaf(&s.env, batch_id, &s.wallets[1], payout).unwrap();
-    let leaf_c = hash_leaf(&s.env, batch_id, &s.wallets[2], payout).unwrap();
+    let uuid = uuid_for_batch(&s.env, batch_id);
+    let leaf_a = hash_leaf(&s.env, &uuid, &s.wallets[0], payout).unwrap();
+    let leaf_b = hash_leaf(&s.env, &uuid, &s.wallets[1], payout).unwrap();
+    let leaf_c = hash_leaf(&s.env, &uuid, &s.wallets[2], payout).unwrap();
     let node_ab = hash_node(&s.env, &leaf_a, &leaf_b).unwrap();
     let node_cc = hash_node(&s.env, &leaf_c, &leaf_c).unwrap();
     let root = hash_node(&s.env, &node_ab, &node_cc).unwrap();
@@ -360,8 +371,9 @@ fn two_leaf_proofs(
     batch_id: u64,
     payout: i128,
 ) -> (BytesN<32>, Vec<BytesN<32>>, Vec<BytesN<32>>) {
-    let leaf_a = hash_leaf(&s.env, batch_id, &s.wallets[0], payout).unwrap();
-    let leaf_b = hash_leaf(&s.env, batch_id, &s.wallets[1], payout).unwrap();
+    let uuid = uuid_for_batch(&s.env, batch_id);
+    let leaf_a = hash_leaf(&s.env, &uuid, &s.wallets[0], payout).unwrap();
+    let leaf_b = hash_leaf(&s.env, &uuid, &s.wallets[1], payout).unwrap();
     let root = hash_node(&s.env, &leaf_a, &leaf_b).unwrap();
     let mut proof_a = Vec::new(&s.env);
     proof_a.push_back(leaf_b);
@@ -377,6 +389,7 @@ fn create_batch_with_tree(s: &Setup) -> (u64, ThreeLeafTree) {
         &s.org_ref,
         &s.grid_ref,
         &s.cooperative,
+        &uuid_for_batch(&s.env, batch_id),
         &SEASON_START_TS,
         &SEASON_END_TS,
         &EVALUATION_TS,
@@ -693,6 +706,7 @@ fn premium_can_fund_liability_without_pool_capital() {
         &s.org_ref,
         &s.grid_ref,
         &s.cooperative,
+        &uuid_for_batch(&s.env, batch_id),
         &SEASON_START_TS,
         &SEASON_END_TS,
         &EVALUATION_TS,
@@ -715,6 +729,7 @@ fn premium_can_fund_liability_without_pool_capital() {
             &s.org_ref,
             &s.grid_ref,
             &s.cooperative,
+            &test_uuid(&s.env),
             &SEASON_START_TS,
             &SEASON_END_TS,
             &EVALUATION_TS,
@@ -750,6 +765,7 @@ fn batch_validation_auth_and_pause() {
             &other_org,
             &s.grid_ref,
             &s.cooperative,
+            &test_uuid(&s.env),
             &SEASON_START_TS,
             &SEASON_END_TS,
             &EVALUATION_TS,
@@ -766,6 +782,7 @@ fn batch_validation_auth_and_pause() {
             &s.org_ref,
             &s.grid_ref,
             &s.wallets[0],
+            &test_uuid(&s.env),
             &SEASON_START_TS,
             &SEASON_END_TS,
             &EVALUATION_TS,
@@ -792,6 +809,7 @@ fn batch_validation_auth_and_pause() {
             &s.org_ref,
             &s.grid_ref,
             &s.cooperative,
+            &test_uuid(&s.env),
             &SEASON_START_TS,
             &SEASON_END_TS,
             &EVALUATION_TS,
@@ -821,6 +839,7 @@ fn batch_validation_auth_and_pause() {
             &s.org_ref,
             &s.grid_ref,
             &s.cooperative,
+            &test_uuid(&s.env),
             &SEASON_START_TS,
             &SEASON_END_TS,
             &EVALUATION_TS,
@@ -839,6 +858,7 @@ fn batch_validation_auth_and_pause() {
             &s.org_ref,
             &s.grid_ref,
             &s.cooperative,
+            &test_uuid(&s.env),
             &SEASON_START_TS,
             &SEASON_END_TS,
             &EVALUATION_TS,
@@ -855,6 +875,7 @@ fn batch_validation_auth_and_pause() {
             &s.org_ref,
             &s.grid_ref,
             &s.cooperative,
+            &test_uuid(&s.env),
             &SEASON_START_TS,
             &SEASON_END_TS,
             &EVALUATION_TS,
@@ -871,6 +892,24 @@ fn batch_validation_auth_and_pause() {
             &s.org_ref,
             &s.grid_ref,
             &s.cooperative,
+            &BytesN::from_array(&s.env, &[0; 32]),
+            &SEASON_START_TS,
+            &SEASON_END_TS,
+            &EVALUATION_TS,
+            &THRESHOLD_MM_X100,
+            &PAYOUT_AMOUNT,
+            &ENROLLMENT_COUNT,
+            &dummy_root,
+            &PREMIUM,
+        ),
+        Error::InvalidBatchUuid,
+    );
+    assert_contract_err(
+        c.try_create_batch(
+            &s.org_ref,
+            &s.grid_ref,
+            &s.cooperative,
+            &test_uuid(&s.env),
             &SEASON_START_TS,
             &SEASON_END_TS,
             &EVALUATION_TS,
@@ -887,6 +926,7 @@ fn batch_validation_auth_and_pause() {
             &s.org_ref,
             &s.grid_ref,
             &s.cooperative,
+            &test_uuid(&s.env),
             &SEASON_START_TS,
             &SEASON_END_TS,
             &EVALUATION_TS,
@@ -903,6 +943,7 @@ fn batch_validation_auth_and_pause() {
             &s.org_ref,
             &s.grid_ref,
             &s.cooperative,
+            &test_uuid(&s.env),
             &0,
             &SEASON_END_TS,
             &EVALUATION_TS,
@@ -919,6 +960,7 @@ fn batch_validation_auth_and_pause() {
             &s.org_ref,
             &s.grid_ref,
             &s.cooperative,
+            &test_uuid(&s.env),
             &SEASON_START_TS,
             &SEASON_END_TS,
             &SEASON_END_TS,
@@ -935,6 +977,7 @@ fn batch_validation_auth_and_pause() {
             &s.org_ref,
             &s.grid_ref,
             &s.cooperative,
+            &test_uuid(&s.env),
             &SEASON_START_TS,
             &SEASON_END_TS,
             &EVALUATION_TS,
@@ -954,6 +997,7 @@ fn batch_validation_auth_and_pause() {
         &s.org_ref,
         &s.grid_ref,
         &s.cooperative,
+        &uuid_for_batch(&s.env, batch_id),
         &SEASON_START_TS,
         &SEASON_END_TS,
         &EVALUATION_TS,
@@ -1329,7 +1373,13 @@ fn claim_flow_enforces_proofs_wallet_type_and_single_claim() {
     );
 
     c.claim(&batch_id, &s.wallets[0], &tree.proofs[0]);
-    let leaf_a = hash_leaf(&s.env, batch_id, &s.wallets[0], PAYOUT_AMOUNT).unwrap();
+    let leaf_a = hash_leaf(
+        &s.env,
+        &uuid_for_batch(&s.env, batch_id),
+        &s.wallets[0],
+        PAYOUT_AMOUNT,
+    )
+    .unwrap();
     assert_last_event(
         &s.env,
         &s.contract_id,
@@ -1372,6 +1422,7 @@ fn claim_cannot_exceed_batch_liability() {
         &s.org_ref,
         &s.grid_ref,
         &s.cooperative,
+        &uuid_for_batch(&s.env, batch_id),
         &SEASON_START_TS,
         &SEASON_END_TS,
         &EVALUATION_TS,
@@ -1409,6 +1460,7 @@ fn pause_blocks_new_batches_only() {
             &s.org_ref,
             &s.grid_ref,
             &s.cooperative,
+            &test_uuid(&s.env),
             &SEASON_START_TS,
             &SEASON_END_TS,
             &EVALUATION_TS,
@@ -1462,6 +1514,7 @@ fn state_changing_methods_require_auth_and_claims_are_permissionless() {
             &s.org_ref,
             &s.grid_ref,
             &s.cooperative,
+            &test_uuid(&s.env),
             &SEASON_START_TS,
             &SEASON_END_TS,
             &EVALUATION_TS,
@@ -1493,14 +1546,28 @@ fn state_changing_methods_require_auth_and_claims_are_permissionless() {
 fn vector_helpers_are_consistent() {
     let s = setup();
     let tree = three_leaf_tree(&s, 1, PAYOUT_AMOUNT);
-    let leaf_a = hash_leaf(&s.env, 1, &s.wallets[0], PAYOUT_AMOUNT).unwrap();
+    let leaf_a = hash_leaf(
+        &s.env,
+        &uuid_for_batch(&s.env, 1),
+        &s.wallets[0],
+        PAYOUT_AMOUNT,
+    )
+    .unwrap();
     for (index, proof) in tree.proofs.iter().enumerate() {
         let wallet = &s.wallets[index];
-        assert!(verify_proof(&s.env, 1, wallet, PAYOUT_AMOUNT, proof, &tree.root).unwrap());
+        assert!(verify_proof(
+            &s.env,
+            &uuid_for_batch(&s.env, 1),
+            wallet,
+            PAYOUT_AMOUNT,
+            proof,
+            &tree.root
+        )
+        .unwrap());
     }
     assert!(!verify_proof(
         &s.env,
-        1,
+        &uuid_for_batch(&s.env, 1),
         &s.wallets[0],
         PAYOUT_AMOUNT + 1,
         &tree.proofs[0],
@@ -1508,13 +1575,19 @@ fn vector_helpers_are_consistent() {
     )
     .unwrap());
     assert_eq!(
-        hash_leaf(&s.env, 1, &s.wallets[0], PAYOUT_AMOUNT).unwrap(),
+        hash_leaf(
+            &s.env,
+            &uuid_for_batch(&s.env, 1),
+            &s.wallets[0],
+            PAYOUT_AMOUNT
+        )
+        .unwrap(),
         leaf_a
     );
     assert_eq!(
         verify_proof(
             &s.env,
-            1,
+            &uuid_for_batch(&s.env, 1),
             &s.wallets[0],
             PAYOUT_AMOUNT,
             &tree.proofs[0],

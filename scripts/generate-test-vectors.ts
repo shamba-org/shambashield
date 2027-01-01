@@ -7,7 +7,12 @@
  */
 import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { buildMerkleTree, hashLeaf, verifyMerkleProof } from "../packages/shared/src/merkle.ts";
+import {
+  buildMerkleTree,
+  hashLeaf,
+  uuidToLeafBytes,
+  verifyMerkleProof,
+} from "../packages/shared/src/merkle.ts";
 
 interface WalletFixture {
   wallet: string;
@@ -41,7 +46,7 @@ function hexToBytes(hex: string): Uint8Array {
 
 interface VectorCase {
   name: string;
-  batchId: bigint;
+  batchUuid: string;
   payoutAmountStroops: bigint;
   wallets: readonly WalletFixture[];
 }
@@ -49,19 +54,19 @@ interface VectorCase {
 const CASES: readonly VectorCase[] = [
   {
     name: "single_leaf",
-    batchId: 7n,
+    batchUuid: "77777777-7777-4777-8777-777777777777",
     payoutAmountStroops: 100_000_000n,
     wallets: [WALLET_A],
   },
   {
     name: "single_leaf_large_payout",
-    batchId: 123_456_789n,
+    batchUuid: "12345678-9abc-4def-8123-456789abcdef",
     payoutAmountStroops: 123_456_789_012_345_678n,
     wallets: [WALLET_B],
   },
   {
     name: "three_leaves_duplicate_last",
-    batchId: 1n,
+    batchUuid: "11111111-1111-4111-8111-111111111111",
     payoutAmountStroops: 250_000_000n,
     wallets: [WALLET_A, WALLET_B, WALLET_C],
   },
@@ -72,7 +77,7 @@ async function main(): Promise<void> {
   for (const testCase of CASES) {
     const tree = await buildMerkleTree(
       testCase.wallets.map((wallet) => ({
-        batchId: testCase.batchId,
+        batchUuid: uuidToLeafBytes(testCase.batchUuid),
         walletBytes: hexToBytes(wallet.walletBytesHex),
         payoutAmountStroops: testCase.payoutAmountStroops,
       })),
@@ -88,7 +93,7 @@ async function main(): Promise<void> {
         throw new Error(`generated proof does not verify: ${testCase.name}[${i}]`);
       }
       const expectedLeaf = await hashLeaf({
-        batchId: testCase.batchId,
+        batchUuid: uuidToLeafBytes(testCase.batchUuid),
         walletBytes: hexToBytes(testCase.wallets[i].walletBytesHex),
         payoutAmountStroops: testCase.payoutAmountStroops,
       });
@@ -99,7 +104,7 @@ async function main(): Promise<void> {
 
     vectors.push({
       name: testCase.name,
-      batch_id: testCase.batchId.toString(),
+      batch_uuid: testCase.batchUuid,
       payout_amount_stroops: testCase.payoutAmountStroops.toString(),
       merkle_root: tree.root,
       leaves: testCase.wallets.map((wallet, index) => ({
@@ -112,7 +117,7 @@ async function main(): Promise<void> {
   }
 
   const fixture = {
-    schema_version: 1,
+    schema_version: 2,
     status: "generated",
     generated_by: "scripts/generate-test-vectors.ts",
     leaf_domain: "SHAMBA_LEAF_V1",

@@ -243,11 +243,9 @@ describe("API local cooperative flow on temporary Postgres", () => {
     expect(batchResponse.statusCode).toBe(201);
     const created = batchResponse.json() as {
       batch: BatchView;
-      previewLeafBatchId: string;
       network: string;
     };
     expect(created.network).toBe("testnet");
-    expect(created.previewLeafBatchId).toMatch(/^[1-9]\d*$/);
     expect(created.batch).toMatchObject({
       status: "draft",
       onchainBatchId: null,
@@ -271,13 +269,11 @@ describe("API local cooperative flow on temporary Postgres", () => {
     expect(batchDetailResponse.statusCode).toBe(200);
     const batchDetail = batchDetailResponse.json() as {
       batch: BatchView;
-      previewLeafBatchId: string;
       network: string;
     };
     expect(batchDetail.batch.id).toBe(created.batch.id);
     expect(batchDetail.batch.enrollmentCount).toBe(5);
     expect(batchDetail.batch.merkleRoot).toBe(merkleRoot);
-    expect(batchDetail.previewLeafBatchId).toBe(created.previewLeafBatchId);
     expect(batchDetail.network).toBe("testnet");
 
     const payoutsResponse = await server.inject({
@@ -291,7 +287,6 @@ describe("API local cooperative flow on temporary Postgres", () => {
       batchStatus: string;
       onchainBatchId: string | null;
       merkleRoot: string;
-      previewLeafBatchId: string;
       payoutStatus: string;
       network: string;
       payouts: PayoutView[];
@@ -301,7 +296,6 @@ describe("API local cooperative flow on temporary Postgres", () => {
       batchStatus: "draft",
       onchainBatchId: null,
       merkleRoot,
-      previewLeafBatchId: created.previewLeafBatchId,
       payoutStatus: "unconfirmed",
       network: "testnet",
     });

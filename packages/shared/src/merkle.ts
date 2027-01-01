@@ -4,7 +4,6 @@ import { MAX_PROOF_DEPTH, MERKLE_LEAF_DOMAIN } from "./constants.ts";
 export type Hex32 = string;
 
 const HEX32_PATTERN = /^[0-9a-f]{64}$/;
-const U64_MAX = (1n << 64n) - 1n;
 const I128_MIN = -(1n << 127n);
 const I128_MAX = (1n << 127n) - 1n;
 const I128_MOD = 1n << 128n;
@@ -38,19 +37,6 @@ async function sha256(data: Uint8Array): Promise<Hex32> {
   return bytesToHex(new Uint8Array(digest));
 }
 
-function encodeU64BE(value: bigint): Uint8Array<ArrayBuffer> {
-  if (value < 0n || value > U64_MAX) {
-    throw new RangeError("batchId must fit in an unsigned 64-bit integer.");
-  }
-  const out = new Uint8Array(new ArrayBuffer(8));
-  let remaining = value;
-  for (let i = 7; i >= 0; i -= 1) {
-    out[i] = Number(remaining & 0xffn);
-    remaining >>= 8n;
-  }
-  return out;
-}
-
 function encodeI128BE(value: bigint): Uint8Array<ArrayBuffer> {
   if (value < I128_MIN || value > I128_MAX) {
     throw new RangeError("payoutAmountStroops must fit in a signed 128-bit integer.");
@@ -76,13 +62,20 @@ function concatBytes(...parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
 }
 
 export interface MerkleLeafInput {
-  batchId: bigint;
+  /** Off-chain batch UUID as 32 bytes (dashes stripped). Known before registration. */
+  batchUuid: Uint8Array;
   walletBytes: Uint8Array;
   payoutAmountStroops: bigint;
 }
 
-/** Leaf preimage: 0x00 || "SHAMBA_LEAF_V1" || batch_id_be_u64 || wallet_32_bytes || payout_be_i128. */
+/**
+ * Leaf preimage: 0x00 || "SHAMBA_LEAF_V1" || batch_uuid_32_bytes || wallet_32_bytes || payout_be_i128.
+ * batch_uuid_32_bytes is the 16 UUID bytes followed by 16 zero bytes.
+ */
 export function encodeLeafPreimage(input: MerkleLeafInput): Uint8Array<ArrayBuffer> {
+  if (input.batchUuid.length !== 32) {
+    throw new RangeError("batchUuid must be 32 bytes.");
+  }
   if (input.walletBytes.length !== 32) {
     throw new RangeError("walletBytes must be 32 bytes.");
   }
@@ -90,10 +83,36 @@ export function encodeLeafPreimage(input: MerkleLeafInput): Uint8Array<ArrayBuff
   return concatBytes(
     Uint8Array.of(0x00),
     domain,
-    encodeU64BE(input.batchId),
+    input.batchUuid,
     input.walletBytes,
     encodeI128BE(input.payoutAmountStroops),
   );
+}
+
+/**
+ * Parse an off-chain batch UUID into the 32 leaf bytes: the 16 UUID bytes
+ * followed by 16 zero bytes. Rejects the zero UUID.
+ */
+export function uuidToLeafBytes(batchId: string): Uint8Array<ArrayBuffer> {
+  const hex = batchId.replaceAll("-", "").toLowerCase();
+  if (!/^[0-9a-f]{32}$/.test(hex)) {
+    throw new RangeError("batchId must be a UUID.");
+  }
+  if (/^0{32}$/.test(hex)) {
+    throw new RangeError("batchId must not be the zero UUID.");
+  }
+  const out = new Uint8Array(new ArrayBuffer(32));
+  for (let i = 0; i < 16; i += 1) {
+    out[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+/** The 32 leaf bytes as 64 hex characters, for transaction arguments. */
+export function uuidToLeafHex(batchId: string): string {
+  return Array.from(uuidToLeafBytes(batchId), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
 }
 
 export async function hashLeaf(input: MerkleLeafInput): Promise<Hex32> {

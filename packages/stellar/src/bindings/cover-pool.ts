@@ -43,6 +43,7 @@ export interface OnChainBatch {
   orgRef: string;
   gridRef: string;
   challenger: string;
+  batchUuid: string;
   seasonStartTs: bigint;
   seasonEndTs: bigint;
   evaluationTs: bigint;
@@ -224,6 +225,7 @@ export function decodeBatch(value: xdr.ScVal): OnChainBatch {
     orgRef: readBytes32(needField(fields, "org_ref"), "org_ref"),
     gridRef: readBytes32(needField(fields, "grid_ref"), "grid_ref"),
     challenger: readAddress(needField(fields, "challenger"), "challenger"),
+    batchUuid: readBytes32(needField(fields, "batch_uuid"), "batch_uuid"),
     seasonStartTs: readU64(needField(fields, "season_start_ts"), "season_start_ts"),
     seasonEndTs: readU64(needField(fields, "season_end_ts"), "season_end_ts"),
     evaluationTs: readU64(needField(fields, "evaluation_ts"), "evaluation_ts"),

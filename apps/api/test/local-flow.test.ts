@@ -3,11 +3,9 @@ import { verifyMerkleProof } from "@shambashield/shared";
 import { describe, expect, it } from "vitest";
 import { CsvImportError, parseFarmerCsv } from "../src/lib/csv.ts";
 import { gridCellForCoordinates } from "../src/lib/grid.ts";
-import {
-  buildPayoutTree,
-  localPreviewBatchId,
-  verifyPayoutProof,
-} from "../src/services/batch-builder.ts";
+import { buildPayoutTree, verifyPayoutProof } from "../src/services/batch-builder.ts";
+
+const BATCH_UUID = "018f0000-0000-7000-8000-000000000001";
 
 const fixtureCsv = readFileSync(
   new URL("../../../tests/fixtures/farmers.csv", import.meta.url),
@@ -95,9 +93,9 @@ describe("rainfall grid mapping", () => {
   });
 });
 
-describe("local payout Merkle preview", () => {
+describe("payout Merkle tree", () => {
   it("builds verifiable proofs and rejects duplicate wallets", async () => {
-    const batchId = localPreviewBatchId("018f0000-0000-7000-8000-000000000001");
+    const batchId = BATCH_UUID;
     const entries = [
       { farmerId: "a", wallet: WALLET_A, payoutAmountStroops: 100_000_000n },
       { farmerId: "b", wallet: WALLET_B, payoutAmountStroops: 100_000_000n },
@@ -122,15 +120,8 @@ describe("local payout Merkle preview", () => {
     ).rejects.toThrow(RangeError);
   });
 
-  it("produces a nonzero stable preview batch ID", () => {
-    const first = localPreviewBatchId("018f0000-0000-7000-8000-000000000001");
-    const second = localPreviewBatchId("018f0000-0000-7000-8000-000000000001");
-    expect(first).toBe(second);
-    expect(first).toBeGreaterThan(0n);
-  });
-
   it("binds a payout proof check to the wallet, amount, and leaf", async () => {
-    const batchId = localPreviewBatchId("018f0000-0000-7000-8000-000000000001");
+    const batchId = BATCH_UUID;
     const entries = [
       { farmerId: "a", wallet: WALLET_A, payoutAmountStroops: 100_000_000n },
       { farmerId: "b", wallet: WALLET_B, payoutAmountStroops: 100_000_000n },

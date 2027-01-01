@@ -329,6 +329,7 @@ impl CoverPool {
         org_ref: BytesN<32>,
         grid_ref: BytesN<32>,
         challenger: Address,
+        batch_uuid: BytesN<32>,
         season_start_ts: u64,
         season_end_ts: u64,
         evaluation_ts: u64,
@@ -350,6 +351,9 @@ impl CoverPool {
         }
         if org_ref == zero_bytes(&env) || grid_ref == zero_bytes(&env) || threshold_mm_x100 == 0 {
             return Err(Error::InvalidThreshold);
+        }
+        if batch_uuid == zero_bytes(&env) {
+            return Err(Error::InvalidBatchUuid);
         }
         let now = env.ledger().timestamp();
         if !(now < season_start_ts
@@ -385,6 +389,7 @@ impl CoverPool {
             org_ref: org_ref.clone(),
             grid_ref: grid_ref.clone(),
             challenger: challenger.clone(),
+            batch_uuid: batch_uuid.clone(),
             season_start_ts,
             season_end_ts,
             evaluation_ts,
@@ -637,10 +642,10 @@ impl CoverPool {
             return Err(Error::InvalidBatchStatus);
         }
         wallet_bytes(&wallet)?;
-        let leaf_hash = hash_leaf(&env, batch_id, &wallet, batch.payout_amount)?;
+        let leaf_hash = hash_leaf(&env, &batch.batch_uuid, &wallet, batch.payout_amount)?;
         let proof_valid = verify_proof(
             &env,
-            batch_id,
+            &batch.batch_uuid,
             &wallet,
             batch.payout_amount,
             &proof,

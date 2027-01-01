@@ -69,7 +69,6 @@ export interface BatchResolution {
 
 export interface BatchDetailResponse {
   batch: BatchRow;
-  previewLeafBatchId: string;
   network: string;
   proposal: BatchProposal | null;
   resolution: BatchResolution | null;
@@ -77,7 +76,6 @@ export interface BatchDetailResponse {
 
 export interface CreateBatchResponse {
   batch: BatchRow;
-  previewLeafBatchId: string;
   network: string;
 }
 
@@ -209,7 +207,6 @@ export interface BatchPayoutsResponse {
   batchStatus: string;
   onchainBatchId: string | null;
   merkleRoot: string | null;
-  previewLeafBatchId: string;
   payoutStatus: PayoutStatus;
   note: string;
   network: string;

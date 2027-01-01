@@ -37,7 +37,7 @@ fn fixture_path() -> PathBuf {
 fn fixed_merkle_vectors_match_rust_contract_helpers() {
     let raw = fs::read_to_string(fixture_path()).expect("read merkle vectors fixture");
     let fixture: Value = serde_json::from_str(&raw).expect("parse merkle vectors fixture");
-    assert_eq!(fixture["schema_version"], 1);
+    assert_eq!(fixture["schema_version"], 2);
     assert_eq!(fixture["status"], "generated");
     assert_eq!(fixture["leaf_domain"], "SHAMBA_LEAF_V1");
     assert_eq!(fixture["odd_node_rule"], "duplicate_last");
@@ -51,11 +51,17 @@ fn fixed_merkle_vectors_match_rust_contract_helpers() {
     let mut checked_leaves = 0u32;
     for vector in vectors {
         let name = vector["name"].as_str().expect("vector name");
-        let batch_id: u64 = vector["batch_id"]
+        let uuid_short: String = vector["batch_uuid"]
             .as_str()
-            .expect("batch_id string")
-            .parse()
-            .expect("valid u64 batch_id");
+            .expect("batch_uuid string")
+            .chars()
+            .filter(|c| *c != '-')
+            .collect();
+        assert_eq!(uuid_short.len(), 32, "uuid must be 32 hex characters");
+        let uuid = hex32_in_env(
+            &env,
+            &format!("{uuid_short}00000000000000000000000000000000"),
+        );
         let payout: i128 = vector["payout_amount_stroops"]
             .as_str()
             .expect("payout string")
@@ -74,7 +80,7 @@ fn fixed_merkle_vectors_match_rust_contract_helpers() {
             let wallet = Address::from_str(&env, leaf["wallet"].as_str().expect("wallet strkey"));
             let expected_leaf =
                 hex32_in_env(&env, leaf["leaf_hash"].as_str().expect("leaf_hash string"));
-            let computed_leaf = hash_leaf(&env, batch_id, &wallet, payout).unwrap();
+            let computed_leaf = hash_leaf(&env, &uuid, &wallet, payout).unwrap();
             assert_eq!(
                 computed_leaf, expected_leaf,
                 "leaf mismatch in vector {}",
@@ -83,12 +89,12 @@ fn fixed_merkle_vectors_match_rust_contract_helpers() {
 
             let proof = proof_vec(&env, &leaf["proof"]);
             assert!(
-                verify_proof(&env, batch_id, &wallet, payout, &proof, &root).unwrap(),
+                verify_proof(&env, &uuid, &wallet, payout, &proof, &root).unwrap(),
                 "valid proof failed in vector {}",
                 name
             );
             assert!(
-                !verify_proof(&env, batch_id, &wallet, payout + 1, &proof, &root).unwrap(),
+                !verify_proof(&env, &uuid, &wallet, payout + 1, &proof, &root).unwrap(),
                 "wrong payout verified in vector {}",
                 name
             );

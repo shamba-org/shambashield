@@ -105,6 +105,7 @@ export function batchMap(): xdr.ScVal {
     org_ref: scvBytes32(ORG_REF),
     grid_ref: scvBytes32(GRID_REF),
     challenger: randomAccount().scVal,
+    batch_uuid: scvBytes32("09".repeat(32)),
     season_start_ts: scvU64(1_700_000_000n),
     season_end_ts: scvU64(1_750_000_000n),
     evaluation_ts: scvU64(1_760_000_000n),

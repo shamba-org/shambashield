@@ -40,6 +40,7 @@ describe("buildCreateBatchTx", () => {
         orgRef: ORG_REF,
         gridRef: GRID_REF,
         challenger: challenger.strkey,
+        batchUuid: "0a".repeat(32),
         seasonStartTs: 1_700_000_000n,
         seasonEndTs: 1_750_000_000n,
         evaluationTs: 1_760_000_000n,
@@ -57,12 +58,13 @@ describe("buildCreateBatchTx", () => {
     expect(decoded.source).toBe(challenger.strkey);
     expect(decoded.contractId).toBe(POOL.strkey);
     expect(decoded.functionName).toBe("create_batch");
-    expect(decoded.args).toHaveLength(11);
-    const [orgRef, gridRef, who, start, end, evalTs, threshold, payout, count, root, premium] =
+    expect(decoded.args).toHaveLength(12);
+    const [orgRef, gridRef, who, uuid, start, end, evalTs, threshold, payout, count, root, premium] =
       decoded.args;
     expect(readBytes32(orgRef!, "orgRef")).toBe(ORG_REF);
     expect(readBytes32(gridRef!, "gridRef")).toBe(GRID_REF);
     expect(readAddress(who!, "challenger")).toBe(challenger.strkey);
+    expect(readBytes32(uuid!, "uuid")).toBe("0a".repeat(32));
     expect(readU64(start!, "start")).toBe(1_700_000_000n);
     expect(readU64(end!, "end")).toBe(1_750_000_000n);
     expect(readU64(evalTs!, "eval")).toBe(1_760_000_000n);
@@ -79,6 +81,7 @@ describe("buildCreateBatchTx", () => {
       orgRef: ORG_REF,
       gridRef: GRID_REF,
       challenger: challenger.strkey,
+      batchUuid: "0a".repeat(32),
       seasonStartTs: 1n,
       seasonEndTs: 2n,
       evaluationTs: 3n,

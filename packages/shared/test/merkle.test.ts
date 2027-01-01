@@ -5,6 +5,7 @@ import {
   computeMerkleRoot,
   hashLeaf,
   hashNode,
+  uuidToLeafBytes,
   verifyMerkleProof,
   type Hex32,
 } from "../src/merkle.ts";
@@ -13,6 +14,8 @@ const walletA = new Uint8Array(32).fill(1);
 const walletB = new Uint8Array(32).fill(2);
 const walletC = new Uint8Array(32).fill(3);
 const payout = 100_000_000n;
+const uuidOne = uuidToLeafBytes("11111111-1111-4111-8111-111111111111");
+const uuidTwo = uuidToLeafBytes("22222222-2222-4222-8222-222222222222");
 
 function hexToBytes(hex: string): Uint8Array {
   const bytes = new Uint8Array(32);
@@ -29,7 +32,7 @@ interface VectorFixture {
   odd_node_rule: string;
   vectors: {
     name: string;
-    batch_id: string;
+    batch_uuid: string;
     payout_amount_stroops: string;
     merkle_root: Hex32;
     leaves: {
@@ -52,10 +55,10 @@ function at<T>(items: readonly T[], index: number): T {
 }
 
 describe("Merkle helpers", () => {
-  it("hashes leaves with the batch id and payout in the preimage", async () => {
-    const leafA = await hashLeaf({ batchId: 1n, walletBytes: walletA, payoutAmountStroops: payout });
-    const leafOtherBatch = await hashLeaf({ batchId: 2n, walletBytes: walletA, payoutAmountStroops: payout });
-    const leafOtherPayout = await hashLeaf({ batchId: 1n, walletBytes: walletA, payoutAmountStroops: payout + 1n });
+  it("hashes leaves with the batch uuid and payout in the preimage", async () => {
+    const leafA = await hashLeaf({ batchUuid: uuidOne, walletBytes: walletA, payoutAmountStroops: payout });
+    const leafOtherBatch = await hashLeaf({ batchUuid: uuidTwo, walletBytes: walletA, payoutAmountStroops: payout });
+    const leafOtherPayout = await hashLeaf({ batchUuid: uuidOne, walletBytes: walletA, payoutAmountStroops: payout + 1n });
 
     expect(leafA).toMatch(/^[0-9a-f]{64}$/);
     expect(leafA).not.toBe(leafOtherBatch);
@@ -63,16 +66,16 @@ describe("Merkle helpers", () => {
   });
 
   it("sorts node pairs so proof order does not depend on direction", async () => {
-    const leafA = await hashLeaf({ batchId: 1n, walletBytes: walletA, payoutAmountStroops: payout });
-    const leafB = await hashLeaf({ batchId: 1n, walletBytes: walletB, payoutAmountStroops: payout });
+    const leafA = await hashLeaf({ batchUuid: uuidOne, walletBytes: walletA, payoutAmountStroops: payout });
+    const leafB = await hashLeaf({ batchUuid: uuidOne, walletBytes: walletB, payoutAmountStroops: payout });
 
     expect(await hashNode(leafA, leafB)).toBe(await hashNode(leafB, leafA));
   });
 
   it("verifies a valid proof and rejects a wrong leaf", async () => {
-    const leafA = await hashLeaf({ batchId: 1n, walletBytes: walletA, payoutAmountStroops: payout });
-    const leafB = await hashLeaf({ batchId: 1n, walletBytes: walletB, payoutAmountStroops: payout });
-    const leafC = await hashLeaf({ batchId: 1n, walletBytes: walletC, payoutAmountStroops: payout + 1n });
+    const leafA = await hashLeaf({ batchUuid: uuidOne, walletBytes: walletA, payoutAmountStroops: payout });
+    const leafB = await hashLeaf({ batchUuid: uuidOne, walletBytes: walletB, payoutAmountStroops: payout });
+    const leafC = await hashLeaf({ batchUuid: uuidOne, walletBytes: walletC, payoutAmountStroops: payout + 1n });
     const sibling = await hashNode(leafB, leafC);
     const root = await hashNode(leafA, sibling);
 
@@ -81,14 +84,14 @@ describe("Merkle helpers", () => {
   });
 
   it("rejects proofs longer than the maximum depth", async () => {
-    const leaf = await hashLeaf({ batchId: 1n, walletBytes: walletA, payoutAmountStroops: payout });
+    const leaf = await hashLeaf({ batchUuid: uuidOne, walletBytes: walletA, payoutAmountStroops: payout });
     const proof = Array.from({ length: 33 }, () => leaf);
     await expect(computeMerkleRoot(leaf, proof)).rejects.toThrow(RangeError);
   });
 
   it("builds a single-leaf tree with an empty proof", async () => {
     const tree = await buildMerkleTree([
-      { batchId: 9n, walletBytes: walletA, payoutAmountStroops: payout },
+      { batchUuid: uuidOne, walletBytes: walletA, payoutAmountStroops: payout },
     ]);
 
     expect(tree.root).toBe(at(tree.leaves, 0));
@@ -97,18 +100,18 @@ describe("Merkle helpers", () => {
 
   it("duplicates the last node when a level has an odd count", async () => {
     const leaves = [
-      await hashLeaf({ batchId: 1n, walletBytes: walletA, payoutAmountStroops: payout }),
-      await hashLeaf({ batchId: 1n, walletBytes: walletB, payoutAmountStroops: payout }),
-      await hashLeaf({ batchId: 1n, walletBytes: walletC, payoutAmountStroops: payout }),
+      await hashLeaf({ batchUuid: uuidOne, walletBytes: walletA, payoutAmountStroops: payout }),
+      await hashLeaf({ batchUuid: uuidOne, walletBytes: walletB, payoutAmountStroops: payout }),
+      await hashLeaf({ batchUuid: uuidOne, walletBytes: walletC, payoutAmountStroops: payout }),
     ];
     const nodeAB = await hashNode(at(leaves, 0), at(leaves, 1));
     const nodeCC = await hashNode(at(leaves, 2), at(leaves, 2));
     const expectedRoot = await hashNode(nodeAB, nodeCC);
 
     const tree = await buildMerkleTree([
-      { batchId: 1n, walletBytes: walletA, payoutAmountStroops: payout },
-      { batchId: 1n, walletBytes: walletB, payoutAmountStroops: payout },
-      { batchId: 1n, walletBytes: walletC, payoutAmountStroops: payout },
+      { batchUuid: uuidOne, walletBytes: walletA, payoutAmountStroops: payout },
+      { batchUuid: uuidOne, walletBytes: walletB, payoutAmountStroops: payout },
+      { batchUuid: uuidOne, walletBytes: walletC, payoutAmountStroops: payout },
     ]);
 
     expect(tree.root).toBe(expectedRoot);
@@ -124,18 +127,26 @@ describe("Merkle helpers", () => {
     await expect(buildMerkleTree([])).rejects.toThrow(RangeError);
   });
 
+  it("parses batch UUIDs into leaf bytes and rejects the zero UUID", () => {
+    const bytes = uuidToLeafBytes("11111111-1111-4111-8111-111111111111");
+    expect(bytes.length).toBe(32);
+    expect(bytes[0]).toBe(0x11);
+    expect(() => uuidToLeafBytes("00000000-0000-0000-0000-000000000000")).toThrow(RangeError);
+    expect(() => uuidToLeafBytes("not-a-uuid")).toThrow(RangeError);
+  });
+
   it("matches the fixed shared Merkle vectors", async () => {
-    expect(fixture.schema_version).toBe(1);
+    expect(fixture.schema_version).toBe(2);
     expect(fixture.status).toBe("generated");
     expect(fixture.leaf_domain).toBe("SHAMBA_LEAF_V1");
     expect(fixture.odd_node_rule).toBe("duplicate_last");
     expect(fixture.vectors.length).toBeGreaterThanOrEqual(3);
 
     for (const vector of fixture.vectors) {
-      const batchId = BigInt(vector.batch_id);
+      const batchUuid = uuidToLeafBytes(vector.batch_uuid);
       const payoutAmountStroops = BigInt(vector.payout_amount_stroops);
       const inputs = vector.leaves.map((leaf) => ({
-        batchId,
+        batchUuid,
         walletBytes: hexToBytes(leaf.wallet_bytes_hex),
         payoutAmountStroops,
       }));
@@ -149,7 +160,7 @@ describe("Merkle helpers", () => {
         const leaf = at(vector.leaves, i);
         expect(tree.leaves[i]).toBe(
           await hashLeaf({
-            batchId,
+            batchUuid,
             walletBytes: hexToBytes(leaf.wallet_bytes_hex),
             payoutAmountStroops,
           }),

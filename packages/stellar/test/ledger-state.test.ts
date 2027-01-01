@@ -131,6 +131,7 @@ describe("decodeBatch", () => {
     expect(decoded).toMatchObject({
       orgRef: ORG_REF,
       gridRef: GRID_REF,
+      batchUuid: "09".repeat(32),
       thresholdMmX100: 25_000,
       payoutAmount: 25_0000000n,
       enrollmentCount: 100,
@@ -152,6 +153,7 @@ describe("decodeBatch", () => {
         org_ref: scvBytes32(ORG_REF),
         grid_ref: scvBytes32(GRID_REF),
         challenger: randomAccount().scVal,
+        batch_uuid: scvBytes32("09".repeat(32)),
         season_start_ts: scvU64(1n),
         season_end_ts: scvU64(2n),
         evaluation_ts: scvU64(3n),

@@ -46,6 +46,7 @@ pub struct Batch {
     pub org_ref: BytesN<32>,
     pub grid_ref: BytesN<32>,
     pub challenger: Address,
+    pub batch_uuid: BytesN<32>,
     pub season_start_ts: u64,
     pub season_end_ts: u64,
     pub evaluation_ts: u64,
