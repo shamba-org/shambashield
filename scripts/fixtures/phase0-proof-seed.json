@@ -207,7 +207,7 @@
       "payout_amount_stroops": "100000000",
       "premium_stroops": "0",
       "total_liability_stroops": "500000000",
-      "merkle_root": "732b57753efd3dacc4a24e091430004e7e9115175df5a36b72b03dffc445e4b6",
+      "merkle_root": "86025a2bd1ef8036a03485b3b05b454d9c094036e009a170bf139276b06e369d",
       "status": "expired",
       "tx_hash": "86aedbb9c518b03e4388a5f29f9ac325f468d51dcd0b2e0a9459df5980c8d6a2",
       "created_at": "2027-01-01T08:02:50.507Z",
