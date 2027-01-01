@@ -2,7 +2,6 @@
 .env
 .env.*
 **/worker.env
-deploy/worker/worker.env
 node_modules
 **/node_modules
 .next

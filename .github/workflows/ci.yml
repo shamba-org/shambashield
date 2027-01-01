@@ -42,6 +42,22 @@ jobs:
       - run: pnpm --filter @shambashield/db db:check:migration
       - run: pnpm --filter @shambashield/web build
 
+  worker-deploy:
+    name: Worker deployment config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.31.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Validate worker Compose, Caddyfile, env template, and deploy script
+        run: pnpm worker:deploy:check
+
   contracts:
     name: Contract format, lint, test, build, bindings
     runs-on: ubuntu-latest

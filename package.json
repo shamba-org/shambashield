@@ -25,6 +25,7 @@
     "contracts:test": "cargo test --manifest-path packages/contracts/Cargo.toml",
     "contracts:build": "bash packages/contracts/scripts/build.sh",
     "contracts:check-bindings": "tsx scripts/check-bindings.ts",
+    "worker:deploy:check": "tsx scripts/check-worker-deploy.ts",
     "verify:proof": "tsx scripts/verify-proof.ts"
   },
   "devDependencies": {

@@ -27,10 +27,12 @@ The deployment bundle is in `deploy/worker/`:
 
 - `compose.yaml`: builds the worker, keeps port `3002` on an internal Docker network, and runs Caddy with public ports `80` and `443`.
 - `Caddyfile`: obtains and renews the HTTPS certificate for `WORKER_PUBLIC_HOST` and forwards only `/health` and `/webhooks/anchor` to `worker:3002`.
-- `worker.env.example`: template for all worker and ingress values.
-- `scripts/deploy-worker.sh`: validates the env file, runs `docker compose config`, builds and starts the stack, then waits for `https://<host>/health`.
+- `worker.env.example`: template for all operator-supplied worker and ingress values. Compose owns `NODE_ENV`, listener host/port, and the snapshot directory.
+- `scripts/deploy-worker.sh`: validates the env file, runs `docker compose config`, builds and starts the stack, then waits for `https://<host>/health`. Set `WORKER_ENV_FILE` to use a different env file path.
 
-Steps on the deployment host:
+The `worker-deploy` CI job runs `pnpm worker:deploy:check` on every push and pull request. The check validates the deploy script syntax, parses `worker.env.example` with the worker env parser, confirms that every deploy-required key is documented, checks the Compose and Caddy settings, and runs real Compose parsing and Caddy validation in CI.
+
+Host requirements: Linux with Docker Engine and the Compose plugin, Python 3, curl, and bash. Steps on the deployment host:
 
 1. Point a public DNS `A` or `AAAA` record for `WORKER_PUBLIC_HOST` at the host. Open inbound TCP ports `80` and `443` and UDP `443`; Caddy needs port `80` for the certificate challenge and redirect.
 2. Copy the env template and fill every value. Keep it private:
@@ -47,7 +49,7 @@ Steps on the deployment host:
    bash scripts/deploy-worker.sh
    ```
 
-   The script refuses missing required values, placeholder hostnames such as `worker.example.org`, Mainnet settings, and bad PII key-ring values. It prints the health URL and the partner webhook URL.
+   The script refuses missing required values, placeholder hostnames such as `worker.example.org`, Mainnet network or passphrase settings, invalid contract/keeper/signer/anchor values, and bad PII key-ring values. It prints the health URL and the partner webhook URL.
 
 5. Confirm the public endpoints from another machine:
 
@@ -71,6 +73,8 @@ Manual start is also supported:
 docker compose --env-file deploy/worker/worker.env -f deploy/worker/compose.yaml up -d --build
 docker compose --env-file deploy/worker/worker.env -f deploy/worker/compose.yaml ps
 ```
+
+To use a different env file manually, set `WORKER_ENV_FILE` to its absolute path and pass the same path to `--env-file`.
 
 Do not publish port `3002` directly to the public internet. Caddy is the only public listener, and it accepts only `/health` and `/webhooks/anchor`. Caddy stores certificates in the `shambashield-worker_caddy_data` volume; keep that volume so restarts do not request new certificates. Weather snapshots persist in the `shambashield-worker_weather_snapshots` volume at `/app/snapshots/weather`.
 
@@ -126,4 +130,4 @@ For Compose, use `docker compose --env-file deploy/worker/worker.env -f deploy/w
 
 ## Shutdown and recovery
 
-Send `SIGTERM` for a graceful stop. The worker stops the HTTP listener, stops `pg-boss` gracefully, and closes the database pool. `chain_transactions` reserves each outbound chain transaction before send, so a restart skips pending, submitted, or confirmed keys instead of double-sending. Failed keys can retry.
+Send `SIGTERM` for a graceful stop. Compose allows 45 seconds, which covers the worker's 30-second `pg-boss` graceful stop timeout. The worker stops the HTTP listener, stops `pg-boss` gracefully, and closes the database pool. `chain_transactions` reserves each outbound chain transaction before send, so a restart skips pending, submitted, or confirmed keys instead of double-sending. Failed keys can retry.
