@@ -2,6 +2,41 @@
 
 Satellite-triggered drought payouts for smallholder farmer cooperatives on Stellar.
 
+## Why ShambaShield
+
+- **Problem.** A dry season can erase a smallholder farmer's income. Slow claim forms and manual loss checks delay help, and many farmers cannot prove losses on paper.
+- **Who pays.** Cooperatives pay one premium for member cover. A licensed insurer, MGA, or donor sponsor funds the payout pool and carries the risk. ShambaShield is the software platform, not the insurer in the first pilot.
+- **Why Stellar and Soroban.** Low fees and fast finality make many small payouts affordable. USDC is a stable payout asset, and Soroban smart contracts make the payout rule, balances, and transactions public.
+- **Why satellite rainfall triggers.** CHIRPS daily rainfall and an independent NASA-POWER check give two data sources. Two of three oracle signers approve each observation, and a challenge window lets anyone contest it. Farmers do not fill claim forms.
+- **Pilot plan.** One country, one region, one cooperative, one season, one peril (drought), and 100 to 500 farmers. The Phase 0 Testnet proof is complete. Next steps are an independent audit, partner sign-off, and a capped Mainnet pilot.
+- **Honest risks.** The contract is not audited. The proof uses synthetic weather snapshots, test funds (SHUSD), test-only keys, and a fake anchor. No real farmer data or real money is used. Mainnet is not deployed.
+
+## Verify the proof in 1 minute
+
+The completed Phase 0 proof is on Stellar Testnet. You do not need keys or a local database.
+
+- Pool contract: [`CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`](https://stellar.expert/explorer/testnet/contract/CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX)
+- Drought batch 1 (triggered): [proposal tx](https://stellar.expert/explorer/testnet/tx/14ceea853c71a31e17edc60db8fcdb36a0c50116c10bbd95b063d444cffbde45) and [finalize tx](https://stellar.expert/explorer/testnet/tx/5ae149d0b3f3378f1bf3e18758e35d0607ba6911865c5293531d12a41953cf84)
+- Normal batch 2 (expired): [proposal tx](https://stellar.expert/explorer/testnet/tx/8176f9f237c89e4ed1d636e5705c235e8e69695a54244b14d01a0a47a5a01ece) and [finalize tx](https://stellar.expert/explorer/testnet/tx/383bf15575596418b61b942e10bcaa870b8b36e4172426a71fc1b02ad37ab232)
+- Full record with all 16 transaction hashes: [docs/phase-0-proof.md](docs/phase-0-proof.md)
+
+Run the read-only check:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm verify:proof
+```
+
+`scripts/verify-proof.ts` checks that all 16 proof transactions succeeded on Testnet. It also reads the chain and checks the pool balance, reserve, admin multisig, and both batch outcomes. It never signs and never needs secrets. Set `STELLAR_RPC_URL` or `HORIZON_URL` to override the default Testnet endpoints. Use `scripts/smoke-testnet.ts` for the environment-based config smoke check.
+
+### Visual proof
+
+| Public transparency | Drought batch detail | Sign-in |
+| --- | --- | --- |
+| ![Public transparency page](docs/screenshots/public-transparency.png) | ![Drought batch detail](docs/screenshots/public-drought-batch.png) | ![Sign-in page](docs/screenshots/sign-in.png) |
+
+These screenshots show the local web app. The public pages were loaded with Testnet proof events replayed into a local database by `scripts/chain-backfill.ts`. The UI labels the payout asset "USDC"; this Testnet proof uses test SHUSD. The sign-in screen is part of the local flow; the live Testnet web submission flow has not been run yet.
+
 > **Status: first local cooperative slice with a completed Phase 0 Testnet proof.** The shared Merkle helpers, fixed Merkle vectors, and `CoverPool` contract methods are implemented and tested locally. The API and web app have a local fake-data flow for invite-code sign-in, farmer CSV import, local draft batch creation, a Merkle payout preview, and wallet-signed Testnet transaction preparation. Worker job code is implemented and tested. `CoverPool` is deployed and initialized on Testnet as the Phase 0 proof deployment with contract ID `CDML4PELBBVCKC7V2WI6IFMD7WG4QE3ZOS7GZPSQJD77IXJSWWTNSMHX`. Two proof batches were registered through the API and resolved: one triggered with 5 confirmed Testnet claims, one expired. The fake-anchor cash-outs were marked paid and daily reconciliation matched; see `docs/phase-0-proof.md`. The contract is not audited. Mainnet is not deployed. No real-money payout has occurred.
 
 ## What it does
@@ -161,6 +196,8 @@ These scripts support the Testnet proof and local testing. They are test tools o
   ANCHOR_FAKE_API_KEY=<test-key> PORT=4110 pnpm exec tsx scripts/anchor-fake.ts
   ```
 
+- `scripts/verify-proof.ts` is the one-command proof check. It reads the deployment record, checks all proof transactions on Testnet, and compares pool and batch state with `docs/phase-0-proof.md`. It needs no environment variables. Run it with `pnpm verify:proof`.
+
 - `scripts/smoke-testnet.ts` is a read-only check. It reads the pool configuration from Testnet and compares it with `packages/contracts/deployments/testnet.json`. It needs `COVER_POOL_CONTRACT_ID` and `USDC_SAC_ADDRESS`:
 
   ```bash
@@ -259,6 +296,7 @@ Copy `.env.example` to `.env` and fill the blank values. Never commit `.env`. Re
 - [AGENTS.md](AGENTS.md): rules for coding agents.
 - [CLAUDE.md](CLAUDE.md): Claude-specific rules.
 - [docs/phase-0-proof.md](docs/phase-0-proof.md): Phase 0 Testnet proof record with deployment facts and live transactions.
+- [docs/dorahacks-submission.md](docs/dorahacks-submission.md): DoraHacks BUIDL submission draft for Stellar Hacks: Full Orbit.
 - [docs/anchor-webhook.md](docs/anchor-webhook.md): anchor partner webhook contract for local and Testnet.
 
 ## Security and license

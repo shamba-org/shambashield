@@ -24,7 +24,8 @@
     "contracts:clippy": "cargo clippy --manifest-path packages/contracts/Cargo.toml --all-targets -- -D warnings",
     "contracts:test": "cargo test --manifest-path packages/contracts/Cargo.toml",
     "contracts:build": "bash packages/contracts/scripts/build.sh",
-    "contracts:check-bindings": "tsx scripts/check-bindings.ts"
+    "contracts:check-bindings": "tsx scripts/check-bindings.ts",
+    "verify:proof": "tsx scripts/verify-proof.ts"
   },
   "devDependencies": {
     "@shambashield/db": "workspace:*",
