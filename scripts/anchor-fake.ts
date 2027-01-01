@@ -68,7 +68,7 @@ const server = createServer(async (request, response) => {
       send(response, 200, { externalId, status: "pending" });
       return;
     }
-    const match = request.method === "GET" && request.url?.match(/^\/cashouts\/([^/]+)$/);
+    const match = request.method === "GET" ? request.url?.match(/^\/cashouts\/([^/]+)$/) : null;
     if (match?.[1]) {
       const externalId = decodeURIComponent(match[1]);
       const entry = ledger.get(externalId);
