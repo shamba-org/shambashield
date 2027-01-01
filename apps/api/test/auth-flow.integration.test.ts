@@ -279,4 +279,61 @@ describe("API invite login flow", () => {
       user: { userId, email: "ops@shambashield.test" },
     });
   });
+
+  it("disables demo login without DEMO_LOGIN_EMAIL and issues a valid session when configured", async () => {
+    const db = testHandle?.db;
+    if (!db) {
+      throw new Error("The integration test database handle is not ready.");
+    }
+
+    const disabled = buildApp({
+      logger: false,
+      db,
+      network: "testnet",
+      sessionSecret: SECRET,
+      verifier: createJwtVerifier(SECRET),
+    });
+    try {
+      await disabled.ready();
+      const response = await disabled.inject({ method: "POST", url: "/api/auth/demo" });
+      expect(response.statusCode).toBe(404);
+      expect(response.json()).toMatchObject({ error: { code: "DEMO_LOGIN_DISABLED" } });
+    } finally {
+      await disabled.close();
+    }
+
+    const demoEmail = "demo-agent@shambashield.test";
+    const configured = buildApp({
+      logger: false,
+      db,
+      network: "testnet",
+      sessionSecret: SECRET,
+      verifier: createJwtVerifier(SECRET),
+      demoLoginEmail: demoEmail.toUpperCase(),
+    });
+    try {
+      await configured.ready();
+      const response = await configured.inject({ method: "POST", url: "/api/auth/demo" });
+      expect(response.statusCode).toBe(200);
+      const body = response.json() as {
+        token: string;
+        user: { userId: string; email: string };
+        expiresAt: string;
+      };
+      expect(body.user).toStrictEqual({ userId, email: demoEmail });
+      expect(Number.isNaN(Date.parse(body.expiresAt))).toBe(false);
+
+      const verifier = createJwtVerifier(SECRET);
+      await expect(verifier.verify(body.token)).resolves.toStrictEqual(body.user);
+      const me = await configured.inject({
+        method: "GET",
+        url: "/api/auth/me",
+        headers: { authorization: `Bearer ${body.token}` },
+      });
+      expect(me.statusCode).toBe(200);
+      expect(me.json()).toStrictEqual({ user: body.user });
+    } finally {
+      await configured.close();
+    }
+  });
 });
