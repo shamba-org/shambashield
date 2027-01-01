@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import {
+  WEBHOOK_EVENTS_MAX_ROWS,
   cashoutRequests,
   claims,
   enrollments,
   farmers,
+  purgeExpiredWebhookEvents,
+  trimWebhookEvents,
   webhookEvents,
   type Database,
 } from "@shambashield/db";
@@ -50,10 +53,19 @@ export interface CashoutStore {
     provider: string,
     signatureHash: string,
     expiresAt: Date,
+    now?: Date,
   ): Promise<boolean>;
 }
 
-export function drizzleCashoutStore(db: Database): CashoutStore {
+export interface CashoutStoreOptions {
+  maxWebhookEvents?: number;
+}
+
+export function drizzleCashoutStore(
+  db: Database,
+  options: CashoutStoreOptions = {},
+): CashoutStore {
+  const maxWebhookEvents = options.maxWebhookEvents ?? WEBHOOK_EVENTS_MAX_ROWS;
   return {
     async loadCashoutClaim(claimId: string): Promise<CashoutClaim | null> {
       const rows = await db
@@ -164,7 +176,9 @@ export function drizzleCashoutStore(db: Database): CashoutStore {
       provider: string,
       signatureHash: string,
       expiresAt: Date,
+      now: Date = new Date(),
     ): Promise<boolean> {
+      await purgeExpiredWebhookEvents(db, now);
       const rows = await db
         .insert(webhookEvents)
         .values({ id: randomUUID(), provider, signatureHash, expiresAt })
@@ -172,6 +186,7 @@ export function drizzleCashoutStore(db: Database): CashoutStore {
           target: [webhookEvents.provider, webhookEvents.signatureHash],
         })
         .returning({ id: webhookEvents.id });
+      await trimWebhookEvents(db, maxWebhookEvents, rows[0]?.id);
       return rows.length > 0;
     },
   };

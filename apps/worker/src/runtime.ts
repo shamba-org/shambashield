@@ -25,6 +25,7 @@ export const WORKER_SCHEDULES: readonly ScheduleDefinition[] = [
   { name: JOB_NAMES.cashoutPoll, cron: "*/5 * * * *" },
   { name: JOB_NAMES.reconcile, cron: "0 * * * *", options: { missed: "once" } },
   { name: JOB_NAMES.alertUnresolved, cron: "15 * * * *", options: { missed: "once" } },
+  { name: JOB_NAMES.maintenance, cron: "*/15 * * * *", options: { missed: "once" } },
 ];
 
 const QUEUE_OPTIONS = {

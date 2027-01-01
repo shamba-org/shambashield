@@ -1,5 +1,13 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
-import { authCodes, loginAttempts, users, type Database } from "@shambashield/db";
+import {
+  LOGIN_ATTEMPTS_MAX_ROWS,
+  authCodes,
+  loginAttempts,
+  purgeExpiredLoginAttempts,
+  trimLoginAttempts,
+  users,
+  type Database,
+} from "@shambashield/db";
 import { SignJWT, jwtVerify } from "jose";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { ApiProblem } from "../lib/http.ts";
@@ -78,6 +86,7 @@ export function createDbLoginThrottle(
   maxAttempts = 10,
   windowMs = 10 * 60_000,
   now: () => number = Date.now,
+  maxRows: number = LOGIN_ATTEMPTS_MAX_ROWS,
 ): LoginThrottle {
   return createLoginThrottle(
     {
@@ -90,6 +99,7 @@ export function createDbLoginThrottle(
         return rows[0] ?? null;
       },
       async increment(key, at, resetAt) {
+        await purgeExpiredLoginAttempts(db, at);
         await db
           .insert(loginAttempts)
           .values({ key, count: 1, resetAt })
@@ -100,6 +110,7 @@ export function createDbLoginThrottle(
               resetAt: sql`CASE WHEN ${loginAttempts.resetAt} <= ${at} THEN ${resetAt} ELSE ${loginAttempts.resetAt} END`,
             },
           });
+        await trimLoginAttempts(db, maxRows, key);
       },
       async clear(key) {
         await db.delete(loginAttempts).where(eq(loginAttempts.key, key));
@@ -190,9 +201,6 @@ export async function loginWithCode(
   clientKey?: string,
 ): Promise<LoginResult> {
   const normalized = email.trim().toLowerCase();
-  const throttleKey = clientKey ? `${normalized}:${clientKey}` : normalized;
-  await throttle.check(throttleKey);
-
   const userRows = await db
     .select({
       id: users.id,
@@ -204,6 +212,15 @@ export async function loginWithCode(
     .where(eq(users.email, normalized))
     .limit(1);
   const user = userRows[0];
+  const client = clientKey?.trim().toLowerCase();
+  // Random emails share one caller-scoped bucket, so guessing addresses
+  // cannot create a new database row per address.
+  const throttleKey = client
+    ? user
+      ? `user:${client}:${normalized}`
+      : `unknown:${client}`
+    : `email:${normalized}`;
+  await throttle.check(throttleKey);
   if (user === undefined) {
     await throttle.recordFailure(throttleKey);
     throw new ApiProblem(401, "INVALID_CREDENTIALS", "Email or code is wrong.");

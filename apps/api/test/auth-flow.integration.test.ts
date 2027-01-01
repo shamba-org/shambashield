@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import {
   authCodes,
   createDb,
+  loginAttempts,
   seedFakeData,
   users,
   type DbHandle,
@@ -10,10 +11,14 @@ import {
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/build-app.ts";
 import type { SessionVerifier } from "../src/plugins/auth.ts";
-import { createJwtVerifier, hashInviteCode } from "../src/services/session.ts";
+import {
+  createDbLoginThrottle,
+  createJwtVerifier,
+  hashInviteCode,
+} from "../src/services/session.ts";
 
 const DEFAULT_DATABASE_URL =
   "postgres://shambashield:shambashield@localhost:5432/shambashield";
@@ -113,6 +118,10 @@ async function issueCode(email: string): Promise<string> {
 }
 
 describe("API invite login flow", () => {
+  beforeEach(async () => {
+    await testHandle?.db.delete(loginAttempts);
+  });
+
   it("issues, redeems, and retires a code", async () => {
     const server = requireApp();
     const email = "newbie@shambashield.test";
@@ -258,6 +267,50 @@ describe("API invite login flow", () => {
     });
     expect(blocked.statusCode).toBe(429);
     expect(blocked.json()).toMatchObject({ error: { code: "RATE_LIMITED" } });
+  });
+
+  it("stores unknown-email failures under one caller key, not one row per email", async () => {
+    const server = requireApp();
+    const db = testHandle?.db;
+    if (!db) {
+      throw new Error("The integration test database handle is not ready.");
+    }
+    const first = `random-${randomUUID()}@example.test`;
+    const second = `random-${randomUUID()}@example.test`;
+    for (const email of [first, second]) {
+      const attempt = await server.inject({
+        method: "POST",
+        url: "/api/auth/login",
+        payload: { email, code: "AAAAAAAAAAAA" },
+      });
+      expect(attempt.statusCode).toBe(401);
+    }
+    const rows = await db
+      .select({ key: loginAttempts.key, count: loginAttempts.count })
+      .from(loginAttempts);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.key.startsWith("unknown:")).toBe(true);
+    expect(rows[0]?.key).not.toContain(first);
+    expect(rows[0]?.key).not.toContain(second);
+    expect(rows[0]?.count).toBe(2);
+  });
+
+  it("caps throttle rows on write and removes expired rows", async () => {
+    const db = testHandle?.db;
+    if (!db) {
+      throw new Error("The integration test database handle is not ready.");
+    }
+    let nowMs = Date.parse("2027-01-01T12:00:00.000Z");
+    const throttle = createDbLoginThrottle(db, 10, 60_000, () => nowMs, 2);
+    await throttle.recordFailure("key-a");
+    await throttle.recordFailure("key-b");
+    await throttle.recordFailure("key-c");
+    expect(await db.select({ key: loginAttempts.key }).from(loginAttempts)).toHaveLength(2);
+
+    nowMs += 61_000;
+    await throttle.recordFailure("key-d");
+    const rows = await db.select({ key: loginAttempts.key }).from(loginAttempts);
+    expect(rows.map((row) => row.key)).toStrictEqual(["key-d"]);
   });
 
   it("gates invites on ops access and login on config", async () => {

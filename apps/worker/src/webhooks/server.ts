@@ -187,6 +187,7 @@ export function createAnchorWebhookHandler(
         adapter.provider,
         signatureHash,
         new Date(nowMs + 10 * 60_000),
+        new Date(nowMs),
       );
       if (!fresh) {
         sendJson(response, 401, { error: "REPLAYED_SIGNATURE" });
