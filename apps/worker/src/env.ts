@@ -33,6 +33,10 @@ const envSchema = z.object({
   ORACLE_SIGNER_2_KEY: optionalString,
   ORACLE_SIGNER_3_URL: optionalUrl,
   ORACLE_SIGNER_3_KEY: optionalString,
+  /** PII key ring. Shared with the API so the re-encryption job can rotate keys. */
+  PII_ENCRYPTION_KEY: optionalString,
+  PII_ENCRYPTION_KEYS: optionalString,
+  PII_ENCRYPTION_KEY_VERSION: optionalString,
   /** Anchor partner HTTP cash-out API. Set all four together, or leave all four blank. */
   ANCHOR_PROVIDER: optionalString,
   ANCHOR_BASE_URL: optionalUrl,

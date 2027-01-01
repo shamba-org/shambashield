@@ -69,7 +69,7 @@ docker run -d --name shambashield-worker \
 
 ## Startup and checks
 
-Start the worker after the database migrations succeed. On startup it registers all ten queues and schedules and then binds the HTTP listener. Check logs for `Worker started` and `Worker HTTP server listening`, then call:
+Start the worker after the database migrations succeed. On startup it registers all eleven queues and schedules and then binds the HTTP listener. Check logs for `Worker started` and `Worker HTTP server listening`, then call:
 
 ```bash
 curl -fsS http://127.0.0.1:3002/health

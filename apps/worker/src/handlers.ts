@@ -24,6 +24,7 @@ import { runClaimKeeper } from "./jobs/claim-keeper.ts";
 import { runFinalizeReady } from "./jobs/finalize-ready.ts";
 import { runMaintenance } from "./jobs/maintenance.ts";
 import { runOraclePropose } from "./jobs/oracle-propose.ts";
+import { runReencryptPii } from "./jobs/reencrypt-pii.ts";
 import { runReconcile } from "./jobs/reconcile.ts";
 import { runWeatherEvaluate } from "./jobs/weather-evaluate.ts";
 import type { AnchorAdapter } from "./payouts/anchor-adapter.ts";
@@ -431,6 +432,14 @@ export function buildJobHandlers(db: Database, env: WorkerEnv): JobHandlers {
 
   const maintenance: JobHandler = async () => runMaintenance(db, now());
 
+  const reencryptPii: JobHandler = async () => {
+    const result = await runReencryptPii(db);
+    return {
+      action: result.reencrypted > 0 ? "reencrypted" : "clean",
+      ...result,
+    };
+  };
+
   const alertUnresolved: JobHandler = async () => {
     requireContract(settings, "alert-unresolved");
     const keeperAddress = requireKeeperAddress(settings, "alert-unresolved");
@@ -454,5 +463,6 @@ export function buildJobHandlers(db: Database, env: WorkerEnv): JobHandlers {
     [JOB_NAMES.reconcile]: reconcile,
     [JOB_NAMES.alertUnresolved]: alertUnresolved,
     [JOB_NAMES.maintenance]: maintenance,
+    [JOB_NAMES.reencryptPii]: reencryptPii,
   } satisfies Record<JobName, JobHandler>;
 }

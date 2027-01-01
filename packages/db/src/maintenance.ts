@@ -1,17 +1,41 @@
-import { and, lte, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, lte, ne, sql } from "drizzle-orm";
 import type { Database } from "./client.ts";
+import { auditLog } from "./schema/audit.ts";
 import { loginAttempts } from "./schema/auth.ts";
 import { webhookEvents } from "./schema/webhooks.ts";
 
 /** Hard caps for public-facing throttle and webhook signature rows. */
 export const LOGIN_ATTEMPTS_MAX_ROWS = 5_000;
 export const WEBHOOK_EVENTS_MAX_ROWS = 5_000;
+/** Read access records keep a bounded history instead of growing forever. */
+export const READ_AUDIT_RETENTION_DAYS = 90;
+export const READ_AUDIT_ACTIONS = ["farmers.listed"] as const;
 
 function assertMaxRows(value: number, label: string): number {
   if (!Number.isInteger(value) || value < 0) {
     throw new RangeError(`${label} must be a non-negative integer.`);
   }
   return value;
+}
+
+/** Delete read access audit rows older than the retention window. */
+export async function purgeExpiredReadAuditLogs(
+  db: Database,
+  now: Date,
+  retentionDays: number = READ_AUDIT_RETENTION_DAYS,
+): Promise<number> {
+  const days = assertMaxRows(retentionDays, "read audit retention days");
+  const cutoff = new Date(now.getTime() - days * 24 * 60 * 60 * 1_000);
+  const removed = await db
+    .delete(auditLog)
+    .where(
+      and(
+        inArray(auditLog.action, [...READ_AUDIT_ACTIONS]),
+        lte(auditLog.createdAt, cutoff),
+      ),
+    )
+    .returning({ id: auditLog.id });
+  return removed.length;
 }
 
 /** Delete login throttle rows whose window has expired. */
@@ -89,11 +113,13 @@ export interface CleanupResult {
   trimmedLoginAttempts: number;
   expiredWebhookEvents: number;
   trimmedWebhookEvents: number;
+  expiredReadAuditLogs: number;
 }
 
 export interface CleanupOptions {
   loginAttemptsMaxRows?: number;
   webhookEventsMaxRows?: number;
+  readAuditRetentionDays?: number;
 }
 
 /** Scheduled cleanup for expired rows and any excess above the hard caps. */
@@ -112,10 +138,16 @@ export async function cleanupAuthAndWebhookRows(
     db,
     options.webhookEventsMaxRows ?? WEBHOOK_EVENTS_MAX_ROWS,
   );
+  const expiredReadAuditLogs = await purgeExpiredReadAuditLogs(
+    db,
+    now,
+    options.readAuditRetentionDays ?? READ_AUDIT_RETENTION_DAYS,
+  );
   return {
     expiredLoginAttempts,
     trimmedLoginAttempts,
     expiredWebhookEvents,
     trimmedWebhookEvents,
+    expiredReadAuditLogs,
   };
 }

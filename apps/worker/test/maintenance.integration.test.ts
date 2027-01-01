@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import {
+  auditLog,
   cleanupAuthAndWebhookRows,
   createDb,
   loginAttempts,
@@ -69,6 +70,7 @@ beforeEach(async () => {
   const db = requireDb();
   await db.delete(loginAttempts);
   await db.delete(webhookEvents);
+  await db.delete(auditLog);
 });
 
 describe("auth and webhook maintenance", () => {
@@ -109,6 +111,44 @@ describe("auth and webhook maintenance", () => {
       },
     ]);
 
+    const oldRead = new Date(now.getTime() - 100 * 24 * 60 * 60 * 1_000);
+    const recentRead = new Date(now.getTime() - 24 * 60 * 60 * 1_000);
+    await db.insert(auditLog).values([
+      {
+        id: randomUUID(),
+        actorType: "user",
+        actorId: "reader-old",
+        orgId: null,
+        action: "farmers.listed",
+        entityType: "organization",
+        entityId: "org-1",
+        metadata: {},
+        createdAt: oldRead,
+      },
+      {
+        id: randomUUID(),
+        actorType: "user",
+        actorId: "reader-new",
+        orgId: null,
+        action: "farmers.listed",
+        entityType: "organization",
+        entityId: "org-1",
+        metadata: {},
+        createdAt: recentRead,
+      },
+      {
+        id: randomUUID(),
+        actorType: "system",
+        actorId: null,
+        orgId: null,
+        action: "farmers.created",
+        entityType: "farmer",
+        entityId: "farmer-old",
+        metadata: {},
+        createdAt: oldRead,
+      },
+    ]);
+
     const result = await cleanupAuthAndWebhookRows(db, now, {
       loginAttemptsMaxRows: 2,
       webhookEventsMaxRows: 2,
@@ -118,6 +158,7 @@ describe("auth and webhook maintenance", () => {
       trimmedLoginAttempts: 1,
       expiredWebhookEvents: 1,
       trimmedWebhookEvents: 1,
+      expiredReadAuditLogs: 1,
     });
 
     const attempts = await db.select({ key: loginAttempts.key }).from(loginAttempts);
@@ -126,6 +167,13 @@ describe("auth and webhook maintenance", () => {
       .select({ hash: webhookEvents.signatureHash })
       .from(webhookEvents);
     expect(events.map((row) => row.hash).sort()).toStrictEqual(["middle", "newest"]);
+    const audits = await db
+      .select({ action: auditLog.action, actorId: auditLog.actorId })
+      .from(auditLog);
+    expect(audits).toStrictEqual([
+      { action: "farmers.listed", actorId: "reader-new" },
+      { action: "farmers.created", actorId: null },
+    ]);
   });
 
   it("cleans expired webhook signatures on write, caps rows, and rejects newest replay", async () => {

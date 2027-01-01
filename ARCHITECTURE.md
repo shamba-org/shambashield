@@ -363,8 +363,9 @@ Event topics use a `(event_name, EVENT_VERSION)` tuple with `EVENT_VERSION = 1`.
 
 ### 6.4 PII and encryption
 
-- `full_name_enc` and `phone_enc` use application-layer encryption with a KMS-held data key.
+- `full_name_enc` and `phone_enc` use application-layer encryption with a key ring held in a secret manager. The worker's hourly `reencrypt-pii` job moves old key versions to the active version in idempotent batches.
 - `phone_hash` uses a keyed hash for duplicate detection only. Do not use plain SHA-256 on phone numbers.
+- Read access audit rows (`farmers.listed`) keep 90 days of history; maintenance deletes older rows. Write audit records stay append-only.
 - Logs never include names, phone numbers, full payout addresses, or signed transactions.
 - API responses show masked phone numbers by default. Full values need an explicit permission.
 - CSV uploads are parsed as data only. Do not execute formulas or render untrusted content as HTML.
