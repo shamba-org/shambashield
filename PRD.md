@@ -1,8 +1,8 @@
 # ShambaShield Product Requirements Document
 
-**Status:** Draft v0.1. Product requirements. The shared Merkle helpers, fixed vectors, and `CoverPool` contract logic are implemented and tested locally. A local cooperative slice implements fake farmer CSV import, draft batch creation, Merkle payout preview, and API/web screens. Chain submission, worker jobs, auth, and payouts are still pending. No contract is deployed or audited. No payout is confirmed.
+**Status:** Draft v0.1. Product requirements. Shared Merkle helpers, fixed vectors, `CoverPool` contract logic, API, worker jobs, auth, wallet signing, and web screens are implemented and tested locally. `CoverPool` is deployed and initialized on Testnet as the Phase 0 proof deployment at `CB5PUJRJ7SHLA3HU5UI6K3G2CRS62EY6HSRYYIFT4BUKYIG7PV2WJQ4Z`, with two proof batches registered. The live proof is in progress; see `docs/phase-0-proof.md`. The contract is not audited. Mainnet is not deployed. No payout is confirmed yet.
 **Product name:** ShambaShield (working name).  
-**Last updated:** 2026-12-30.
+**Last updated:** 2027-01-01.
 
 ## 1. Summary
 

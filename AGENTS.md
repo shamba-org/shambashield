@@ -14,7 +14,7 @@ If two documents conflict, stop and ask. Do not pick one silently.
 
 ## 2. Current state
 
-The repository has its first contract slice and a local cooperative slice. Shared Merkle helpers, fixed vectors, and `CoverPool` contract logic are implemented and tested locally with native Rust tests. The Drizzle migration, local migration and seed commands, API farmer CSV import, local draft batch creation, Merkle payout preview, and web farmers/batches screens are implemented. Batch creation stays local and draft-only: no batch is active on Testnet, no claim is created, and no payout is confirmed. Worker jobs, chain submission, transaction builders, auth, and wallet signing are still scaffolded. No contract is deployed, wasm-built in CI, or audited. Do not describe a stub as working. Do not add a new package or service without a clear need.
+The repository has a local cooperative slice and a Phase 0 Testnet proof deployment. Shared Merkle helpers, fixed vectors, and `CoverPool` contract logic are implemented and tested. The Drizzle migration, local migration and seed commands, API farmer CSV import, draft batch creation, Merkle payout preview, wallet-signed chain preparation, auth, worker jobs, and web screens are implemented. `CoverPool` is deployed and initialized on Testnet at `CB5PUJRJ7SHLA3HU5UI6K3G2CRS62EY6HSRYYIFT4BUKYIG7PV2WJQ4Z`, and two proof batches are registered through the API. The live proof is in progress; see `docs/phase-0-proof.md`. Mainnet is not deployed, the contract is not audited, and no payout is confirmed yet. Do not describe a stub or an unconfirmed step as working. Do not add a new package or service without a clear need.
 
 ## 3. Hard rules
 
