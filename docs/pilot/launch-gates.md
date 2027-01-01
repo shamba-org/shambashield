@@ -4,7 +4,7 @@
 
 | Gate | State | Evidence or next action |
 | --- | --- | --- |
-| Read-only public demo account | Code ready; deploy pending | `users.read_only` (migration `0004`), JWT verifier, `READ_ONLY_SESSION` on mutating routes, `/auth/me` exposes `readOnly`, and web hides write controls. Demo login refuses non-read-only users. |
+| Read-only public demo account | Live verified | `users.read_only` (migration `0004`) applied; production API returns `readOnly: true` for demo login and 403 `READ_ONLY_SESSION` for mutating routes; web hides write controls and labels the demo read-only. |
 | Single Testnet admin key replaced by multisig | Open | The live Testnet demo still uses one key for admin, capital, pause, and risk. Create independent 2-of-3 admin signers and distinct capital provider, pause guardian, and risk challenger addresses. Do not rotate the live key without custody approval. |
 | Role separation before Mainnet | Open | Verify distinct addresses in the deployment record and on chain. Refuse a Mainnet deployment record that reuses one address across roles. |
 | Atomic deploy plus initialize | Open | `deploy-testnet.sh` still sends deploy and initialize as two transactions. An atomic `__constructor` change needs Rust toolchain rebuild, contract tests, binding regeneration, and Testnet rehearsal before use. Current script is resumable with `SKIP_DEPLOY_CONTRACT_ID` if initialize fails. |
