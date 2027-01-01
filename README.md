@@ -191,7 +191,6 @@ Copy `.env.example` to `.env` and fill the blank values. Never commit `.env`. Re
 
 ## What is not built yet
 
-- A recorded deploy transaction hash for the Testnet proof deployment. The record has the initialize transaction hash, but `deploy_tx_hash` is null.
 - Independent contract audit.
 - A complete live Testnet proof run on the deployed contract, with confirmed payouts.
 - A signed anchor partner and a tested live anchor endpoint on Testnet. The cash-out adapter is implemented, and a fake anchor partner exists for the proof, but no real anchor partner is connected yet.

@@ -10,7 +10,7 @@
   "contract_id": "CB5PUJRJ7SHLA3HU5UI6K3G2CRS62EY6HSRYYIFT4BUKYIG7PV2WJQ4Z",
   "wasm_hash": "316bc1fc072790c6e562552ba9ff79011b724b5077033d2b3d3abe8250af77fb",
   "usdc_sac_address": "CB4KQJX2VR6CWE4AMW5DQGNW7SKHOLQN7ZP6S2RN5Y3QRPV3ITNSKQGJ",
-  "deploy_tx_hash": null,
+  "deploy_tx_hash": "a68372282e9dcde0d30746b9603a56907899168aeff55ce80f57bbdb8e8e0492",
   "deployed_at": "2027-01-01T01:11:30Z",
   "notes": "Testnet proof deployment. Initialize tx: 34ee447de886546a791d3a3fafada02ae496af7716151d3dc591df77820a3362. No independent audit yet; test funds only.",
   "roles": {
