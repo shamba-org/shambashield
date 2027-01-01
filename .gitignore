@@ -33,3 +33,6 @@ packages/contracts/target/
 .vscode/
 tmp/
 .tmp/
+
+# Local proof-run wallets and CSVs (Testnet-only secrets)
+proof-local/
