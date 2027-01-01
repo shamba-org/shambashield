@@ -100,6 +100,7 @@ Nothing in this repository moves real money yet. The local demo flow creates dra
 corepack enable
 pnpm install --frozen-lockfile
 cp .env.example .env
+# Edit .env and set AUTH_SESSION_SECRET before continuing (see below).
 docker compose up -d postgres
 pnpm --filter @shambashield/db db:migrate
 pnpm --filter @shambashield/db db:seed
@@ -133,6 +134,38 @@ pnpm --filter @shambashield/worker dev
 The worker starts all nine job queues and schedules them: weather and oracle proposal every 5 minutes, chain sync every 10 seconds, finalize and claim keeper every minute, cash-out submit and poll every 5 minutes, reconcile at minute 0 each hour, and unresolved alerts at minute 15 each hour. Jobs that need keeper, signer, contract, or anchor settings fail with a clear error until those values are set. Cash-out jobs call the configured anchor partner over HTTP. Set `ANCHOR_PROVIDER`, `ANCHOR_BASE_URL`, `ANCHOR_API_KEY`, and `ANCHOR_WEBHOOK_SECRET` together. The adapter refuses Mainnet. It requires HTTPS, except plain HTTP on a loopback host for local use. It calls `POST {baseUrl}/cashouts` and `GET {baseUrl}/cashouts/{externalId}`, sends `Authorization: Bearer {apiKey}` and `Idempotency-Key: cashout:{claimId}`, and expects `{ externalId, status }`. Webhook checks use HMAC-SHA256 over `{timestamp}.{rawBody}` and reject timestamps older than 5 minutes or replayed signatures. See [docs/anchor-webhook.md](docs/anchor-webhook.md) for the partner webhook contract.
 
 When all four `ANCHOR_*` values are set, the worker also starts a small HTTP listener on `WORKER_HTTP_HOST:WORKER_HTTP_PORT` (default `127.0.0.1:3002`). It serves `POST /webhooks/anchor`. The partner sends the `x-anchor-signature` and `x-anchor-timestamp` headers and a JSON body `{ claimId, externalId, status }`. The worker checks the signature, matches the stored `externalId`, and updates the cash-out status to `pending`, `paid`, `failed`, or `reversed`. A terminal status cannot move back to an earlier status, and `paid` can only move to `reversed`. Unknown claims return 404, mismatched IDs and status conflicts return 409, bad signatures return 401, and bad payloads return 400. The listener refuses Mainnet.
+
+### Run the Phase 0 proof helpers
+
+These scripts support the Testnet proof and local testing. They are test tools only. They do not use real money. Never use production keys.
+
+- `scripts/oracle-signer-local.ts` is a local test oracle signer. It holds one Ed25519 seed in memory and serves `GET /health` and `POST /sign`. Start three instances with distinct `ORACLE_LOCAL_SEED` values (64 hex characters) and distinct ports (default `4101`). The printed signer public key is the matching `ORACLE_SIGNER_n_KEY`, and the local URL is `ORACLE_SIGNER_n_URL`:
+
+  ```bash
+  ORACLE_LOCAL_SEED=<64-hex-test-seed> PORT=4101 pnpm exec tsx scripts/oracle-signer-local.ts
+  ```
+
+- `scripts/anchor-fake.ts` is a fake anchor partner. It needs `ANCHOR_FAKE_API_KEY` and optional `PORT` (default `4110`). It rejects Mainnet. Use its URL and key in the worker's `ANCHOR_BASE_URL` and `ANCHOR_API_KEY`, set `ANCHOR_PROVIDER=fake`, and set a test `ANCHOR_WEBHOOK_SECRET` so all four anchor settings are present. The fake anchor returns `pending` first and `paid` on the second status check:
+
+  ```bash
+  ANCHOR_FAKE_API_KEY=<test-key> PORT=4110 pnpm exec tsx scripts/anchor-fake.ts
+  ```
+
+- `scripts/smoke-testnet.ts` is a read-only check. It reads the pool configuration from Testnet and compares it with `packages/contracts/deployments/testnet.json`. It needs `COVER_POOL_CONTRACT_ID` and `USDC_SAC_ADDRESS`:
+
+  ```bash
+  COVER_POOL_CONTRACT_ID=CB5PUJRJ7SHLA3HU5UI6K3G2CRS62EY6HSRYYIFT4BUKYIG7PV2WJQ4Z \
+  USDC_SAC_ADDRESS=CB4KQJX2VR6CWE4AMW5DQGNW7SKHOLQN7ZP6S2RN5Y3QRPV3ITNSKQGJ \
+  pnpm exec tsx scripts/smoke-testnet.ts
+  ```
+
+- `scripts/chain-backfill.ts` replays contract events into a fresh local database. It needs `START_LEDGER` and reads `DATABASE_URL`, `STELLAR_RPC_URL`, and `COVER_POOL_CONTRACT_ID` from the environment or the repo-root `.env`. Start at or before the first contract event. For the current proof contract, `START_LEDGER=6548445` works:
+
+  ```bash
+  START_LEDGER=6548445 pnpm exec tsx scripts/chain-backfill.ts
+  ```
+
+The proof record is in [docs/phase-0-proof.md](docs/phase-0-proof.md).
 
 ### Run checks
 
@@ -214,6 +247,7 @@ Copy `.env.example` to `.env` and fill the blank values. Never commit `.env`. Re
 - [project_structure.md](project_structure.md): folder layout and module boundaries.
 - [AGENTS.md](AGENTS.md): rules for coding agents.
 - [CLAUDE.md](CLAUDE.md): Claude-specific rules.
+- [docs/phase-0-proof.md](docs/phase-0-proof.md): Phase 0 Testnet proof record with deployment facts and live transactions.
 - [docs/anchor-webhook.md](docs/anchor-webhook.md): anchor partner webhook contract for local and Testnet.
 
 ## Security and license
