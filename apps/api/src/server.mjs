@@ -2261,6 +2261,13 @@ var authRoutes = async (app2, options) => {
     const result = await loginWithCode(db, body.email, body.code, secret, throttle);
     return reply.code(200).send(result);
   });
+  app2.get("/auth/demo", async () => {
+    throw new ApiProblem(
+      405,
+      "METHOD_NOT_ALLOWED",
+      "Demo login requires POST /api/auth/demo. Use the demo button at https://shambashield.vercel.app/sign-in."
+    );
+  });
   app2.post("/auth/demo", async (_request, reply) => {
     const db = requireDb(options.db);
     const secret = options.sessionSecret;
@@ -4206,7 +4213,7 @@ function buildApp(options = {}) {
   if (network === "mainnet") {
     throw new Error("This local slice supports Stellar Testnet only.");
   }
-  const app2 = Fastify({ logger: options.logger ?? true });
+  const app2 = Fastify({ logger: options.logger ?? true, ignoreTrailingSlash: true });
   registerErrorHandlers(app2);
   registerSecurityHeaders(app2);
   registerAuth(app2, { verifier: options.verifier });

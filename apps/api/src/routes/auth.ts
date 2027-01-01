@@ -38,6 +38,14 @@ export const authRoutes: FastifyPluginAsync<ApiRouteOptions> = async (app, optio
     return reply.code(200).send(result);
   });
 
+  app.get("/auth/demo", async () => {
+    throw new ApiProblem(
+      405,
+      "METHOD_NOT_ALLOWED",
+      "Demo login requires POST /api/auth/demo. Use the demo button at https://shambashield.vercel.app/sign-in.",
+    );
+  });
+
   app.post("/auth/demo", async (_request, reply) => {
     const db = requireDb(options.db);
     const secret = options.sessionSecret;

@@ -44,7 +44,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   if (network === "mainnet") {
     throw new Error("This local slice supports Stellar Testnet only.");
   }
-  const app = Fastify({ logger: options.logger ?? true });
+  const app = Fastify({ logger: options.logger ?? true, ignoreTrailingSlash: true });
   registerErrorHandlers(app);
   registerSecurityHeaders(app);
   registerAuth(app, { verifier: options.verifier });
