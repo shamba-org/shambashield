@@ -79,93 +79,101 @@ export default async function OpsReconciliationPage() {
         </Link>
       </div>
 
-      <section className="nb-panel overflow-hidden">
-        <div className="border-b-[3px] border-ink bg-paper px-5 py-4">
-          <h2 className="font-display text-2xl leading-none">Snapshots</h2>
-        </div>
-        {data.snapshots.length === 0 ? (
-          <p className="p-5 text-sm text-muted">No snapshots yet.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="nb-table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Chain balance</th>
-                  <th>Chain reserved</th>
-                  <th>DB paid</th>
-                  <th>DB pending</th>
-                  <th>Difference</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.snapshots.map((row) => (
-                  <tr key={row.date}>
-                    <td className="font-mono text-xs">{row.date}</td>
-                    <td>{formatUsdcAmount(BigInt(row.chainBalance))}</td>
-                    <td>{formatUsdcAmount(BigInt(row.chainReserved))}</td>
-                    <td>{formatUsdcAmount(BigInt(row.dbPaid))}</td>
-                    <td>{formatUsdcAmount(BigInt(row.dbPending))}</td>
-                    <td className="font-mono text-xs">{row.difference}</td>
-                    <td>
-                      <span
-                        className={`nb-stamp ${
-                          row.status === "matched"
-                            ? "bg-green text-paper-light"
-                            : "bg-red text-paper-light"
-                        }`}
-                      >
-                        {row.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      {data.snapshots.length === 0 && data.alerts.length === 0 ? (
+        <section className="nb-panel p-5">
+          <p className="text-sm text-muted">No snapshots or alerts yet.</p>
+        </section>
+      ) : (
+        <>
+          <section className="nb-panel overflow-hidden">
+            <div className="border-b-[3px] border-ink bg-paper px-5 py-3">
+              <h2 className="font-display text-2xl leading-none">Snapshots</h2>
+            </div>
+            {data.snapshots.length === 0 ? (
+              <p className="p-5 text-sm text-muted">No snapshots yet.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="nb-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Chain balance</th>
+                      <th>Chain reserved</th>
+                      <th>DB paid</th>
+                      <th>DB pending</th>
+                      <th>Difference</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.snapshots.map((row) => (
+                      <tr key={row.date}>
+                        <td className="font-mono text-xs">{row.date}</td>
+                        <td>{formatUsdcAmount(BigInt(row.chainBalance))}</td>
+                        <td>{formatUsdcAmount(BigInt(row.chainReserved))}</td>
+                        <td>{formatUsdcAmount(BigInt(row.dbPaid))}</td>
+                        <td>{formatUsdcAmount(BigInt(row.dbPending))}</td>
+                        <td className="font-mono text-xs">{row.difference}</td>
+                        <td>
+                          <span
+                            className={`nb-stamp ${
+                              row.status === "matched"
+                                ? "bg-green text-paper-light"
+                                : "bg-red text-paper-light"
+                            }`}
+                          >
+                            {row.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
 
-      <section className="nb-panel overflow-hidden">
-        <div className="border-b-[3px] border-ink bg-paper px-5 py-4">
-          <h2 className="font-display text-2xl leading-none">Recent alerts</h2>
-        </div>
-        {data.alerts.length === 0 ? (
-          <p className="p-5 text-sm text-muted">No alerts sent.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="nb-table">
-              <thead>
-                <tr>
-                  <th>Code</th>
-                  <th>Severity</th>
-                  <th>Entity</th>
-                  <th>Sent at</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.alerts.map((alert, index) => (
-                  <tr key={`${alert.code}-${alert.sentAt}-${index}`}>
-                    <td className="font-mono text-xs">{alert.code}</td>
-                    <td>
-                      <span
-                        className={`nb-stamp ${SEVERITY_TONES[alert.severity] ?? "bg-paper text-ink"}`}
-                      >
-                        {alert.severity}
-                      </span>
-                    </td>
-                    <td className="font-mono text-xs" title={alert.entityId ?? ""}>
-                      {alert.entityId === null ? "-" : shortHash(alert.entityId)}
-                    </td>
-                    <td className="text-xs">{formatDateTime(alert.sentAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+          <section className="nb-panel overflow-hidden">
+            <div className="border-b-[3px] border-ink bg-paper px-5 py-3">
+              <h2 className="font-display text-2xl leading-none">Recent alerts</h2>
+            </div>
+            {data.alerts.length === 0 ? (
+              <p className="p-5 text-sm text-muted">No alerts sent.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="nb-table">
+                  <thead>
+                    <tr>
+                      <th>Code</th>
+                      <th>Severity</th>
+                      <th>Entity</th>
+                      <th>Sent at</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.alerts.map((alert, index) => (
+                      <tr key={`${alert.code}-${alert.sentAt}-${index}`}>
+                        <td className="font-mono text-xs">{alert.code}</td>
+                        <td>
+                          <span
+                            className={`nb-stamp ${SEVERITY_TONES[alert.severity] ?? "bg-paper text-ink"}`}
+                          >
+                            {alert.severity}
+                          </span>
+                        </td>
+                        <td className="font-mono text-xs" title={alert.entityId ?? ""}>
+                          {alert.entityId === null ? "-" : shortHash(alert.entityId)}
+                        </td>
+                        <td className="text-xs">{formatDateTime(alert.sentAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
+      )}
     </div>
   );
 }

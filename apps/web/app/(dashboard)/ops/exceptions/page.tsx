@@ -92,7 +92,7 @@ export default async function OpsExceptionsPage() {
         </Link>
       </div>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <QueueCard label="Pending claims" value={health.queues.pendingClaims} alert={false} />
         <QueueCard
           label="Failed claims"
@@ -105,17 +105,34 @@ export default async function OpsExceptionsPage() {
           alert={false}
         />
         <QueueCard
-          label="Open exceptions"
+          label="Enrollment exceptions"
           value={health.queues.openExceptions}
           alert={health.queues.openExceptions > 0}
         />
-        <QueueCard label="Active batches" value={health.queues.openBatches} alert={false} />
       </section>
 
       <section className="nb-panel p-5 sm:p-6">
-        <h2 className="font-display text-2xl leading-none">Pool and sync</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-2xl leading-none">Pool health</h2>
+          {health.chain.configured ? (
+            <div className="flex flex-wrap gap-2">
+              <span
+                className={`nb-stamp ${
+                  health.chain.usdcFrozen
+                    ? "bg-red text-paper-light"
+                    : "bg-green text-paper-light"
+                }`}
+              >
+                USDC {health.chain.usdcFrozen ? "frozen" : "live"}
+              </span>
+              {health.chain.enrollmentPaused ? (
+                <span className="nb-stamp bg-yellow text-ink">enrollment paused</span>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
         {health.chain.configured ? (
-          <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-3">
+          <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-3">
             <div className="nb-kv">
               <dt>Pool balance</dt>
               <dd>{formatUsdcAmount(BigInt(health.chain.poolBalance ?? "0"))}</dd>
@@ -136,23 +153,6 @@ export default async function OpsExceptionsPage() {
               <dt>Open proposals</dt>
               <dd>{health.chain.openProposals ?? "-"}</dd>
             </div>
-            <div className="nb-kv">
-              <dt>Flags</dt>
-              <dd className="flex flex-wrap gap-2">
-                <span
-                  className={`nb-stamp ${
-                    health.chain.usdcFrozen
-                      ? "bg-red text-paper-light"
-                      : "bg-green text-paper-light"
-                  }`}
-                >
-                  USDC {health.chain.usdcFrozen ? "frozen" : "live"}
-                </span>
-                {health.chain.enrollmentPaused ? (
-                  <span className="nb-stamp bg-yellow text-ink">enrollment paused</span>
-                ) : null}
-              </dd>
-            </div>
           </dl>
         ) : (
           <p className="mt-3 text-sm text-muted">
@@ -160,14 +160,14 @@ export default async function OpsExceptionsPage() {
             unavailable.
           </p>
         )}
-        <div className="mt-5 border-t-2 border-ink pt-4 text-sm">
-          <p className="font-mono text-xs text-muted">Chain sync cursor</p>
-          <p className="mt-1 font-semibold">
+        <p className="mt-5 border-t-2 border-ink pt-4 text-sm">
+          <span className="font-mono text-xs text-muted">Chain sync: </span>
+          <span className="font-semibold">
             {health.sync === null
-              ? "No sync has run yet."
-              : `Ledger ${health.sync.lastLedger}. Updated ${health.sync.updatedAt === null ? "never" : formatDateTime(health.sync.updatedAt)}.`}
-          </p>
-        </div>
+              ? "no sync yet."
+              : `ledger ${health.sync.lastLedger}, updated ${health.sync.updatedAt === null ? "never" : formatDateTime(health.sync.updatedAt)}.`}
+          </span>
+        </p>
       </section>
 
       <section className="nb-panel overflow-hidden">
