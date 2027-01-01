@@ -92,6 +92,7 @@ Nothing in this repository moves real money yet. The local demo flow creates dra
 - Deploy tx `74507f74efe1653d0f385682172a805c7a39d19b18bef1403f9cfbe14553853e`; init tx `e10ab3f8fcb60b885e0a63a3bce852a3e33c003218b78f8b744884aba71cf20a`; funding tx `77b00ed4a08c50c85b876cedbd4916c408522beabecca7d6a4ae36b620490cc7`; cooperative registration tx `8b25bf61e029fbf7537dbfedae459af927c4c5ee1c0c2243698cd9260d496363`
 - Drought batch (on-chain ID 1, triggered): register tx `0b202f20adb7aad7d02a8bd4a452ea5a015303c0c2edebd55dac8adfc0642303`; proposal tx `14ceea853c71a31e17edc60db8fcdb36a0c50116c10bbd95b063d444cffbde45`; finalize tx `5ae149d0b3f3378f1bf3e18758e35d0607ba6911865c5293531d12a41953cf84`
 - Normal batch (on-chain ID 2, expired): register tx `86aedbb9c518b03e4388a5f29f9ac325f468d51dcd0b2e0a9459df5980c8d6a2`; proposal tx `8176f9f237c89e4ed1d636e5705c235e8e69695a54244b14d01a0a47a5a01ece`; finalize tx `383bf15575596418b61b942e10bcaa870b8b36e4172426a71fc1b02ad37ab232`
+- Admin: 2-of-3 Stellar multisig account `GAY3DGGQCYSURL5IALOZ6W5AGZUXZDMO3QXP4L6V7L5Q4VN26QG4LR6W` with thresholds 2/2/2; setup tx `88a967b1b39d12b815ac37ba37d15c2c2b44f8c32f474e8a297bc7d737353043`.
 - Confirmed claims: 5, all 10 SHUSD each. Full transaction list and reconciliation totals are in [docs/phase-0-proof.md](docs/phase-0-proof.md).
 
 ## How to run
@@ -235,6 +236,8 @@ Copy `.env.example` to `.env` and fill the blank values. Never commit `.env`. Re
 
 - Independent contract audit.
 - A real anchor partner and live mobile-money cash-out on Testnet. The Phase 0 proof used synthetic weather snapshots, test-only keys, and a fake anchor; it shows the contract, worker, and cash-out adapter flow, not a real partner integration.
+- A live Testnet run of challenge, dispute, and admin-resolve paths, bad oracle signatures, or too-few signer failures. These paths have automated contract and worker tests, but the live proof ran only trigger and expiry batches.
+- Real farmer wallet onboarding and trustline setup. The live proof used funded Testnet accounts with SHUSD trustlines; failed claim retries have automated API tests.
 - Mainnet deployment. Mainnet stays undeployed until after the audit and pilot sign-off.
 - Production hosting configuration and production auth hardening, such as email magic links and a shared login throttle.
 

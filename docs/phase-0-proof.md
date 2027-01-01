@@ -17,7 +17,8 @@ partner. No Mainnet transaction is part of this proof.
 | SHUSD issuer | `GBJWPMUIMPGXYBW3SNFXIGHXAUJAAW55EDS7K6JG3WHKBU5VYRATO4QL` |
 | Pool funding | 500,000 SHUSD, tx `77b00ed4a08c50c85b876cedbd4916c408522beabecca7d6a4ae36b620490cc7` |
 | Cooperative registration | `GB6SYT4ZZ5CZUYYI2RFKYBDQ2WV5LXFJD7LIZBBXGCN4EOWTJUSKZ4OI`, org ref `fe78f9d7a32cb60845657e495bdcf58db588d89f0309ee509a28d52e82e06f1b`, tx `8b25bf61e029fbf7537dbfedae459af927c4c5ee1c0c2243698cd9260d496363` |
-| Admin | `GAY3DGGQCYSURL5IALOZ6W5AGZUXZDMO3QXP4L6V7L5Q4VN26QG4LR6W` |
+| Admin | `GAY3DGGQCYSURL5IALOZ6W5AGZUXZDMO3QXP4L6V7L5Q4VN26QG4LR6W` (2-of-3 multisig account; thresholds low/med/high = 2/2/2) |
+| Admin signers | `GAY3DGGQCYSURL5IALOZ6W5AGZUXZDMO3QXP4L6V7L5Q4VN26QG4LR6W`, `GAYCO6VV5INIQAZNVUPD4L3P75P6ANCCMDMN2BRMUIZ5NR3VYXKFFOO5`, `GC7UWD3HB5AHTEHZ2HKPQYM3VKUMW3ZJFRJWHF2JAP72BETWVY4ZPQWU` (setup tx `88a967b1b39d12b815ac37ba37d15c2c2b44f8c32f474e8a297bc7d737353043`) |
 | Capital provider | `GBJWPMUIMPGXYBW3SNFXIGHXAUJAAW55EDS7K6JG3WHKBU5VYRATO4QL` |
 | Pause guardian | `GCI5QUWOSHYRT3GBJCTKQ6LULVCKGEW5IFDYE36DUV3AQLBXIGE6W4EA` |
 | Risk challenger | `GCHRNQLESHF7SEDAEHB2RFDBYBDI5MXCIIASFS5P6ENN5IIMWQUZVZT5` |
@@ -30,8 +31,9 @@ partner. No Mainnet transaction is part of this proof.
 The full record lives in `packages/contracts/deployments/testnet.json`.
 Secrets stay in the local Stellar identity store and hidden test seed files
 (`shamba-admin`, `shamba-capital`, `shamba-guardian`, `shamba-risk`,
-`shamba-keeper`, `shamba-coop`, and three local oracle seeds); only public
-keys are recorded here. All keys and assets are Testnet-only.
+`shamba-keeper`, `shamba-coop`, three local oracle seeds, and the two extra
+admin signer seeds); only public keys are recorded here. All keys and assets
+are Testnet-only.
 
 ## Proof batches
 
@@ -88,7 +90,8 @@ Recorded by the reconcile job for 2027-01-01:
 
 The normal batch expired, so its 5 enrollments paid nothing. The 5 drought
 claims each paid 10 SHUSD, for 50 SHUSD total. All 5 fake-anchor cash-outs
-reported `paid`.
+reported `paid`. A final recheck reran the reconcile job and queried the fake
+anchor for all five external IDs; all matched.
 
 ## Notes
 
@@ -104,9 +107,22 @@ reported `paid`.
   `CHIRPS-2.0` tag.
 - A manual keeper run and the worker's scheduled keeper run overlapped
   during claims. A late failure write overwrote one already-confirmed claim
-  row in the database. Replaying the five `claim_paid` chain events
-  repaired the row before reconciliation; the claim store still needs a
-  guard against overlapping keeper runs.
+  row in the database. Replaying the five `claim_paid` chain events repaired
+  the row before reconciliation. The claim store now refuses late
+  `saveClaimSubmitted` and `recordClaimFailure` writes on confirmed claims,
+  and marks only enrolled rows as exceptions. Regression test:
+  `apps/worker/test/claim-store.integration.test.ts`.
+- The admin account is now a 2-of-3 Stellar multisig account. Contract admin
+  calls check the account's medium threshold (2), so they need two of the
+  three signer keys. The setup tx is listed in the deployment table. The
+  contract already used this account as admin, so no redeploy was needed.
+- The live proof exercised the trigger and expiry paths and payouts. The
+  challenge, dispute, and admin-resolve paths, bad oracle signatures, and
+  insufficient signer failures are covered by contract and worker tests, not
+  by a live Testnet run.
+- Test wallets were funded Testnet accounts with SHUSD trustlines. Real
+  farmer wallet onboarding was not part of the live proof. Failed claim
+  retries have automated API tests.
 - The local oracle signer URL must include `/sign`; the worker posts the
   signature request directly to `ORACLE_SIGNER_n_URL`.
 - Testnet RPC was intermittently flaky during the proof; steps were

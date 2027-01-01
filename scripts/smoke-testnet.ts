@@ -12,10 +12,12 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Horizon } from "@stellar/stellar-sdk";
 import { CoverPoolClient } from "../packages/stellar/src/contract-client.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const RPC_URL = process.env["STELLAR_RPC_URL"] ?? "https://soroban-testnet.stellar.org";
+const HORIZON_URL = process.env["HORIZON_URL"] ?? "https://horizon-testnet.stellar.org";
 
 function fail(message: string): never {
   console.error(`smoke: FAIL: ${message}`);
@@ -44,6 +46,7 @@ const record = JSON.parse(
   usdc_sac_address: string;
   roles: {
     admin: string;
+    admin_signers: string[];
     capital_provider: string;
     pause_guardian: string;
     risk_challenger: string;
@@ -73,6 +76,29 @@ check(
   "oracle signers",
   [...state.config.oracleSigners].sort().join(","),
   [...record.roles.oracle_signers].sort().join(","),
+);
+const horizon = new Horizon.Server(HORIZON_URL);
+const adminAccount = await horizon.loadAccount(record.roles.admin);
+const adminSigners = adminAccount.signers.filter((signer) => signer.weight > 0);
+check(
+  "admin signers",
+  adminSigners.map((signer) => signer.key).sort().join(","),
+  [...record.roles.admin_signers].sort().join(","),
+);
+check(
+  "admin signer weight",
+  adminSigners.reduce((sum, signer) => sum + signer.weight, 0),
+  record.roles.admin_signers.length,
+);
+if (
+  adminAccount.thresholds.med_threshold < 2 ||
+  adminAccount.thresholds.low_threshold < 2 ||
+  adminAccount.thresholds.high_threshold < 2
+) {
+  fail("admin thresholds must require two signatures");
+}
+console.log(
+  `smoke: ok: admin thresholds = low ${adminAccount.thresholds.low_threshold} / med ${adminAccount.thresholds.med_threshold} / high ${adminAccount.thresholds.high_threshold}`,
 );
 if (state.nextBatchId < 1n) fail("next batch id must be at least 1");
 console.log(`smoke: ok: next batch id = ${state.nextBatchId}`);
