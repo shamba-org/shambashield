@@ -4,7 +4,12 @@ import { ApiProblem, parseInput, requireDb } from "../lib/http.ts";
 import type { ApiRouteOptions } from "../lib/route-options.ts";
 import { requireUser } from "../plugins/auth.ts";
 import { requireOpsAccess } from "../services/permissions.ts";
-import { createLoginThrottle, issueInviteCode, loginWithCode } from "../services/session.ts";
+import {
+  createLoginThrottle,
+  issueInviteCode,
+  loginAsDemoUser,
+  loginWithCode,
+} from "../services/session.ts";
 
 const loginBodySchema = z.object({
   email: z.string().trim().toLowerCase().min(3).max(320),
@@ -30,6 +35,23 @@ export const authRoutes: FastifyPluginAsync<ApiRouteOptions> = async (app, optio
     }
     const body = parseInput(loginBodySchema, request.body);
     const result = await loginWithCode(db, body.email, body.code, secret, throttle);
+    return reply.code(200).send(result);
+  });
+
+  app.post("/auth/demo", async (_request, reply) => {
+    const db = requireDb(options.db);
+    const secret = options.sessionSecret;
+    if (!secret) {
+      throw new ApiProblem(
+        503,
+        "AUTH_NOT_CONFIGURED",
+        "Session signing is not configured for this API process.",
+      );
+    }
+    if (!options.demoLoginEmail) {
+      throw new ApiProblem(404, "DEMO_LOGIN_DISABLED", "Demo login is not enabled.");
+    }
+    const result = await loginAsDemoUser(db, options.demoLoginEmail, secret);
     return reply.code(200).send(result);
   });
 

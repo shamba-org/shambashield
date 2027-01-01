@@ -34,6 +34,7 @@ export interface BuildAppOptions {
   };
   verifier?: SessionVerifier;
   opsAdminEmails?: readonly string[];
+  demoLoginEmail?: string;
 }
 
 const LOCAL_ORIGIN_PATTERN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
@@ -66,6 +67,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     sessionSecret: options.sessionSecret,
     chainServers: options.chainServers,
     opsAdminEmails: options.opsAdminEmails ?? [],
+    demoLoginEmail: options.demoLoginEmail?.trim().toLowerCase() || undefined,
   };
   app.register(healthRoutes);
   app.register(authRoutes, { prefix: "/api", ...routeOptions });

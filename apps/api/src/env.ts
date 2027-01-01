@@ -18,6 +18,7 @@ const envSchema = z.object({
   USDC_SAC_ADDRESS: optionalString,
   OPS_ADMIN_EMAILS: optionalString,
   AUTH_SESSION_SECRET: optionalString,
+  DEMO_LOGIN_EMAIL: optionalString,
 });
 
 export type ApiEnv = z.infer<typeof envSchema>;

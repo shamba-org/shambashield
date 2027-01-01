@@ -2190,6 +2190,32 @@ async function loginWithCode(db, email, code, secret, throttle) {
     expiresAt: new Date(Date.now() + TOKEN_TTL_HOURS * 36e5).toISOString()
   };
 }
+async function loginAsDemoUser(db, email, secret) {
+  const normalized = email.trim().toLowerCase();
+  const userRows = await db.select({ id: users.id, email: users.email, status: users.status }).from(users).where(eq2(users.email, normalized)).limit(1);
+  const user = userRows[0];
+  if (user === void 0 || user.status === "disabled") {
+    throw new ApiProblem(404, "DEMO_LOGIN_UNAVAILABLE", "Demo workspace is not available.");
+  }
+  if (user.status === "invited") {
+    await db.update(users).set({ status: "active" }).where(eq2(users.id, user.id));
+  }
+  await writeAuditRecord(db, {
+    actorType: "user",
+    actorId: user.id,
+    orgId: null,
+    action: "auth.demo_login",
+    entityType: "user",
+    entityId: user.id,
+    metadata: {}
+  });
+  const token = await signSessionToken(secret, { userId: user.id, email: user.email });
+  return {
+    token,
+    user: { userId: user.id, email: user.email },
+    expiresAt: new Date(Date.now() + TOKEN_TTL_HOURS * 36e5).toISOString()
+  };
+}
 async function signSessionToken(secret, user) {
   return new SignJWT({ email: user.email }).setProtectedHeader({ alg: "HS256" }).setSubject(user.userId).setIssuer(TOKEN_ISSUER).setIssuedAt().setExpirationTime(`${TOKEN_TTL_HOURS}h`).sign(new TextEncoder().encode(secret));
 }
@@ -2233,6 +2259,22 @@ var authRoutes = async (app2, options) => {
     }
     const body = parseInput(loginBodySchema, request.body);
     const result = await loginWithCode(db, body.email, body.code, secret, throttle);
+    return reply.code(200).send(result);
+  });
+  app2.post("/auth/demo", async (_request, reply) => {
+    const db = requireDb(options.db);
+    const secret = options.sessionSecret;
+    if (!secret) {
+      throw new ApiProblem(
+        503,
+        "AUTH_NOT_CONFIGURED",
+        "Session signing is not configured for this API process."
+      );
+    }
+    if (!options.demoLoginEmail) {
+      throw new ApiProblem(404, "DEMO_LOGIN_DISABLED", "Demo login is not enabled.");
+    }
+    const result = await loginAsDemoUser(db, options.demoLoginEmail, secret);
     return reply.code(200).send(result);
   });
   app2.get("/auth/me", { preHandler: app2.authenticate }, async (request) => {
@@ -4184,7 +4226,8 @@ function buildApp(options = {}) {
     stellar: options.stellar,
     sessionSecret: options.sessionSecret,
     chainServers: options.chainServers,
-    opsAdminEmails: options.opsAdminEmails ?? []
+    opsAdminEmails: options.opsAdminEmails ?? [],
+    demoLoginEmail: options.demoLoginEmail?.trim().toLowerCase() || void 0
   };
   app2.register(healthRoutes);
   app2.register(authRoutes, { prefix: "/api", ...routeOptions });
@@ -4216,7 +4259,8 @@ var envSchema = z16.object({
   COVER_POOL_CONTRACT_ID: optionalString,
   USDC_SAC_ADDRESS: optionalString,
   OPS_ADMIN_EMAILS: optionalString,
-  AUTH_SESSION_SECRET: optionalString
+  AUTH_SESSION_SECRET: optionalString,
+  DEMO_LOGIN_EMAIL: optionalString
 });
 function parseApiEnv(source = process.env) {
   return envSchema.parse(source);
@@ -4236,6 +4280,7 @@ if (env.AUTH_SESSION_SECRET && !sessionSecret) {
   throw new Error("AUTH_SESSION_SECRET must be at least 32 characters.");
 }
 var opsAdminEmails = (env.OPS_ADMIN_EMAILS ?? "").split(",").map((email) => email.trim().toLowerCase()).filter((email) => email !== "");
+var demoLoginEmail = (env.DEMO_LOGIN_EMAIL ?? "").trim().toLowerCase() || void 0;
 var stellar = {
   network: env.STELLAR_NETWORK,
   rpcUrl: env.STELLAR_RPC_URL,
@@ -4251,7 +4296,8 @@ var app = buildApp({
   stellar,
   sessionSecret,
   verifier: sessionSecret ? createJwtVerifier(sessionSecret) : void 0,
-  opsAdminEmails
+  opsAdminEmails,
+  demoLoginEmail
 });
 app.listen({ host: env.HOST, port: env.PORT }).then((address) => {
   app.log.info({ address, network: env.STELLAR_NETWORK }, "ShambaShield API is listening");

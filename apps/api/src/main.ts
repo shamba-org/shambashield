@@ -29,6 +29,7 @@ const opsAdminEmails = (env.OPS_ADMIN_EMAILS ?? "")
   .split(",")
   .map((email) => email.trim().toLowerCase())
   .filter((email) => email !== "");
+const demoLoginEmail = (env.DEMO_LOGIN_EMAIL ?? "").trim().toLowerCase() || undefined;
 
 const stellar: StellarConfig = {
   network: env.STELLAR_NETWORK,
@@ -48,6 +49,7 @@ const app = buildApp({
   sessionSecret,
   verifier: sessionSecret ? createJwtVerifier(sessionSecret) : undefined,
   opsAdminEmails,
+  demoLoginEmail,
 });
 
 app

@@ -4,6 +4,8 @@ Satellite-triggered drought payouts for smallholder farmer cooperatives on Stell
 
 **Live demo:** https://shambashield.vercel.app
 
+The landing page explains the product and use case. It also has a visitor demo login: the sign-in page prefills the demo email, and one click opens the shared demo workspace. No invite code is needed for the demo. The demo uses fake proof data on Testnet only.
+
 ## Why ShambaShield
 
 - **Problem.** A dry season can erase a smallholder farmer's income. Slow claim forms and manual loss checks delay help, and many farmers cannot prove losses on paper.

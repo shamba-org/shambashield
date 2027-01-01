@@ -197,6 +197,42 @@ export async function loginWithCode(
   };
 }
 
+/** Sign in a configured public demo account without an invite code. */
+export async function loginAsDemoUser(
+  db: Database,
+  email: string,
+  secret: string,
+): Promise<LoginResult> {
+  const normalized = email.trim().toLowerCase();
+  const userRows = await db
+    .select({ id: users.id, email: users.email, status: users.status })
+    .from(users)
+    .where(eq(users.email, normalized))
+    .limit(1);
+  const user = userRows[0];
+  if (user === undefined || user.status === "disabled") {
+    throw new ApiProblem(404, "DEMO_LOGIN_UNAVAILABLE", "Demo workspace is not available.");
+  }
+  if (user.status === "invited") {
+    await db.update(users).set({ status: "active" }).where(eq(users.id, user.id));
+  }
+  await writeAuditRecord(db, {
+    actorType: "user",
+    actorId: user.id,
+    orgId: null,
+    action: "auth.demo_login",
+    entityType: "user",
+    entityId: user.id,
+    metadata: {},
+  });
+  const token = await signSessionToken(secret, { userId: user.id, email: user.email });
+  return {
+    token,
+    user: { userId: user.id, email: user.email },
+    expiresAt: new Date(Date.now() + TOKEN_TTL_HOURS * 3_600_000).toISOString(),
+  };
+}
+
 export async function signSessionToken(secret: string, user: SessionUser): Promise<string> {
   return new SignJWT({ email: user.email })
     .setProtectedHeader({ alg: "HS256" })

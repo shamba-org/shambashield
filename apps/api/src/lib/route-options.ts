@@ -22,4 +22,6 @@ export interface ApiRouteOptions {
     poolClient?: Pick<CoverPoolClient, "getPoolState">;
   };
   opsAdminEmails: readonly string[];
+  /** Public demo account. Undefined disables POST /api/auth/demo. */
+  demoLoginEmail?: string;
 }

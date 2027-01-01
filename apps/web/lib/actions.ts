@@ -56,6 +56,24 @@ export async function loginAction(
   }
 }
 
+/** Open the shared public demo account without an invite code. */
+export async function demoLoginAction(): Promise<ActionResult<{ email: string }>> {
+  try {
+    const result = await apiFetch<{
+      token: string;
+      user: { userId: string; email: string };
+    }>("/api/auth/demo", {
+      method: "POST",
+      cache: "no-store",
+    });
+    const store = await cookies();
+    store.set(SESSION_COOKIE, result.token, sessionCookieOptions());
+    return { ok: true, data: { email: result.user.email } };
+  } catch (error) {
+    return failure(error, "Demo sign-in is not available right now.");
+  }
+}
+
 /** Clear the session cookie. */
 export async function logoutAction(): Promise<void> {
   const store = await cookies();
