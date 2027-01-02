@@ -1,0 +1,108 @@
+name: Drips Wave task
+description: Scoped Drips Wave issue with clear boundaries and no blockers.
+title: "[Drips Wave] "
+labels: ["enhancement", "help wanted", "Stellar Wave"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for one Drips Wave task. Read `.github/DRIPS_WAVE_ISSUE_FORMAT.md` first.
+
+        After you create the issue, add the matching `complexity: ...`, `N pts` and `area: ...` labels. The Drips Wave dashboard is the source of truth for points.
+  - type: dropdown
+    id: complexity
+    attributes:
+      label: Complexity and points
+      description: Pick one tier. Add the matching labels after creation.
+      options:
+        - Trivial (100 points)
+        - Medium (150 points)
+        - High (200 points)
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of the project does this task affect?
+      options:
+        - Contracts
+        - Web app
+        - SDK or tools
+        - Oracle or weather
+        - Payments or disputes
+        - Deployment or operations
+        - Docs or tests
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: current_state
+    attributes:
+      label: Current state
+      description: What exists on main today? Give file paths and facts. Do not rely on another issue being merged.
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: State one clear result for this issue.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: List the changes, files or modules this issue owns, plus tests and docs.
+    validations:
+      required: true
+  - type: textarea
+    id: boundaries
+    attributes:
+      label: Parallel work and boundaries
+      description: List files this issue owns, files owned by other open issues that it must not change, and the fixture or sample input that lets it start now with no blocker.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List clear, testable criteria with repo checks and testnet-only limits.
+      placeholder: |
+        - [ ] ...
+        - [ ] Tests, typecheck and build pass.
+        - [ ] Testnet only; no secrets, private keys or real funds.
+        - [ ] No Mainnet, audit, partner or physical hardware scope.
+    validations:
+      required: true
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Out of scope
+      description: List nearby work that is not part of this issue.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence required
+      description: What should the PR include? Add test output, public Testnet hashes or a short report when relevant.
+      placeholder: |
+        - PR with changed files.
+        - Test output.
+        - Public Testnet hashes or a short report when the task changes a Testnet flow.
+        - Limits and what was not tested.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Independence and safety check
+      options:
+        - label: This issue has no prerequisite issue and can be solved in parallel with other open issues.
+          required: true
+        - label: This issue lists files it owns and files owned by other open issues that it will not change.
+          required: true
+        - label: This issue uses Stellar Testnet only and contains no secrets, private keys, seed values or real personal data.
+          required: true
