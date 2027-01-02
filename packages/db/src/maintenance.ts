@@ -1,4 +1,4 @@
-import { and, eq, inArray, lte, ne, sql } from "drizzle-orm";
+import { and, inArray, lte, ne, sql } from "drizzle-orm";
 import type { Database } from "./client.ts";
 import { auditLog } from "./schema/audit.ts";
 import { loginAttempts } from "./schema/auth.ts";

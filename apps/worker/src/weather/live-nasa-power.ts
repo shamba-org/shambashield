@@ -1,4 +1,4 @@
-import type { SeasonalRainfallQuery, SeasonalRainfallResult, WeatherProvider } from "./provider.ts";
+import type { SeasonalRainfallResult, WeatherProvider } from "./provider.ts";
 import {
   NASA_POWER_DATASET_VERSION,
   NASA_POWER_SOURCE,

@@ -32,7 +32,6 @@ export interface LiveSeasonalRequest extends LiveWeatherOptions {
   daily: Map<string, string>;
 }
 
-const DEFAULT_TIMEOUT_MS = 30_000;
 const GRID_CELL_PATTERN = /^chirps-0\.05:(\d{1,4}):(\d{1,4})$/;
 
 /** Center latitude and longitude for the API's 0.05-degree grid cell ID. */
