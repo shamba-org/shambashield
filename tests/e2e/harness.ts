@@ -70,6 +70,11 @@ export async function createE2eDatabase(label: string): Promise<E2eDatabase> {
   const testHandle: DbHandle = createDb(testUrl.toString());
   await migrate(testHandle.db, { migrationsFolder: MIGRATIONS_FOLDER });
   const seed = await seedFakeData(testUrl.toString());
+  // The seed account is read-only for the live demo. E2E flows exercise
+  // cooperative writes, so this test database needs a writable agent.
+  await testHandle.pool.query('UPDATE "users" SET "read_only" = false WHERE "id" = $1', [
+    seed.userId,
+  ]);
   return {
     db: testHandle.db,
     orgId: seed.orgId,
